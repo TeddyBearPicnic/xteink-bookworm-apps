@@ -39,7 +39,7 @@ def shot(n):
             f = c[4]['font']; assert c[1] >= 0 and c[1] + render.measure(f['px'], c[3].encode().decode('latin-1')) <= 481, ('off the screen', c[3])
     if OUT: render.paint(cs).save(f'{OUT}/{n}.png'); shots.append(n)
 def when(day, hour, month=12): L.execute(f"NOW = {{ valid=true, year=2026, month={month}, day={day}, hour={hour}, minute=30, second=0 }}")
-def read(minutes, day, hour=19, title='Hamnet', author='Maggie OFarrell', book='b1', fin=False, pct=40):
+def read(minutes, day, hour=19, title='Emma', author='Jane Austen', book='b1', fin=False, pct=40):
     when(day, hour); d = f'2026-12-{day:02d}'
     L.execute(f'''R.total=R.total+{minutes*60}; R.daysec["{d}"]=(R.daysec["{d}"] or 0)+{minutes*60}; R.today=R.daysec["{d}"]; R.streak=R.streak+1
       R.current={{id="{book}",title="{title}",author="{author}",percent={pct},page=120}}

@@ -10,7 +10,7 @@ Fourteen apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmware),
 
 **Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library. If you like the apps, star the original.
 
-> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests, but this version is new and has had little time on a real reader. If something looks off, please open an issue with a photo.
+> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests, but this version is new and has not been tried on a real reader yet. If something looks off, please open an issue with a photo.
 
 ## Install
 
