@@ -1,0 +1,64 @@
+# Bookworm & friends: a cosy look for the Xteink X4 Pro
+
+Fourteen apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmware), restyled to look like one set and to be quick to use on e-ink. A small bookworm lives in most of them.
+
+![Bookworm](docs/bookworm.png)
+![My Library and Reading Home](docs/library-home.png)
+![Anki, Dictionary, Highlight Review](docs/study.png)
+![Wikipedia, Calendar, Timekeeper, TBR Planner](docs/tools.png)
+![Notebook, Highlight Review, Literary Clock, Word Clock](docs/notes-clocks.png)
+
+**Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library. If you like the apps, star the original.
+
+> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests, but this version is new and has had little time on a real reader. If something looks off, please open an issue with a photo.
+
+## Install
+
+No custom firmware. It takes a few minutes.
+
+1. Download the apps you want from [`packages`](packages) (open one, then **Download raw file**), or use **Code > Download ZIP** for everything.
+2. Connect the reader in USB mode and copy the `.xtapp` files into any folder on it, such as `Books`.
+3. **For Bookworm**, also copy the `XTApps` folder inside [`card`](card) onto the reader's card, merging it with the one there. Those are its pictures.
+4. On the reader, open **All Files** with the **All** filter, tap a package, then **Install**.
+
+These use the same app IDs as the originals, so each one installs over the original and keeps your data. **Don't uninstall first:** that deletes the app's files. An update from Xteink's app store may bring the original look back; just install the package again.
+
+## The apps
+
+| App | What's different here |
+|---|---|
+| **Bookworm** | Rebuilt: a room with furniture, hats, treats, daily wishes, an ink octopus, a shelf dragon and a sleep screen. Reading earns the crumbs |
+| **My Library** | New: a wall of covers, book pages, a mood and length picker, a reading calendar, yearly goal and badges |
+| **Anki** | Deck folders (name a deck `Folder::Deck`), a Continue row, progress bars, centred cards, a faster start with many decks |
+| **Dictionary** | A proper search page and review cards. Needs dictionary files: the app shows where to get them |
+| **Highlight Review** | Each highlight as a framed quotation |
+| **Wikipedia** | A search bar and four tiles |
+| **Reading Home** | Picture buttons and matching icons |
+| **TBR Planner, Calendar, Timekeeper, Notebook, Notes, Literary Clock, Word Clock** | The shared look: clear tabs, settings with their values on the right, friendlier empty pages |
+
+### Fill My Library with your books
+
+My Library needs a list of your books, made on a computer from your EPUBs:
+
+```
+pip install pillow
+python tools/make_library.py "D:\Books" E:\XTApps\mylibrary\files
+```
+
+The first path is your EPUB folder. The second is on the reader's card (use its drive letter). Run it again when you add books: your ratings, reviews and notes stay.
+
+The mood picker needs moods, which EPUBs don't have. Add them yourself in `books.tsv`, 7th column: `cozy`, `funny`, `sad`, `mind-bending`, `tense` or `learn`, separated by commas. Running the script again rewrites that file, so keep a copy.
+
+## Build it yourself
+
+- `src/` has each app, `look/` has the shared look.
+- `python look/build.py` puts them together in `build/`. Add `--xtpack PATH` to make packages, with `xtpack.py` from the [original repo](https://github.com/omer-faruq-xteink/touch-licorice-apps).
+- `python tools/run_tests.py` runs the offline tests (`pip install lupa pillow segno`).
+
+To give another app the same look, put it in `src/` and add a line to `APPS` in `look/build.py`.
+
+## Licences
+
+MIT, except **Calendar** (GNU AGPL v3) and **TBR Planner** (GNU GPL v3). Bundled word lists and quotes have their own terms: see [NOTICE.md](NOTICE.md).
+
+Not made or endorsed by Xteink, Anki or Wikipedia.

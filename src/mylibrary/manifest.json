@@ -1,0 +1,14 @@
+{
+  "app_id": "mylibrary",
+  "display_name": "My Library",
+  "version": "2.1.0",
+  "author": "TeddyBearPicnic",
+  "description": "Your books: shelf with covers and progress, book pages, Pick for me, stats, goal, badges, wishlist, quote jar, lock screen and desk widget",
+  "entry": "index.lua",
+  "api": "2.39",
+  "permissions": ["reader"],
+  "lockscreen": { "enabled": true, "entry": "lockscreen.lua", "interval_sec": 300 },
+  "widgets": [
+    { "id": "current", "name": "Reading now", "layouts": { "2x1": "current_2x1.json" } }
+  ]
+}

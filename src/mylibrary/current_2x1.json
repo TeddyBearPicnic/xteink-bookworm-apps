@@ -1,0 +1,9 @@
+{
+  "frame": true,
+  "nodes": [
+    { "type": "text", "x": 20, "y": 14, "w": 400, "h": 64, "style": "label", "lines": 2, "field": "title" },
+    { "type": "text", "x": 20, "y": 88, "w": 400, "h": 28, "style": "caption", "field": "info" },
+    { "type": "line", "x": 20, "y": 126, "w": 400, "h": 1 },
+    { "type": "text", "x": 20, "y": 140, "w": 400, "h": 30, "style": "label", "field": "bar" }
+  ]
+}

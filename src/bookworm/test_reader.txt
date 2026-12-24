@@ -1,0 +1,26 @@
+
+R = { total = 5000, today = 0, streak = 0, best = 0, books = {}, current = nil, daysec = {}, bookdays = {} }
+NOW = { valid = true, year = 2026, month = 11, day = 3, hour = 21, minute = 30, second = 0 }
+ctx.clock.now = function(self) return NOW end
+ctx.state = {}
+saves = 0
+ctx.save_state = function(self) saves = saves + 1; return true end
+ctx.reader = {
+  summary = function(self) return { total_sec = R.total, today_sec = R.today, streak_days = R.streak, best_streak_days = R.best } end,
+  books = function(self) return R.books end,
+  current = function(self) return R.current end,
+  days = function(self, from, to)
+    local out = {}
+    for d, s in pairs(R.daysec) do if d >= from and d <= to then out[#out + 1] = { date = d, sec = s } end end
+    table.sort(out, function(a, b) return a.date < b.date end)
+    return out
+  end,
+  book_days = function(self, from, to)
+    local out = {}
+    for _, r in ipairs(R.bookdays) do if r.date >= from and r.date <= to then out[#out + 1] = r end end
+    return out
+  end,
+}
+lock_default, inputs_done = false, {}
+ctx.lockscreen = { is_default = function(self) return lock_default end, set_default = function(self) lock_default = true end,
+                   clear_default = function(self) lock_default = false end }

@@ -1,0 +1,36 @@
+# Third-party content
+
+## The apps: `src/` (all but `mylibrary`) and `tools/gamekit/`
+
+From [touch-licorice-apps](https://github.com/omer-faruq-xteink/touch-licorice-apps) by omer-faruq,
+MIT License, Copyright (c) 2026 Omer Faruk Inel (see `LICENSE`).
+
+Changed here in December 2026: every app has new icons and the shared look (`look/look.lua`) added to
+its `index.lua`; Anki, Dictionary, Highlight Review, Wikipedia, Reading Home and Timekeeper have changes
+in their own code; Bookworm is rebuilt with new pictures. Calendar and TBR Planner are changed only by
+the icon and the look.
+
+## Calendar — `src/calendar/`
+
+A port of [calendar.koplugin](https://github.com/omer-faruq/calendar.koplugin) by the same
+author (its iCal reading, repeat rules and views, rewritten for the Lua host). The whole Calendar app is
+licensed under the **GNU AGPL v3** (`src/calendar/LICENSE`), not MIT.
+
+## TBR Planner — `src/tbr/`
+
+A port of [tbrplanner.koplugin](https://github.com/omer-faruq/tbrplanner.koplugin) by the same
+author (its wishlist, planning and calendar, rewritten for the Lua host and the reader's book list).
+The whole TBR Planner app is licensed under the **GNU GPL v3** (`src/tbr/LICENSE`), not MIT.
+
+## Anki built-in deck — `src/anki/data/`
+
+Word choice by frequency from **wordfreq** by Robyn Speer (https://github.com/rspeer/wordfreq),
+whose data is licensed CC BY-SA 4.0; senses, example sentences and similar words from **WordNet
+3.0**, Princeton University ("WordNet ® Princeton University", licence in
+`src/anki/LICENSE-WORDNET.txt`). The deck files are therefore shared under CC BY-SA 4.0 as well.
+
+## Literary Clock quotes — `src/litclock/data/`
+
+Sentences from public-domain novels on [Project Gutenberg](https://www.gutenberg.org) by authors
+who died before 1956, translations left out, so they are free in the US and in life+70 countries.
+Each quote names its book and author on screen.

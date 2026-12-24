@@ -1,0 +1,12 @@
+{
+  "app_id": "bookworm",
+  "display_name": "Bookworm",
+  "version": "2.0.0",
+  "author": "omer-faruq",
+  "description": "A little bookworm that lives on your reading, in a room of its own. Reading earns crumbs for treats, hats and furniture; it grows, makes wishes, and sleeps on your sleep screen. An ink octopus and a shelf dragon can join it.",
+  "entry": "index.lua",
+  "api": "2.9",
+  "requires": ["reader"],
+  "permissions": ["reader"],
+  "lockscreen": { "enabled": true, "entry": "lockscreen.lua", "interval_sec": 3600 }
+}

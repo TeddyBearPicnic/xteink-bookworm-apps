@@ -1,0 +1,11 @@
+{
+  "app_id": "notes",
+  "display_name": "Notes",
+  "version": "1.1.2",
+  "author": "omer-faruq",
+  "description": "Draw, type and add QR codes on pages; show one as the lock screen",
+  "entry": "index.lua",
+  "api": "2.0",
+  "permissions": [],
+  "lockscreen": { "enabled": true, "entry": "lockscreen.lua", "interval_sec": 60 }
+}
