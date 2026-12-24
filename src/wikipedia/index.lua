@@ -863,7 +863,7 @@ __mods['rich'] = function()
 local M = {}
 
 local INLINE_W, INLINE_H = 330, 320      -- the largest a picture is in the text
-local KEEP = 8                           -- pictures of an article kept on the card
+local KEEP = 5                           -- pictures of an article kept on the card
 local MAX_PICS, MAX_LINKS = 32, 900
 
 local FILE_NS = {}
@@ -915,6 +915,51 @@ local function bare(w)
     w = t
   end
   return w, a
+end
+
+-- the templates inside a fact, the common ones written out, the others left out
+local MONTHS = { 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December' }
+local LISTS = {}
+for n in ('plainlist ubl hlist flatlist unbulleted_list plain_list bulleted_list small nowrap nobr big smaller larger center longitem nobold resize'):gmatch('%S+') do LISTS[n:gsub('_', ' ')] = true end
+local function template(inner)
+  local a = {}
+  for v in (inner .. '|'):gmatch('([^|]*)|') do a[#a + 1] = v:gsub('^%s+', ''):gsub('%s+$', '') end
+  local n = (a[1] or ''):lower():gsub('_', ' ')
+  local plainargs = {}
+  for k = 2, #a do if not a[k]:match('^[%a_ ]+%d*%s*=') then plainargs[#plainargs + 1] = a[k] elseif a[k]:match('^1=') then plainargs[#plainargs + 1] = a[k]:sub(3) end end
+  if n == 'convert' or n == 'cvt' then return (plainargs[1] or '') .. ' ' .. (plainargs[2] or '') end
+  if n:match('date') or n:match('^birth') or n:match('^death') or n:match('^start') then
+    local y, m, d = plainargs[1], tonumber(plainargs[2]), tonumber(plainargs[3])
+    if y and y:match('^%d+$') then return (d and (d .. ' ') or '') .. (m and MONTHS[m] and (MONTHS[m] .. ' ') or '') .. y end
+    return y or ''
+  end
+  if n == 'url' or n == 'official website' or n == 'flag' or n == 'flagu' or n == 'circa' or n == 'c.' or n == 'us$' or n == 'gbp' then
+    return (n:match('^c') and 'c. ' or n == 'us$' and '$' or n == 'gbp' and '£' or '') .. (plainargs[1] or '')
+  end
+  if n:match('^lang') or n == 'transl' or n == 'native name' or n == 'abbr' and false then return plainargs[#plainargs] or '' end
+  if n == 'abbr' or n == 'nihongo' or n == 'sort' then return plainargs[n == 'sort' and 2 or 1] or '' end
+  if LISTS[n] then return table.concat(plainargs, ', ') end
+  if n:match('^formatnum:') then return n:sub(11) end
+  if n == 'ndash' or n == 'snd' or n == 'spnd' then return '–' end
+  return ''
+end
+local function value(v)
+  v = v:gsub('<!%-%-.-%-%->', ''):gsub('<ref[^>]*/>', ''):gsub('<ref.-</ref>', ''):gsub('%[%[([^%[%]|]*)|([^%[%]]*)%]%]', '%2')
+  for _ = 1, 6 do
+    local n
+    v, n = v:gsub('{{([^{}]*)}}', template)
+    if n == 0 then break end
+  end
+  v = v:gsub('<br%s*/?>', ', '):gsub('\n%s*%*+%s*', ', '):gsub('^%s*%*+%s*', '')
+  v = plain(v):gsub('%s+,', ','):gsub(',%s*,+', ','):gsub('^[,%s]+', ''):gsub('[,%s]+$', '')
+  return v
+end
+local SKIP = {}
+for n in ('image caption alt logo signature map module embed width size style color colour footnotes footnote ref refs coordinates coord website url name title native_name label data header above below class id website_title pushpin type bodyclass flag seal shield nickname_link blank'):gmatch('%S+') do SKIP[n] = true end
+local function skip(k)
+  k = k:lower()
+  return SKIP[k] or SKIP[k:gsub('%d+$', '')] or k:match('^image') or k:match('image$') or k:match('^map_') or k:match('_map') or k:match('caption') or k:match('_ref$') or k:match('_note') or k:match('^pushpin')
+    or k:match('_size$') or k:match('_link$') or k:match('_alt$') or k:match('^flag') or k:match('_footnotes?$') or k:match('^coor') or k:match('_width$') or k:match('^unit_pref') or k:match('^blank') or k:match('^leader_title') and false or k:match('signature') or k:match('logo')
 end
 
 function M.new(E)
@@ -971,6 +1016,39 @@ function M.new(E)
     D.pics[#D.pics + 1] = { file = name, cap = cap, sec = sec, at = (at or 0) + #D.pics * 0.001 }      -- one gallery: in its order
   end
 
+  -- the box at the side of the article: its lines as { label, value }
+  local function infobox(body, from)
+    local s = body:find('{{%s*[Ii]nfobox', from) or body:find('{{%s*[Tt]axobox', from) or body:find('{{[^{}|]- [Bb]ilgi kutusu', from) or body:find('{{[^{}|]-[Bb]ox[^{}|]-|', from)
+    if not s or s - from > 30000 then return end
+    local i, depth, brk, last, parts = s + 2, 1, 0, s + 2, {}
+    for _ = 1, 6000 do
+      local a = body:find('[{}%[%]|]', i)
+      if not a or a - s > 40000 then break end
+      local two = body:sub(a, a + 1)
+      if two == '{{' then depth = depth + 1; i = a + 2
+      elseif two == '}}' then
+        depth = depth - 1; i = a + 2
+        if depth == 0 then parts[#parts + 1] = body:sub(last, a - 1); break end
+      elseif two == '[[' then brk = brk + 1; i = a + 2
+      elseif two == ']]' then brk = math.max(0, brk - 1); i = a + 2
+      else
+        if body:byte(a) == 124 and depth == 1 and brk == 0 then parts[#parts + 1] = body:sub(last, a - 1); last = a + 1 end
+        i = a + 1
+      end
+    end
+    E.extend()
+    for k = 2, #parts do
+      local key, v = parts[k]:gsub('^%s*\\n', ''):match('^%s*([%w_%- ]-)%s*=(.*)$')
+      if key and key ~= '' and #D.facts < 30 and #v < 4000 and not skip(key) then
+        v = value(unesc(v))
+        if v ~= '' and #v <= 400 and v:find('[%w\128-\255]') and not v:match('^%a+%.%a%a%a%a?$') then
+          local l = key:gsub('_', ' '):gsub('%s*%d+$', ''):gsub('^%l', string.upper)
+          D.facts[#D.facts + 1] = { l, v }
+        end
+      end
+    end
+  end
+
   local function parse(body)
     local from = body:find('"content"%s*:%s*"')
     if not from then return false end
@@ -1011,6 +1089,7 @@ function M.new(E)
       end
     end
     table.sort(D.pics, function(a, b) return (a.at or 0) < (b.at or 0) end)
+    infobox(body, from)
     E.extend()
     local n = 0
     for target, shown, tail in body:gmatch('%[%[([^%[%]|]+)|?([^%[%]|]*)%]%](%a*)', from) do
@@ -1039,6 +1118,7 @@ function M.new(E)
     for _, p in ipairs(D.pics) do
       if p.w then out[#out + 1] = table.concat({ p.lead and 'I' or 'P', esc(p.file), esc(p.cap), esc(p.sec), p.w, p.h, p.ow, p.url }, '\t') end
     end
+    for _, x in ipairs(D.facts) do out[#out + 1] = 'F\t' .. esc(x[1]) .. '\t' .. esc(x[2]) end
     for _, l in pairs(D.index) do for _, x in ipairs(l) do out[#out + 1] = 'L\t' .. esc(x.p) .. '\t' .. esc(x.t) end end
     kit.write(side(D.file), 'v1\n' .. table.concat(out, '\n') .. '\n')
   end
@@ -1047,7 +1127,9 @@ function M.new(E)
     if not s or s:sub(1, 3) ~= 'v1\n' then return false end
     for line in s:gmatch('([^\n]+)\n') do
       local p, t = line:match('^L\t([^\t]+)\t([^\t]+)$')
-      if p then add_link(p, t)
+      local fl, fv = line:match('^F\t([^\t]+)\t([^\t]+)$')
+      if fl then D.facts[#D.facts + 1] = { fl, fv }
+      elseif p then add_link(p, t)
       else
         local kind, f, cap, sec, w, h, ow, url = line:match('^([PI])\t([^\t]*)\t([^\t]*)\t([^\t]*)\t(%d+)\t(%d+)\t(%d+)\t(%S+)$')
         if f then D.pics[#D.pics + 1] = { file = f, cap = cap, sec = sec, w = tonumber(w), h = tonumber(h), ow = tonumber(ow), url = url, lead = kind == 'I' } end
@@ -1068,7 +1150,7 @@ function M.new(E)
   -- lead: the article's own picture { file, url, w, h }, which came with the text
   function R.begin(title, lang, file, lead)
     R.close()
-    D = { title = title, lang = lang, file = file, index = {}, nlinks = 0, pics = {}, bysec = {} }
+    D = { title = title, lang = lang, file = file, index = {}, nlinks = 0, pics = {}, bysec = {}, facts = {} }
     D.done = load()
     if not D.done and lead then
       D.pics[1] = { file = lead.file, cap = '', sec = '', w = lead.w, h = lead.h, ow = lead.w, url = lead.url, lead = true }
@@ -1197,6 +1279,7 @@ function M.new(E)
     return ln.lk
   end
 
+  function R.facts() return D and D.facts or {} end
   function R.section(name) return D and E.pics() and D.bysec[name] or nil end
   function R.pics() return D and E.pics() and D.pics or {} end
 
@@ -1241,6 +1324,22 @@ function M.new(E)
       end
     end
   end
+  -- for an article saved unread: its first pictures onto the card, one after another
+  function R.keep_pics(done)
+    local mine, k = seq, 0
+    local function next_pic()
+      if mine ~= seq or not D then return end
+      k = k + 1
+      local p = D.pics[k]
+      if not p or k > KEEP then done(); return end
+      if not p.url or kit.read(pic_name(D.file, k)) then next_pic(); return end
+      E.get(p.url, function(bytes)
+        if mine == seq and D and bytes then kit.write(pic_name(D.file, k), bytes) end
+        next_pic()
+      end)
+    end
+    next_pic()
+  end
   function R.retry(p) p.state = nil end
 
   -- full screen: the 500-pixel copy, the one in the text until it is there
@@ -1277,6 +1376,7 @@ function M.new(E)
   return R
 end
 
+M.bare = bare
 return M
 end
 
@@ -1323,7 +1423,7 @@ local SIZES = {
 local SIZE_ORDER = { 'medium', 'large', 'small' }
 
 local cfg = { lang = 'en', size = 'medium', pics = true }
-local screen = 'home'                  -- sources | home | results | article | history | toc | pic
+local screen = 'home'                  -- sources | home | results | article | history | saved | toc | pic | facts
 local packs = {}                       -- offline packs: { key, name, articles, shards = { { file, lo, hi, count } } }
 local source = nil                     -- the pack in use; nil: online
 local results, results_q, results_top = {}, '', 1
@@ -1334,7 +1434,7 @@ local status, loading = nil, nil
 local ERR = nil
 local RESULT_ROWS = 8
 local RICH                             -- links and pictures (rich.lua)
-local X = { stack = {}, spans = {}, toc = {} }   -- the articles to go back to, the links and headings of this one
+local X = { stack = {}, spans = {}, toc = {}, saved = {} }   -- the articles to go back to, the links and headings of this one
 
 local function short(s, n) return kit.short(tostring(s or ''), n) end
 local function refresh() kit.refresh() end
@@ -1380,13 +1480,35 @@ local function article_file(lang, title)
   return 'a_' .. (lang:gsub('%-', '')) .. '_' .. string.format('%06x%06x', h1, h2) .. '.txt'
 end
 
+-- saved for later: the same files, in a list of their own
+function X.load_saved()
+  X.saved = {}
+  for line in ((kit.read('later.txt') or '') .. '\n'):gmatch('([^\n]*)\n') do
+    local lang, file, title = line:match('^([^\t]+)\t([^\t]+)\t(.+)$')
+    if lang then X.saved[#X.saved + 1] = { lang = lang, file = file, title = title } end
+  end
+end
+function X.write_saved()
+  local out = {}
+  for _, h in ipairs(X.saved) do out[#out + 1] = h.lang .. '\t' .. h.file .. '\t' .. h.title end
+  kit.write('later.txt', table.concat(out, '\n'))
+end
+function X.is_saved(file) for k, h in ipairs(X.saved) do if h.file == file then return k end end end
+-- an article's files go when neither list has it
+function X.drop(file)
+  if file:sub(1, 2) ~= 'a_' or X.is_saved(file) then return end
+  for _, h in ipairs(history) do if h.file == file then return end end
+  pcall(function() ctx.storage:remove(file) end)
+  RICH.forget(file)
+end
+
 -- an article read from a pack: listed under Read before, read again from the pack
 local function remember_offline(pack, title, file)
   for k = #history, 1, -1 do if history[k].title == title and history[k].lang == pack.key then table.remove(history, k) end end
   table.insert(history, 1, { lang = pack.key, file = file, title = title })
   while #history > HISTORY_MAX do
     local old = table.remove(history)
-    if old.file:sub(1, 2) == 'a_' then pcall(function() ctx.storage:remove(old.file) end); RICH.forget(old.file) end
+    X.drop(old.file)
   end
   save_history()
 end
@@ -1398,7 +1520,7 @@ local function remember(lang, title, text)
   table.insert(history, 1, { lang = lang, file = file, title = title })
   while #history > HISTORY_MAX do
     local old = table.remove(history)
-    if old.file:sub(1, 2) == 'a_' then pcall(function() ctx.storage:remove(old.file) end); RICH.forget(old.file) end
+    X.drop(old.file)
   end
   save_history()
 end
@@ -1598,7 +1720,7 @@ local function api(params, label, on_done, o)
   local q = { 'format=json', 'formatversion=2', 'utf8=1' }
   for k, v in pairs(params) do q[#q + 1] = k .. '=' .. urlenc(v) end
   table.sort(q)
-  local url = 'https://' .. (o.lang or cfg.lang) .. '.wikipedia.org/w/api.php?' .. table.concat(q, '&')
+  local url = 'https://' .. (o.lang or cfg.lang) .. (o.site or '.wikipedia.org') .. '/w/api.php?' .. table.concat(q, '&')
   keep_wifi()
   submit({
     quiet = o.quiet,
@@ -1710,7 +1832,10 @@ local function layout(title, text, part)
     for _, p in ipairs(RICH.section(name) or {}) do if p.lead then figure(p) else wait[#wait + 1] = p end end
   end
   X.toc = {}
-  if (part or 1) == 1 then section('') end
+  if (part or 1) == 1 then
+    section('')
+    if #RICH.facts() > 0 then out[#out + 1] = { s = '', f = 'small', h = 58, facts = true } end
+  end
   X.spans = RICH.spans(text)
   for at, para in (text .. '\n'):gmatch('()([^\n]*)\n') do
     local level, head = para:match('^(=+)%s*(.-)%s*=+$')
@@ -1783,7 +1908,7 @@ end
 -- laid out again in the same place: links and pictures have come, or the text size changed
 function X.again()
   if screen ~= 'article' and screen ~= 'toc' or type(art.text) ~= 'string' then return end
-  if HL.selecting() or HL.going() or HL.box() or HL.editing() then X.later = true; return end
+  if X.panel or HL.selecting() or HL.going() or HL.box() or HL.editing() then X.later = true; return end
   X.later = nil
   local off, first = X.place(), art.page == 1
   layout(art.title, art.text, art.part)
@@ -1888,6 +2013,14 @@ local function show_part(title, text, k, more)
   X.show()
 end
 
+-- the article's own picture, which comes with its text
+function X.lead(data)
+  local pg = data and data.query and data.query.pages and data.query.pages[1]
+  local th = pg and pg.thumbnail
+  if cfg.pics and type(th) == 'table' and type(pg.pageimage) == 'string' and (tonumber(th.width) or 0) >= 100 and (tonumber(th.height) or 0) >= 60 then
+    return { file = (pg.pageimage:gsub('_', ' ')), url = tostring(th.source):gsub('%?.*$', ''), w = tonumber(th.width), h = tonumber(th.height) }
+  end
+end
 local function open_answer(data, err, body, fallback, keep)
   local t, text, more = part_from(data, body, 0)
   if not text then status = data and 'No such article.' or ('Could not load: ' .. tostring(err)); return end
@@ -1899,11 +2032,7 @@ local function open_answer(data, err, body, fallback, keep)
     if #X.stack > 6 then table.remove(X.stack, 1) end
   else X.stack = {} end
   art.from = nil
-  local pg = data and data.query and data.query.pages and data.query.pages[1]
-  local th, lead = pg and pg.thumbnail, nil
-  if cfg.pics and type(th) == 'table' and type(pg.pageimage) == 'string' and (tonumber(th.width) or 0) >= 100 and (tonumber(th.height) or 0) >= 60 then
-    lead = { file = (pg.pageimage:gsub('_', ' ')), url = tostring(th.source):gsub('%?.*$', ''), w = tonumber(th.width), h = tonumber(th.height) }
-  end
+  local lead = X.lead(data)
   if keep then remember(lang, t or fallback, tidy(text) .. (more and '\n\n(Only the first part is kept here.)' or '')) end
   RICH.begin(t or fallback, lang, article_file(lang, t or fallback), lead)
   show_part(t or fallback, text, 1, more)
@@ -1956,7 +2085,72 @@ function X.back()
   RICH.fetch()
   return true
 end
+-- a link kept for later: its text, links, facts and first pictures onto the card, nothing opened
+function X.save(title, lang)
+  api({ action = 'query', prop = 'extracts|pageimages', piprop = 'thumbnail|name', pithumbsize = '330', explaintext = '1', exsectionformat = 'wiki', redirects = '1', titles = title },
+      'Saving ' .. short(title, 30) .. '...', function(data, err, body)
+    local t, text, more = part_from(data, body, 0)
+    if not text then status = 'Not saved: ' .. tostring(err or 'no such article'); return end
+    t = t or title
+    local file = article_file(lang, t)
+    if X.is_saved(file) then status = 'Already saved: ' .. short(t, 28); return end
+    kit.write(file, t .. '\n' .. tidy(text) .. (more and '\n\n(Only the first part is kept here.)' or ''))
+    table.insert(X.saved, 1, { lang = lang, file = file, title = t })
+    while #X.saved > HISTORY_MAX do X.drop(table.remove(X.saved).file) end
+    X.write_saved()
+    status = 'Saved for later: ' .. short(t, 28)
+    X.rich2.begin(t, lang, file, X.lead(data))
+    X.rich2.fetch()
+  end, { lang = lang })
+end
+
+-- a word's meaning from Wiktionary, in the panel at the foot of the page
+X.CLASSES = {}
+for n in ('Noun Verb Adjective Adverb Pronoun Preposition Conjunction Interjection Determiner Article Numeral Prefix Suffix Phrase Participle Particle Symbol'):gmatch('%a+') do X.CLASSES[n] = true end
+X.CLASSES['Proper noun'] = true
+function X.meaning(text, lang)
+  local out, class, skip, on, count = {}, nil, false, lang ~= 'en' and lang ~= 'simple', 0
+  for line in (text .. '\n'):gmatch('([^\n]*)\n') do
+    local level, head = line:match('^(=+)%s*(.-)%s*=+$')
+    if level then
+      if (lang == 'en' or lang == 'simple') and #level == 2 then on = head == 'English' or lang == 'simple' end
+      class, skip, count = X.CLASSES[(head:gsub(' %d+$', ''))] and head or nil, true, 0
+    elseif on and line:match('%S') and #out < 7 then
+      if lang ~= 'en' and lang ~= 'simple' then out[#out + 1] = line
+      elseif class then
+        if skip and lang == 'en' then skip = false                                   -- the word with its forms
+        elseif count < 3 and not line:match('^%d%d%d%d') and not line:match('^%s*[\"“]') and not line:match('^%a+nyms?:') and not line:match('^Coordinate') and not line:match('^Near%-') then
+          out[#out + 1] = (count == 0 and (class:lower() .. ': ') or '') .. line
+          count = count + 1
+        end
+      end
+    end
+  end
+  return out
+end
+function X.look(x, y)
+  local word, link = X.word_at(x, y)
+  if not word then return end
+  local pn = { word = word, link = link, x = x, y = y, lines = nil }
+  X.panel = pn
+  local lang = art.lang or cfg.lang
+  if source and pack_by_key(lang) then lang = 'en' end
+  local low = word:gsub('%u', string.lower)
+  local function ask(w, again)
+    api({ action = 'query', prop = 'extracts', explaintext = '1', exsectionformat = 'wiki', redirects = '1', titles = w }, nil, function(data, err, body)
+      if X.panel ~= pn then return end
+      local _, text = part_from(data, body, 0)
+      local found = text and X.meaning(text, lang) or {}
+      if #found == 0 and again and again ~= w then ask(again); return end
+      pn.lines = found
+      pn.why = (data or body) and 'No meaning found for this word.' or 'Meanings come from Wiktionary, over Wi-Fi.'
+    end, { lang = lang, site = '.wiktionary.org' })
+  end
+  ask(low, word)
+end
+
 -- an article opened from a list: nothing to go back to but the list
+X.panel_h = 372
 function X.fresh() art.from, art.asked, X.stack = nil, nil, {} end
 
 local function open_random()
@@ -2062,10 +2256,11 @@ local HOME = {
       cfg.size = SIZE_ORDER[k % #SIZE_ORDER + 1]
       save_cfg()
     end },
+  { function() return 'Saved (' .. #X.saved .. ')' end, function() screen = 'saved'; results_top = 1 end },
   { function() return 'Pictures: ' .. (cfg.pics and 'on' or 'off') end, function() cfg.pics = not cfg.pics; save_cfg() end },
 }
 local function home_rect(k)
-  if k == 6 then return 16, 414, W - 32, 52 end
+  if k >= 6 then return 16 + (k - 6) * 229, 414, 219, 52 end
   if k == 1 then return 16, 108, W - 32, 64 end
   return 16 + ((k - 2) % 2) * 229, 190 + ((k - 2) // 2) * 112, 219, 98
 end
@@ -2092,7 +2287,7 @@ local function list_rows()
     return out
   end
   local out = {}
-  for _k, entry in ipairs(history) do
+  for _k, entry in ipairs(screen == 'saved' and X.saved or history) do
     local pack = pack_by_key(entry.lang)
     out[#out + 1] = { title = entry.title, snippet = pack and pack.name or lang_name(entry.lang), h = entry }
   end
@@ -2115,7 +2310,10 @@ local function draw_list(gg)
     gg:text(16, y + 30, short(r.snippet, 52), { font = kit.font('small') })
     gg:line(16, y + ROW_H - 8, W - 16, y + ROW_H - 8)
   end
-  if #rows == 0 then gg:text(16, TOP + 30, screen == 'results' and 'Nothing found.' or 'Nothing read yet.', { font = kit.font('medium') }) end
+  if #rows == 0 and screen == 'saved' then
+    for k, l in ipairs(kit.wrap('Hold a link in an article, then tap Save for later. It is kept here with its pictures, to read without Wi-Fi.', 'small', W - 60)) do gg:text(16, TOP + 64 + (k - 1) * 24, l, { font = kit.font('small') }) end
+  end
+  if #rows == 0 then gg:text(16, TOP + 30, screen == 'results' and 'Nothing found.' or screen == 'saved' and 'Nothing saved yet.' or 'Nothing read yet.', { font = kit.font('medium') }) end
 end
 
 -- a small picture of a picture: hills and a sun in a frame
@@ -2147,6 +2345,7 @@ X.TOC_H, X.TOC_N = 52, 12
 function X.toc_rows()
   local rows = {}
   if #RICH.pics() > 0 then rows[1] = { s = 'Pictures (' .. #RICH.pics() .. ')', level = 2, pics = true } end
+  if #RICH.facts() > 0 and (art.part or 1) == 1 then rows[#rows + 1] = { s = 'Quick facts', level = 2, facts = true } end
   rows[#rows + 1] = { s = 'Start', level = 2, page = 1 }
   for _, t in ipairs(X.toc) do
     local pg = 1
@@ -2195,6 +2394,90 @@ function X.draw_pic(gg)
   gg:text(20, H - 32, short('Wikimedia Commons: ' .. p.file, 50), { font = kit.font('small') })
 end
 
+-- the facts of the box at the article's side: a name and what it says on each row
+function X.fact_pages()
+  local pages, y, cur = {}, 0, nil
+  for _, f in ipairs(RICH.facts()) do
+    local l = kit.wrap(f[2], 'medium', W - 40)
+    if #l > 4 then l[4] = l[4] .. ' …' end
+    local n = math.min(4, #l)
+    local h = 34 + n * 28 + 10
+    if not cur or y + h > H - TOP - 70 then cur = {}; pages[#pages + 1] = cur; y = 0 end
+    cur[#cur + 1] = { f[1], l, n, h }
+    y = y + h
+  end
+  return pages
+end
+function X.draw_facts(gg)
+  local pages = X.fact_pages()
+  X.top = math.max(1, math.min(#pages, X.top))
+  bar(gg, { 'Back', 'Prev', 'Next', X.top .. '/' .. #pages })
+  gg:text(16, TOP + 8, short(art.title, 34), { font = kit.font('large') })
+  local y = TOP + 52
+  gg:line(12, y - 4, W - 12, y - 4, { line_width = 2 })
+  for _, f in ipairs(pages[X.top] or {}) do
+    gg:text(20, y + 6, f[1], { font = kit.font('small') })
+    for k = 1, f[3] do gg:text(20, y + 30 + (k - 1) * 28, f[2][k], { font = kit.font('medium') }) end
+    y = y + f[4]
+    gg:line(16, y - 2, W - 16, y - 2)
+  end
+end
+
+-- the panel for a word: what it means, and what can be done with it
+function X.panel_buttons()
+  local pn = X.panel
+  if pn.link then return { { 'Open', 'open' }, { 'Save for later', 'save' }, { 'Highlight', 'mark' }, { 'Close', 'close' } } end
+  return { { 'Search', 'search' }, { 'Highlight', 'mark' }, { 'Close', 'close' } }
+end
+function X.panel_rect(k, n)
+  local widths = n == 4 and { 84, 152, 114, 90 } or { 146, 146, 146 }
+  local x = 14
+  for i = 1, k - 1 do x = x + widths[i] + 4 end
+  return x, H - 70, widths[k], 54
+end
+function X.draw_panel(gg)
+  local pn = X.panel
+  local top = H - X.panel_h
+  gg:rect(4, top, W - 8, X.panel_h - 6, { fill = true, color = 0, radius = 16 })
+  gg:rect(4, top, W - 8, X.panel_h - 6, { line_width = 3, radius = 16 })
+  gg:text(20, top + 14, short(pn.word, 28), { font = kit.font('large') })
+  local y = top + 54
+  if pn.link then gg:text(20, y, short('Link to ' .. pn.link, 46), { font = kit.font('small') }); y = y + 28 end
+  gg:line(20, y, W - 20, y)
+  y = y + 10
+  if not pn.lines then gg:text(20, y, 'Looking it up…', { font = kit.font('small') })
+  elseif #pn.lines == 0 then gg:text(20, y, pn.why, { font = kit.font('small') })
+  else
+    for _, l in ipairs(pn.lines) do
+      for k, t in ipairs(kit.wrap(l, 'small', W - 48)) do
+        if y > H - 100 or k > 3 then break end
+        gg:text(k == 1 and 20 or 32, y, t, { font = kit.font('small') })
+        y = y + 23
+      end
+      y = y + 5
+    end
+  end
+  local bs = X.panel_buttons()
+  for k, b in ipairs(bs) do local x, by, w, h = X.panel_rect(k, #bs); kit.button(gg, x, by, w, h, b[1], { font = 'small' }) end
+end
+function X.panel_tap(x, y)
+  local pn, bs = X.panel, X.panel_buttons()
+  if y < H - X.panel_h then X.panel = nil; return end
+  for k, b in ipairs(bs) do
+    local bx, by, w, h = X.panel_rect(k, #bs)
+    if x >= bx and x < bx + w and y >= by - 6 and y < by + h + 6 then
+      X.panel = nil
+      if b[2] == 'open' then X.follow(pn.link)
+      elseif b[2] == 'save' then X.save(pn.link, art.lang or cfg.lang)
+      elseif b[2] == 'mark' then
+        HL.hold(pn.x, pn.y, HLX.rows())
+        if HL.selecting() then HLX.after(HL.up(pn.x, pn.y, HLX.rows())) end
+      elseif b[2] == 'search' then RICH.close(); search(pn.word); results_q = pn.word end
+      return
+    end
+  end
+end
+
 local function draw_article(gg)
   bar(gg, { 'Back', 'Prev', 'Next', art.page .. '/' .. art.pages })
   gg:polyline({ W - 30, 28, W - 25, 34, W - 20, 28 }, { line_width = 2 })        -- the page number opens the contents
@@ -2205,6 +2488,11 @@ local function draw_article(gg)
     local ln = art.lines[i]
     if ln.rule then gg:line(12, y + 4, W - 12, y + 4); gg:line(12, y + 5, W - 12, y + 5)
     elseif ln.pic then X.figure(gg, ln, y)
+    elseif ln.facts then
+      gg:rect(12, y + 4, W - 24, 44, { line_width = 2, radius = 12 })
+      for k = 0, 2 do gg:circle(32, y + 16 + k * 10, 2, { fill = true }); gg:line(38, y + 16 + k * 10, 52, y + 16 + k * 10, { line_width = 2 }) end
+      gg:text(66, y + 14, 'Quick facts', { font = kit.font('medium') })
+      gg:polyline({ W - 36, y + 18, W - 28, y + 26, W - 36, y + 34 }, { line_width = 2 })
     elseif ln.s ~= '' then
       gg:text(12, y, ln.s, { font = kit.font(ln.f) })
       if ln.bold then gg:text(13, y, ln.s, { font = kit.font(ln.f) }) end
@@ -2225,7 +2513,11 @@ local function draw_home(gg)
       gg:rect(x, y, w, h, { line_width = 3, radius = 32 })
       gg:circle(x + 34, y + 29, 10, { line_width = 3 }); gg:line(x + 42, y + 37, x + 50, y + 45, { line_width = 4 })
       gg:text(x + 66, y + 20, b[1](), { font = kit.font('medium') })
-    elseif k == 6 then                               -- pictures, on or off
+    elseif k == 6 then                               -- saved for later: a bookmark
+      gg:rect(x, y, w, h, { line_width = 2, radius = 14 })
+      gg:polygon({ x + 20, y + 13, x + 38, y + 13, x + 38, y + 39, x + 29, y + 31, x + 20, y + 39 }, { fill = true })
+      gg:text(x + 58, y + 15, b[1](), { font = kit.font('medium') })
+    elseif k == 7 then                               -- pictures, on or off
       gg:rect(x, y, w, h, { line_width = 2, radius = 14 })
       X.landscape(gg, x + 30, y + 26)
       gg:text(x + 58, y + 15, b[1](), { font = kit.font('medium') })
@@ -2266,6 +2558,15 @@ RICH = require('rich').new({
   extend = function() pcall(function() ctx.budget:extend() end) end,
   pics = function() return cfg.pics end,
 })
+X.bare = require('rich').bare
+X.rich2 = require('rich').new({
+  api = function(params, on_done, lang)
+    api(params, nil, on_done, { quiet = true, lang = lang, raw = params.prop == 'revisions' })
+  end,
+  get = get_bytes, changed = function() X.rich2.keep_pics(function() X.rich2.close(); refresh() end) end, refresh = function() refresh() end,
+  extend = function() pcall(function() ctx.budget:extend() end) end,
+  pics = function() return cfg.pics end,
+})
 
 ------------------------------------------------------------------ highlights (highlights.lua)
 
@@ -2295,10 +2596,24 @@ function X.link_at(x, y)
   end
   return best
 end
+function X.word_at(x, y)
+  for _, r in ipairs(HLX.rows()) do
+    if y >= r.y - 2 and y < r.y + r.ln.h then
+      for at, w in r.ln.s:gmatch('()([^ ]+)') do
+        local x0 = r.x + X.width(r.ln.f, r.ln.s:sub(1, at - 1))
+        if x >= x0 - 4 and x <= x0 + X.width(r.ln.f, w) + 4 then
+          local b = X.bare(w)
+          return b:match('%w') and (b:gsub("'s$", ''):gsub('’s$', '')) or b, X.link_at(x, y)
+        end
+      end
+    end
+  end
+end
 function X.pic_at(x, y)
   local yy = TOP + 6
   for i = art.starts[art.page] or 1, (art.starts[art.page + 1] or (#art.lines + 1)) - 1 do
     local ln = art.lines[i]
+    if ln.facts and y >= yy and y < yy + ln.h then return 'facts' end
     if ln.pic and y >= yy and y < yy + ln.h and x >= (W - ln.pw) // 2 - 10 and x <= (W + ln.pw) // 2 + 10 then return ln.pic end
     yy = yy + ln.h
   end
@@ -2346,6 +2661,10 @@ function HLX.after(r)
 end
 function HLX.pointer(ev)
   local x, y, ph = ev.x or 0, ev.y or 0, ev.phase
+  if X.panel then
+    if ph == 'up' and not tostring(ev.gesture or ''):match('^swipe') then X.panel_tap(x, y) end
+    return true
+  end
   if HL.editing() then return true end             -- the keyboard's text area has the screen
   if HL.box() then
     if HLX.skip_up then if ph == 'up' then HLX.skip_up = nil end; return true end
@@ -2353,6 +2672,12 @@ function HLX.pointer(ev)
     return true
   end
   if HL.selecting() then
+    local h = HLX.at
+    if ph == 'move' and h and math.abs(x - h[1]) + math.abs(y - h[2]) > 14 then HLX.at = nil end
+    if h and HLX.at and not HL.going() then             -- a press that stays on its word: what it means
+      if ph == 'up' then HLX.at = nil; HL.cancel(); X.look(h[1], h[2]) end
+      return true
+    end
     if ph == 'move' then HL.move(x, y, HLX.rows())
     elseif ph == 'up' then HLX.after(HL.up(x, y, HLX.rows())) end
     return true
@@ -2360,6 +2685,7 @@ function HLX.pointer(ev)
   if ph == 'hold' and y >= TOP then
     local r = HL.hold(x, y, HLX.rows())
     if r == 'box' then HLX.skip_up = true end
+    HLX.at = r == 'select' and { x, y } or nil
     if r then return true end
   end
   return false
@@ -2380,13 +2706,14 @@ function on_draw(c, gg)
     elseif screen == 'article' then draw_article(gg)
     elseif screen == 'toc' then X.draw_toc(gg)
     elseif screen == 'pic' then X.draw_pic(gg)
+    elseif screen == 'facts' then X.draw_facts(gg)
     else draw_list(gg) end
     local line = loading or status or ERR
     if line then
       gg:rect(0, H - 40, W, 40, { line_width = 1 })
       gg:text(12, H - 32, short(line, 48), { font = kit.font('small') })
     end
-    if screen == 'article' then HLX.overlay(gg) end
+    if screen == 'article' then HLX.overlay(gg); if X.panel then X.draw_panel(gg) end end
   end)
   if not ok then pcall(function() gg:text(8, H - 60, short('draw ERR ' .. tostring(e), 46)) end) end
 end
@@ -2394,6 +2721,7 @@ end
 ------------------------------------------------------------------ input
 
 local function page(delta)
+  if screen == 'article' then status = nil end
   if screen == 'article' then
     -- past the last page: the article's next part; before the first: the part before
     if delta > 0 and art.page >= art.pages and art.more then load_part(art.part + 1); return end
@@ -2406,7 +2734,8 @@ local function page(delta)
     X.top = math.max(1, math.min(X.top + delta * X.TOC_N, n - (n - 1) % X.TOC_N))
   elseif screen == 'pic' then
     X.pic = math.max(1, math.min(#RICH.pics(), X.pic + delta))
-  elseif screen == 'results' or screen == 'history' then
+  elseif screen == 'facts' then X.top = X.top + delta
+  elseif screen == 'results' or screen == 'history' or screen == 'saved' then
     local n = #list_rows()
     results_top = math.max(1, math.min(results_top + delta * RESULT_ROWS, math.max(1, n - (n - 1) % RESULT_ROWS)))
   end
@@ -2435,12 +2764,15 @@ local function tap(x, y)
   if screen == 'toc' and k ~= 2 and k ~= 3 then
     local r = not k and y > TOP and X.toc_rows()[X.top + (y - TOP - 8) // X.TOC_H]
     if r and r.pics then X.pic, screen = 1, 'pic'; return end
+    if r and r.facts then screen, X.top = 'facts', 1; return end
     if r and r.part then screen = 'article'; load_part(r.part); return end
     if r and r.page then art.page = r.page end
     if r or k then screen = 'article'; X.show() end
     return
   end
+  if screen == 'facts' and k ~= 2 and k ~= 3 then screen = 'article'; X.show(); return end
   if screen == 'pic' and k ~= 2 and k ~= 3 then X.close_big(); return end
+  if screen == 'article' then status = nil end
   if screen == 'article' and k == 1 and X.back() then return end
   if k == 1 then
     -- an article goes back to where it was opened: the results, the list read before, home
@@ -2452,20 +2784,30 @@ local function tap(x, y)
   elseif k == 4 then
     if screen == 'article' then X.top, screen = 1, 'toc'; return end
     if screen == 'results' then ask_search()
+    elseif screen == 'saved' then
+      kit.show({ title = 'Remove the saved articles?', lines = { 'Those you have read stay under Read before.' },
+                 rows = { { { 'Remove', function()
+                              kit.close()
+                              local gone = X.saved
+                              X.saved = {}
+                              for _i, h in ipairs(gone) do X.drop(h.file) end
+                              X.write_saved()
+                            end }, { 'Cancel', kit.close } } }, cancel = kit.close })
     elseif screen == 'history' then
       kit.show({ title = 'Forget the articles read?', lines = { 'They are no longer kept for offline reading.' },
                  rows = { { { 'Forget', function()
                               kit.close()
-                              for _i, h in ipairs(history) do
-                                if h.file:sub(1, 2) == 'a_' then pcall(function() ctx.storage:remove(h.file) end); RICH.forget(h.file) end
-                              end
-                              history = {}; save_history()
+                              local gone = history
+                              history = {}
+                              for _i, h in ipairs(gone) do X.drop(h.file) end
+                              save_history()
                             end }, { 'Cancel', kit.close } } }, cancel = kit.close })
     end
     return
   end
   if screen == 'article' then
     local p, l = X.pic_at(x, y), X.link_at(x, y)
+    if p == 'facts' then screen, X.top = 'facts', 1; return end
     if p and p.state == 'bad' then RICH.retry(p); X.show(); return end
     if p then
       for k2, q in ipairs(RICH.pics()) do if q == p then X.pic, screen = k2, 'pic'; return end end
@@ -2498,6 +2840,7 @@ function on_input(c, ev)
     elseif ev.type == 'key' and ev.key == 'back' then
       -- Back acts on its release (the host reads only the up event's answer)
       if ev.phase ~= 'up' and ev.phase ~= nil then return end
+      if X.panel then X.panel = nil; return end
       if HL.editing() then HL.note_back(); return end   -- the note screen, a highlight's box, one going on
       if HL.box() then HL.box_back(); return end
       if HL.going() then HL.finish(); return end
@@ -2506,7 +2849,7 @@ function on_input(c, ev)
       if kit.modal() then
         if kit.modal().cancel then kit.modal().cancel() end
       elseif screen == 'sources' or (screen == 'home' and #packs == 0) then handled = false
-      elseif screen == 'toc' then screen = 'article'; X.show()
+      elseif screen == 'toc' or screen == 'facts' then screen = 'article'; X.show()
       elseif screen == 'pic' then X.close_big()
       elseif screen == 'article' and X.back() then handled = true
       elseif screen ~= 'home' then
@@ -2514,7 +2857,7 @@ function on_input(c, ev)
         screen = 'home'
       else screen = 'sources' end
     elseif ev.type == 'key' and kit.key_accepted(ev) then
-      if kit.modal() or HL.editing() or HL.box() then return end
+      if kit.modal() or HL.editing() or HL.box() or X.panel then return end
       if HL.going() then HL.finish() end            -- a page key ends it at the end of the page before
       if ev.key == 'down' or ev.key == 'right' then page(1)
       elseif ev.key == 'up' or ev.key == 'left' then page(-1) end
@@ -2547,7 +2890,7 @@ function RES.start()
 end
 function RES.snapshot()
   local s = screen
-  if s == 'toc' or s == 'pic' then s = 'article' end
+  if s == 'toc' or s == 'pic' or s == 'facts' then s = 'article' end
   if s == 'article' and type(art.text) ~= 'string' then s = art.back or 'home' end
   if s ~= 'home' and s ~= 'sources' and s ~= 'results' and s ~= 'history' and s ~= 'article' then s = 'home' end
   local below = s == 'article' and art.back or s
@@ -2612,6 +2955,7 @@ function on_load(c)
   math.randomseed(kit.now_ms() or 1)
   load_cfg()
   load_history()
+  X.load_saved()
   find_packs()
   RES.start()
   keep_wifi(true)

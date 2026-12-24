@@ -17,7 +17,11 @@ Read Wikipedia on the reader over Wi-Fi.
   one to see it large, with Prev and Next through all of them. **Pictures** on the start screen turns
   them off, which is faster.
 - **Contents**: tap the page number at the top right for the sections and their pages.
-- An article read before keeps its links and its first eight pictures without Wi-Fi.
+- **Quick facts**: the box at the side of an article as a plain list, under the first picture.
+- **Hold a word** for its meaning (from Wiktionary); its panel also has **Highlight**, and **Search** or,
+  on a link, **Open** and **Save for later**. A press that moves makes a highlight, as before.
+- **Saved** on the start screen: up to 30 articles kept by **Save for later**, with links and pictures.
+- An article read before keeps its links and its first five pictures without Wi-Fi.
 - **Language**: English, Simple English, Türkçe, Deutsch, Français, Español, Italiano,
   Nederlands, Português, Polski, Svenska, or any other Wikipedia's code (**Other**). The reader's
   fonts may not carry scripts other than Latin.
@@ -30,7 +34,7 @@ Read Wikipedia on the reader over Wi-Fi.
 
 Mark passages while reading, online, in an article read before or from a pack.
 
-- **Long press** a word: it is framed, the highlight has started. **Drag**: the words up to your
+- **Long press** a word and **drag** (or hold and lift for the word's panel, then **Highlight**). The drag: the words up to your
   finger are framed. **Lift** the finger: the highlight is saved ("Highlighted") and underlined
   whenever the article is opened again, also after the text size changes.
 - **Over the page**: lift on the page's last word (or below the last line) and the page turns,

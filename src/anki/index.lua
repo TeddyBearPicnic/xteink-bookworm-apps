@@ -446,9 +446,16 @@ local function load_settings()
   settings.new_per_day = tonumber(t.new_per_day) or 15
   settings.lock_deck = (t.lock_deck and t.lock_deck ~= '') and t.lock_deck or nil
   settings.last = (t.last and t.last ~= '') and t.last or nil
+  settings.today = {}                            -- decks put into Study today (true) or left out (false) by hand
+  for k, v in (t.today or ''):gmatch('([%w]+)([+-])') do settings.today[k] = v == '+' end
 end
 local function save_settings()
-  swrite('settings.txt', 'new_per_day=' .. settings.new_per_day .. '\nlock_deck=' .. (settings.lock_deck or '') .. '\nlast=' .. (settings.last or ''))
+  swrite('settings.txt', 'new_per_day=' .. settings.new_per_day .. '\nlock_deck=' .. (settings.lock_deck or '') .. '\nlast=' .. (settings.last or '') .. '\ntoday=' .. (function()
+    local o = {}
+    for k, v in pairs(settings.today or {}) do o[#o + 1] = k .. (v and '+' or '-') end
+    table.sort(o)
+    return table.concat(o)
+  end)())
 end
 
 local function discover()
@@ -508,6 +515,8 @@ local function shard(d, s)
       -- "id<TAB>front<TAB>back", then the pictures of a card with pictures (see "pictures")
       local id, f, b, fs, bs = line:match('^([^\t]*)\t([^\t]*)\t?([^\t]*)\t?([^\t]*)\t?([^\t]*)')
       rows[#rows + 1] = { id = id or '', f = f and unesc(f) or '', b = b and unesc(b) or '', fs = fs, bs = bs }
+      local same = fs and fs:match('^=(%d+)$')
+      if same and rows[tonumber(same)] then rows[#rows].fs = rows[tonumber(same)].fs end
     end
   end
   cache.key, cache.rows = ck, rows
@@ -523,6 +532,21 @@ end
 
 ------------------------------------------------------------------ progress
 
+-- A deck with pictures has few cards in a file; its progress goes for several of them into one, as an
+-- app may keep 512 files. grp: how many; at(d, s, l): the progress file and the key of a card in it
+local function grp(d) return d.source == 'storage' and d.per < 100 and (199 + d.per) // d.per or 1 end
+local function at(d, s, l)
+  if s == 'own' then return 'own', l end
+  local g = grp(d)
+  if g == 1 then return s, l end
+  return s // g, s % g * d.per + l
+end
+local function from(d, f, k)                    -- and back
+  if f == 'own' then return 'own', k end
+  local g = grp(d)
+  if g == 1 then return f, k end
+  return f * g + k // d.per, k % d.per
+end
 local function pname(s) return s == 'own' and '_pown.txt' or string.format('_p%03d.txt', s) end
 
 -- a progress line: "key due S D reps lapses last state"; the 6-field lines of the SM-2 scheduler
@@ -691,24 +715,25 @@ end
 
 local function rec_of(e)
   if e.s == 'own' then return own_prog[e.l] end
-  return load_prog(deck, e.s)[e.l]
+  local f, k = at(deck, e.s, e.l)
+  return load_prog(deck, f)[k]
 end
 
 -- cards due now (reviews and learning), then new cards up to today's limit
-local function build_queue()
+local function build_queue(most, fresh)
   queue = {}
   local now = now_sec()
   local due = {}
   for s, m in pairs(st.mins) do
     if m <= now then
       local t = s == 'own' and own_prog or load_prog(deck, s)
-      for k, r in pairs(t) do if r.due <= now then due[#due + 1] = { s = s, l = k, due = r.due } end end
+      for k, r in pairs(t) do if r.due <= now then local sh, l = from(deck, s, k); due[#due + 1] = { s = sh, l = l, due = r.due } end end
     end
   end
   table.sort(due, function(a, b) return a.due < b.due end)
-  for k = 1, math.min(#due, MAX_REVIEWS) do queue[#queue + 1] = due[k] end
+  for k = 1, math.min(#due, most or MAX_REVIEWS) do queue[#queue + 1] = due[k] end
   -- own cards not studied yet first, then the deck's next cards
-  local want = settings.new_per_day - st.new
+  local want = fresh or settings.new_per_day - st.new
   for _k, c in ipairs(own) do
     if not own_prog[c.id] then queue[#queue + 1] = { s = 'own', l = c.id, new = true }; want = want - 1 end
   end
@@ -726,7 +751,79 @@ local function build_queue()
   end
 end
 
+local T = { log = {}, dirty = 0, ahead = {} }  -- T: Study today and the progress page
+function T.load()
+  T.log, T.dirty = {}, 0
+  for line in lines(sread('stats.txt') or '') do
+    local d, n, new, seen, good, sec = line:match('^(%d+) (%d+) (%d+) (%d+) (%d+) (%d+)$')
+    if d then T.log[tonumber(d)] = { n = tonumber(n), new = tonumber(new), seen = tonumber(seen), good = tonumber(good), sec = tonumber(sec) } end
+  end
+end
+function T.save()
+  if T.dirty == 0 then return end
+  local out, from_day = {}, today() - 400
+  for d, v in pairs(T.log) do if d >= from_day then out[#out + 1] = d .. ' ' .. v.n .. ' ' .. v.new .. ' ' .. v.seen .. ' ' .. v.good .. ' ' .. v.sec end end
+  table.sort(out)
+  swrite('stats.txt', table.concat(out, '\n') .. '\n')
+  T.dirty = 0
+end
+-- a card rated: how many a day, how many of the reviews were known, how long they took
+function T.count(review, g, now)
+  local d = today()
+  local v = T.log[d]
+  if not v then v = { n = 0, new = 0, seen = 0, good = 0, sec = 0 }; T.log[d] = v end
+  v.n = v.n + 1
+  if review then v.seen = v.seen + 1; if g > 1 then v.good = v.good + 1 end else v.new = v.new + 1 end
+  v.sec = v.sec + math.max(1, math.min(60, now - (T.at or now)))
+  T.at = now
+  T.dirty = T.dirty + 1
+  if T.dirty >= 10 then T.save() end
+end
+function T.streak()
+  local d, n = today(), 0
+  if not T.log[d] then d = d - 1 end
+  while T.log[d] do n = n + 1; d = d - 1 end
+  return n
+end
+
+-- Study today: the due cards of every deck that has been started (or put in by hand), ten of a deck
+-- at a time, and the day's new cards shared out among them
+function T.has(d)
+  local v = settings.today[d.key]
+  if v ~= nil then return v end
+  return d.source == 'own' and d.cards > 0 or (d.seen or 0) > 0
+end
+T.MOST, T.BLOCK = 150, 10
+function T.keep() local c = T.cur; if c then c.st, c.own, c.own_prog, c.dels, c.queue = st, own, own_prog, dels, queue end end
+function T.use(c) T.cur = c; deck, st, own, own_prog, dels, queue = c.deck, c.st, c.own, c.own_prog, c.dels, c.queue; T.n = 0 end
+function T.totals()                              -- due and new cards the session would have
+  local due, new, k = 0, 0, 0
+  for _, d in ipairs(decks) do if T.has(d) then due = due + (d.due or 0); new = new + (d.new or 0); k = k + 1 end end
+  local v = T.log[today()]
+  return math.min(due, T.MOST), math.min(new, math.max(0, settings.new_per_day - (v and v.new or 0))), k
+end
+-- after a card: the next deck when this one is through or has had its ten
+function T.settle()
+  if not T.list then return #queue > 0 end
+  T.keep()
+  if #queue == 0 then
+    for k, c in ipairs(T.list) do if c == T.cur then table.remove(T.list, k); T.k = k; break end end
+    if #T.list == 0 then return false end
+    if T.k > #T.list then T.k = 1 end
+    T.use(T.list[T.k])
+  elseif T.n >= T.BLOCK and #T.list > 1 then
+    for k, c in ipairs(T.list) do if c == T.cur then T.k = k % #T.list + 1; break end end
+    T.use(T.list[T.k])
+  end
+  return true
+end
+
 local function counts()
+  if T.list then
+    local n, r = 0, 0
+    for _, c in ipairs(T.list) do for _, e in ipairs(c == T.cur and queue or c.queue) do if e.new then n = n + 1 else r = r + 1 end end end
+    return n, r
+  end
   local n, r = 0, 0
   for _k, e in ipairs(queue) do if e.new then n = n + 1 else r = r + 1 end end
   return n, r
@@ -735,6 +832,8 @@ end
 ------------------------------------------------------------------ opening a deck
 
 local function open_deck(d)
+  T.list, T.cur = nil, nil
+  T.at = now_sec()
   deck = d
   st = load_state(d)
   load_own(d); load_dels(d)
@@ -743,6 +842,34 @@ local function open_deck(d)
   screen, shown, scroll, last, session.done, msg = 'study', false, 0, nil, 0, nil
   if #queue == 0 then screen = 'done' end
   save_state(d)
+end
+
+function T.start()
+  local due, fresh = T.totals()
+  local with = 0
+  for _, d in ipairs(decks) do if T.has(d) and (d.new or 0) > 0 then with = with + 1 end end
+  T.list, T.cur = {}, nil
+  for _, d in ipairs(decks) do
+    if T.has(d) and ((d.due or 0) > 0 or (d.new or 0) > 0 and fresh > 0 or d.source == 'own') then
+      pcall(function() ctx.budget:extend() end)
+      deck = d
+      st = load_state(d)
+      load_own(d); load_dels(d)
+      local share = (d.new or 0) > 0 and math.min(d.new, (fresh + with - 1) // math.max(1, with)) or 0
+      if (d.new or 0) > 0 then with = with - 1 end
+      build_queue(math.min(due, 60), share)
+      local n = 0
+      for _, e in ipairs(queue) do if not e.new then n = n + 1 end end
+      due, fresh = due - n, math.max(0, fresh - (#queue - n))
+      if #queue > 0 then T.list[#T.list + 1] = { deck = d, st = st, own = own, own_prog = own_prog, dels = dels, queue = queue } end
+    end
+  end
+  shown, scroll, last, session.done, msg = false, 0, nil, 0, nil
+  T.at = now_sec()
+  if #T.list == 0 then T.list, screen, deck = nil, 'decks', nil; return false end
+  T.use(T.list[1])
+  screen = 'study'
+  return true
 end
 
 -- due and new counts for the deck list, without opening the deck. It also adds the cards due on
@@ -793,6 +920,7 @@ local function refresh_summaries()
   local td = (now_sec() + off) // 86400
   local days, new = {}, 0
   for i = 0, AHEAD do days[i] = 0 end
+  T.ahead = days
   for _k, d in ipairs(decks) do
     if _k % 4 == 0 then pcall(function() ctx.budget:extend() end) end
     d.due, d.new = summary(d, days, td, off)
@@ -826,7 +954,7 @@ local function write_lock_cards()
   local function add(f, b, fs, bs)
     if f and f ~= '' and #out < LOCK_CARDS then
       local pic = (fs or '') ~= '' or (bs or '') ~= ''
-      out[#out + 1] = f .. '\t' .. b .. (pic and ('\t' .. fs .. '\t' .. bs) or '')
+      out[#out + 1] = f .. '\t' .. b:gsub('^\2', '') .. (pic and ('\t' .. fs .. '\t' .. bs) or '')
     end
   end
   local function base(sh, l)
@@ -836,7 +964,7 @@ local function write_lock_cards()
   local due = {}
   for k, m in pairs(s.mins) do
     if m <= now + 86400 then
-      for l, r in pairs(load_prog(d, k)) do if r.due <= now + 86400 then due[#due + 1] = { s = k, l = l, due = r.due } end end
+      for l, r in pairs(load_prog(d, k)) do if r.due <= now + 86400 then local sh, n = from(d, k, l); due[#due + 1] = { s = sh, l = n, due = r.due } end end
     end
   end
   table.sort(due, function(a, b) return a.due < b.due end)
@@ -879,6 +1007,8 @@ local function toggle_lock(d)
 end
 
 local function show_decks()
+  T.save()
+  T.list, T.cur = nil, nil
   screen, deck = 'decks', nil
   refresh_summaries()
   pcall(write_lock_cards)
@@ -893,14 +1023,16 @@ local function rate(r)
   local before = rec_of(e)
   local rec = schedule(before or {}, r, now)
   save_err = nil
-  last = { e = e, before = before, next = st.next, new = st.new, queue = { table.unpack(queue) } }
+  T.count(not e.new and before ~= nil and before.state == 'r', r, now)
+  last = { e = e, before = before, next = st.next, new = st.new, queue = { table.unpack(queue) }, ctx = T.cur, had = T.list and { table.unpack(T.list) } }
   if e.s == 'own' then
     own_prog[e.l] = rec
     save_prog(deck, 'own', own_prog)
   else
-    local t = load_prog(deck, e.s)
-    t[e.l] = rec
-    save_prog(deck, e.s, t)
+    local f, k = at(deck, e.s, e.l)
+    local t = load_prog(deck, f)
+    t[k] = rec
+    save_prog(deck, f, t)
   end
   if e.new then
     st.new = st.new + 1
@@ -912,19 +1044,28 @@ local function rate(r)
   session.done = session.done + 1
   shown, scroll, msg = false, 0, save_err and ('Progress not saved: ' .. save_err) or nil
   kit.moved()
-  if #queue == 0 then screen = 'done' end
+  T.n = (T.n or 0) + 1
+  if not T.settle() then screen = 'done'; T.save() end
 end
 
 local function undo()
   if not last then msg = 'Nothing to undo.'; return end
   local e = last.e
+  if last.had then
+    if T.cur then T.keep() end
+    T.list = last.had
+    T.use(last.ctx)
+  end
+  local log = T.log[today()]
+  if log and log.n > 0 then log.n = log.n - 1; if e.new then log.new = math.max(0, log.new - 1) end end
   if e.s == 'own' then
     own_prog[e.l] = last.before
     save_prog(deck, 'own', own_prog)
   else
-    local t = load_prog(deck, e.s)
-    t[e.l] = last.before
-    save_prog(deck, e.s, t)
+    local f, k = at(deck, e.s, e.l)
+    local t = load_prog(deck, f)
+    t[k] = last.before
+    save_prog(deck, f, t)
   end
   st.next, st.new, queue = last.next, last.new, last.queue
   save_state(deck)
@@ -943,8 +1084,9 @@ local function delete_current()
   else
     dels[e.s .. ':' .. e.l] = true
     save_dels(deck)
-    local t = load_prog(deck, e.s)
-    if t[e.l] then t[e.l] = nil; save_prog(deck, e.s, t) end
+    local f, k = at(deck, e.s, e.l)
+    local t = load_prog(deck, f)
+    if t[k] then t[k] = nil; save_prog(deck, f, t) end
     if e.new and e.k then st.next = math.max(st.next, e.k + 1) end
   end
   save_state(deck)
@@ -952,7 +1094,7 @@ local function delete_current()
     if queue[k].s == e.s and queue[k].l == e.l then table.remove(queue, k) end
   end
   last, shown, scroll, msg = nil, false, 0, 'Card deleted.'
-  if #queue == 0 then screen = 'done' end
+  if not T.settle() then screen = 'done' end
 end
 
 local function add_card(d)
@@ -1089,13 +1231,16 @@ end
 
 -- the card as rows of text: { text, font name, centred } (with pic and side for a drawn line)
 -- and a divider (false) before the back
+-- an answer that starts with \2 holds the question too (a filled-in sentence): it stands alone
 local function card_rows(c, with_back)
   local rows, maxw = {}, W - 60
+  local alone = with_back and c.b:sub(1, 1) == '\2'
+  if alone then c = { f = c.f, b = c.b:sub(2) } end
   local first = true
   local function large(t) for h in t:gmatch('\1%d+,(%d+)') do if tonumber(h) >= 160 then return true end end return false end
   local swap = with_back and large(c.f) and large(c.b)                   -- two large pictures: the answer's takes the place
   local big = (utf8.len(c.f) or #c.f) <= 90 and 'large' or 'medium'      -- a long question in the smaller type
-  for para in (c.f .. '\n'):gmatch('([^\n]*)\n') do
+  for para in (alone and '' or c.f .. '\n'):gmatch('([^\n]*)\n') do
     local fname = first and big or 'medium'
     local m = pic_mark(para)
     if m then if not (swap and large(para)) then rows[#rows + 1] = { '', fname, true, pic = m, side = 'f' } end
@@ -1105,7 +1250,7 @@ local function card_rows(c, with_back)
     first = false
   end
   if with_back then
-    rows[#rows + 1] = false
+    if not alone then rows[#rows + 1] = false end
     first = true
     for para in (c.b .. '\n'):gmatch('([^\n]*)\n') do
       local m = pic_mark(para)
@@ -1132,7 +1277,8 @@ local function draw_study(gg)
   if not c then
     -- a card that went missing (its file changed): skip it
     table.remove(queue, 1)
-    if #queue == 0 then screen = 'done' end
+    if not T.settle() then screen = 'done' end
+    kit.refresh()
     return
   end
   pics_for(c)
@@ -1208,7 +1354,9 @@ local function entries()
     table.sort(out, function(a, b) return short_name(a.d) < short_name(b.d) end)
     return out
   end
-  for _, d in ipairs(decks) do if d.key == settings.last then out[1] = { kind = 'last', d = d } end end
+  local tdue, tnew, tn = T.totals()
+  if tn > 1 then out[1] = { kind = 'today', due = tdue, new = tnew, n = tn } end
+  for _, d in ipairs(decks) do if d.key == settings.last then out[#out + 1] = { kind = 'last', d = d } end end
   local rest = {}
   for _, d in ipairs(decks) do
     local f = folder_of(d)
@@ -1233,7 +1381,11 @@ local function draw_decks(gg)
     local y = TOP + (k - page * ROWS - 1) * ROW_H
     local x = 24
     gg:rect(12, y + 3, W - 24, ROW_H - 8, { line_width = e.kind == 'last' and 4 or 2, radius = 14 })
-    if e.kind == 'folder' then                       -- an open folder: the back with its tab, a sheet, the front
+    if e.kind == 'today' then                        -- a page of the calendar with a tick
+      gg:rect(28, y + 24, 38, 36, { line_width = 3, radius = 5 }); gg:rect(28, y + 24, 38, 10, { fill = true, radius = 3 })
+      gg:rect(36, y + 18, 5, 9, { fill = true, radius = 2 }); gg:rect(53, y + 18, 5, 9, { fill = true, radius = 2 })
+      gg:polyline({ 38, y + 47, 45, y + 53, 57, y + 40 }, { line_width = 4 })
+    elseif e.kind == 'folder' then                   -- an open folder: the back with its tab, a sheet, the front
       gg:polyline({ 27, y + 58, 27, y + 25, 30, y + 22, 41, y + 22, 46, y + 28, 63, y + 28, 66, y + 31, 66, y + 36 }, { line_width = 3 })
       gg:polyline({ 34, y + 38, 34, y + 33, 60, y + 33, 60, y + 38 }, { line_width = 1 })
       gg:polygon({ 27, y + 61, 36, y + 39, 76, y + 39, 67, y + 61 }, { fill = true })
@@ -1244,9 +1396,10 @@ local function draw_decks(gg)
     end
     x = 86
     local due, cards, seen = e.due or d and d.due or 0, e.cards or d and d.cards or 0, e.seen or d and d.seen or 0
-    local right = due > 0 and (due .. ' due') or (d and d.new or 0) > 0 and (d.new .. ' new') or ''
+    if e.kind == 'today' then cards, seen = 0, 0 end
+    local right = due > 0 and (due .. ' due') or (e.new or d and d.new or 0) > 0 and ((e.new or d.new) .. ' new') or ''
     local rw = right == '' and 0 or kit.width(small, right) + 22
-    local name = e.kind == 'last' and ('Continue: ' .. short_name(d)) or e.name or short_name(d)
+    local name = e.kind == 'last' and ('Continue: ' .. short_name(d)) or e.kind == 'today' and 'Study today' or e.name or short_name(d)
     if kit.width(medium, name) > W - 34 - x - rw then
       while #name > 1 and kit.width(medium, name .. '…') > W - 34 - x - rw do name = kit.drop_last(name) end
       name = name .. '…'
@@ -1256,7 +1409,8 @@ local function draw_decks(gg)
       gg:rect(W - 24 - rw, y + 12, rw, 26, { line_width = due > 0 and 3 or 1, radius = 13 })
       gg:text(W - 24 - rw + 11, y + 15, right, { font = small })
     end
-    local info = e.kind == 'folder' and (e.n .. (e.n == 1 and ' deck, ' or ' decks, ') .. commas(cards) .. ' cards')
+    local info = e.kind == 'today' and (due + e.new == 0 and 'All done, see you tomorrow' or (e.n .. ' decks, one after another'))
+      or e.kind == 'folder' and (e.n .. (e.n == 1 and ' deck, ' or ' decks, ') .. commas(cards) .. ' cards')
       or (cards == 0 and d.source == 'own') and 'Long-press to add a card' or (commas(cards) .. (cards == 1 and ' card' or ' cards'))
     gg:text(x, y + 42, info, { font = small })
     if cards > 0 and not (d and d.source == 'own') then  -- how much of it has been seen
@@ -1265,6 +1419,70 @@ local function draw_decks(gg)
       if seen > 0 then gg:rect(W - 182, y + 51, math.max(6, f), 6, { fill = true, radius = 3 }) end
     end
   end
+end
+
+-- the progress page: the streak, the last four weeks, what is coming, the decks that wait
+function T.draw(gg)
+  local small, medium, large = kit.font('small'), kit.font('medium'), kit.font('large')
+  local td = today()
+  local function right(x, y, s, f) gg:text(x - kit.width(f, s), y, s, { font = f }) end
+  local function mid(x, w, y, s, f) gg:text(x + (w - kit.width(f, s)) // 2, y, s, { font = f }) end
+  gg:text(12, 12, 'Progress', { font = large })
+  -- four numbers
+  local v = T.log[td] or { n = 0, new = 0, seen = 0, good = 0, sec = 0 }
+  local seen, good, week = 0, 0, 0
+  for i = 0, 29 do local x = T.log[td - i]; if x then seen, good = seen + x.seen, good + x.good; if i < 7 then week = week + x.n end end end
+  local st4 = { { T.streak(), 'day streak' }, { v.n, 'today' }, { week, 'this week' }, { seen > 0 and (100 * good // seen .. '%') or '-', 'remembered' } }
+  for k, c in ipairs(st4) do
+    local x = 12 + (k - 1) * 115
+    gg:rect(x, 66, 109, 78, { line_width = k == 1 and 3 or 1, radius = 12 })
+    mid(x, 109, 78, tostring(c[1]), large)
+    mid(x, 109, 114, c[2], small)
+  end
+  -- cards a day
+  gg:text(12, 164, 'Cards a day, four weeks', { font = medium })
+  local top = 10
+  for i = 0, 27 do local x = T.log[td - i]; if x then top = math.max(top, x.n) end end
+  right(W - 12, 168, 'most ' .. top, small)
+  for i = 0, 27 do
+    local x = 14 + (27 - i) * 16
+    local n = T.log[td - i] and T.log[td - i].n or 0
+    local h = n > 0 and math.max(4, 90 * n // top) or 0
+    if h > 0 then gg:rect(x, 292 - h, 12, h, { fill = true, radius = 2 }) end
+    if (td - i) % 7 == 4 then gg:line(x + 5, 296, x + 5, 302) end              -- Mondays
+  end
+  gg:line(12, 293, W - 12, 293)
+  gg:text(14, 304, 'four weeks ago', { font = small }); right(W - 12, 304, 'today', small)
+  -- the week ahead
+  gg:text(12, 340, 'Coming up', { font = medium })
+  local names = { [0] = 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed' }       -- day 0 was a Thursday
+  local most = 1
+  for i = 0, 6 do most = math.max(most, T.ahead[i] or 0) end
+  for i = 0, 6 do
+    local x, n = 14 + i * 65, T.ahead[i] or 0
+    local h = n > 0 and math.max(3, 44 * n // most) or 0
+    if h > 0 then gg:rect(x + 8, 442 - h, 46, h, { fill = i == 0, line_width = 2, radius = 3 }) end
+    if n > 0 then mid(x, 62, 420 - h, tostring(n), small) end
+    mid(x, 62, 448, i == 0 and 'Today' or names[(td + i) % 7], small)
+  end
+  gg:line(12, 443, W - 12, 443)
+  -- the decks with the most cards waiting
+  gg:text(12, 484, 'Waiting for you', { font = medium })
+  local wait = {}
+  for _, d in ipairs(decks) do if (d.due or 0) > 0 then wait[#wait + 1] = d end end
+  table.sort(wait, function(a, b) return a.due > b.due or a.due == b.due and a.name < b.name end)
+  for k = 1, math.min(5, #wait) do
+    local y = 516 + (k - 1) * 34
+    local f = folder_of(wait[k])
+    gg:text(20, y, kit.short((f and f .. ': ' or '') .. short_name(wait[k]), 38), { font = small })
+    right(W - 20, y, wait[k].due .. ' due', small)
+    gg:line(20, y + 27, W - 20, y + 27)
+  end
+  if #wait == 0 then gg:text(20, 520, 'Nothing. You are up to date.', { font = small }) end
+  local started, cards = 0, 0
+  for _, d in ipairs(decks) do started, cards = started + (d.seen or 0), cards + d.cards end
+  gg:text(12, BTN_Y - 24, commas(started) .. ' of ' .. commas(cards) .. ' cards started' .. (v.sec >= 60 and (', ' .. v.sec // 60 .. ' min today') or ''), { font = small })
+  kit.button(gg, 12, BTN_Y, W - 24, BTN_H, 'Decks', { font = 'large' })
 end
 
 local DECK_BUTTONS = {
@@ -1314,9 +1532,11 @@ function on_draw(c, gg)
       local due, cards = 0, 0
       for _, d in ipairs(decks) do if not folder or folder_of(d) == folder then due, cards = due + (d.due or 0), cards + d.cards end end
       gg:text(folder and 12 or 58, 52, (due > 0 and (due .. ' due now, ') or 'Nothing due, ') .. commas(cards) .. ' cards in all', { font = kit.font('small') })
+      if not folder and not kit.modal() then kit.button(gg, W - 124, 10, 112, 44, 'Progress', { font = 'small' }) end
+    elseif screen == 'stats' then T.draw(gg)
     else
       -- the deck name, shortened to end before the Menu button
-      local f, name = kit.font('large'), short_name(deck)
+      local f, name = kit.font('large'), T.list and ('Today: ' .. short_name(deck)) or short_name(deck)
       if kit.width(f, name) > W - 136 then
         while #name > 1 and kit.width(f, name .. '~') > W - 136 do name = kit.drop_last(name) end
         name = name .. '~'
@@ -1325,7 +1545,7 @@ function on_draw(c, gg)
       local n, r = counts()
       gg:text(12, 52, 'New ' .. n .. '    Review ' .. r .. '    Done ' .. session.done, { font = kit.font('small') })
       kit.button(gg, W - 112, 10, 100, 44, 'Menu', { font = 'medium' })
-      local all = session.done + #queue                -- how far through this session
+      local all = session.done + n + r                -- how far through this session
       gg:rect(12, 80, W - 24, 10, { line_width = 1, radius = 5 })
       if all > 0 and session.done > 0 then gg:rect(14, 82, math.max(6, (W - 28) * session.done // all), 6, { fill = true, radius = 3 }) end
     end
@@ -1336,6 +1556,7 @@ function on_draw(c, gg)
         local x, y, bw, bh = deck_buttons_rect(k)
         kit.button(gg, x, y, bw, bh, b[1](), { font = 'small' })
       end
+    elseif screen == 'stats' then return
     elseif screen == 'study' then
       draw_study(gg)
     else
@@ -1368,7 +1589,8 @@ local function deck_menu(d)
   local on_lock = settings.lock_deck == d.key
   kit.show({ title = short_name(d),
              lines = { on_lock and 'Its cards are on the lock screen.' or 'Lock screen: shows its next cards, a new one every 30 minutes.' },
-             rows = { { { 'Study', function() kit.close(); open_deck(d) end },
+             rows = { { { T.has(d) and 'Leave out of today' or 'Put in Study today', function() kit.close(); settings.today[d.key] = not T.has(d); save_settings(); refresh_summaries() end } },
+                      { { 'Study', function() kit.close(); open_deck(d) end },
                         { 'Add card', function() kit.close(); add_card(d) end } },
                       { { on_lock and 'Lock screen off' or 'Lock screen', function() kit.close(); toggle_lock(d) end },
                         { 'Close', kit.close } } },
@@ -1383,12 +1605,16 @@ local function tap(x, y)
     end
     local e = entry_at(x, y)
     local d = e and e.d
-    if e and e.kind == 'folder' then folder, page = e.name, 0
+    if not folder and in_rect(x, y, W - 124, 10, 112, 44) then screen, T.page = 'stats', 1; return end
+    if e and e.kind == 'today' then
+      if not T.start() then msg = 'Nothing due today. Tap a deck for more.' end
+    elseif e and e.kind == 'folder' then folder, page = e.name, 0
     elseif d then
       if d.source == 'own' and not sread('my_own.txt') then deck_menu(d) else open_deck(d) end
     end
     return
   end
+  if screen == 'stats' then if y >= BTN_Y or y < TOP and x > W - 130 then show_decks() end; return end
   if in_rect(x, y, W - 112, 10, 100, 44) then menu(); return end
   if screen == 'done' then
     if y >= BTN_Y then show_decks() end
@@ -1464,16 +1690,16 @@ end
 
 function on_load(c)
   math.randomseed(kit.now_ms() or 1)
-  local ok, e = pcall(function() load_settings(); discover(); take_inbox(); refresh_summaries() end)
+  local ok, e = pcall(function() load_settings(); T.load(); discover(); take_inbox(); refresh_summaries() end)
   if not ok then ERR = tostring(e) end
 end
-function on_leave() pcall(write_lock_cards) end
+function on_leave() pcall(T.save); pcall(write_lock_cards) end
 
 if rawget(_G, '__TEST') then
   __TEST.api = {
     screen = function() return screen end, decks = function() return decks end, deck = function() return deck end,
     queue = function() return queue end, state = function() return st end, shown = function() return shown end,
     schedule = schedule, span = span, prog = function(key, s) for _i, d in ipairs(decks) do if d.key == key then return load_prog(d, s) end end end, open = function(k) for _i, d in ipairs(decks) do if d.key == k then open_deck(d) end end end,
-    card = function() return queue[1] and card_of(queue[1]) end, today = today, own = function() return own end,
+    card = function() return queue[1] and card_of(queue[1]) end, today = today, t = T, at = at, from = from, own = function() return own end,
   }
 end

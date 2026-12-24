@@ -11,20 +11,20 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 # app: (title whose place gets the icon, version, [[start of a text, picture, y], ...])
 APPS = {
-    'anki': ('Anki', '1.4.1', [['Done for now!', 'cards', 430]]),
-    'inkhome': (None, '1.3.1', []),
-    'tbr': (None, '1.2.1', [['No books on the wishlist', 'tbr', 330], ['Nothing planned yet', 'tbr', 330], ['No finished books', 'tbr', 330]]),
-    'hlreview': ('Highlight Review', '1.3.1', [['No highlights yet', 'quote', 520], ['All done for today', 'quote', 420], ['Today: ', 'quote', 100]]),
-    'dict': ('Dictionary', '1.2.1', [['No words yet', 'look', 330], ['Nothing to review now', 'look', 330], ['Tap the box and type', 'look', 330]]),
-    'wikipedia': ('Wikipedia', '2.0.0', [['Nothing read yet', 'globe', 330], ['Nothing found', 'globe', 330], ['Offline', 'globe', 494]]),
-    'notes': (None, '1.3.1', []),
-    'notebook': ('Notebook', '1.3.1', [['No notes', 'write', 330]]),
-    'calendar': (None, '1.5.1', [['No events in these', 'cal', 300]]),
-    'timekeeper': ('Timekeeper', '1.2.1', [['Tap Start', 'time', 420]]),
-    'litclock': (None, '1.2.1', []),
-    'wordclock': (None, '1.2.1', []),
-    'mylibrary': (None, '2.2.1', [['Nothing here', 'look', 330]]),
-    'bookworm': (None, '2.1.1', []),
+    'anki': ('Anki', '1.5.0', [['Done for now!', 'cards', 430]]),
+    'inkhome': (None, '1.3.2', []),
+    'tbr': (None, '1.2.2', [['No books on the wishlist', 'tbr', 330], ['Nothing planned yet', 'tbr', 330], ['No finished books', 'tbr', 330]]),
+    'hlreview': ('Highlight Review', '1.3.2', [['No highlights yet', 'quote', 520], ['All done for today', 'quote', 420], ['Today: ', 'quote', 100]]),
+    'dict': ('Dictionary', '1.3.0', [['No words yet', 'look', 330], ['Nothing to review now', 'look', 330], ['Tap the box and type', 'look', 330]]),
+    'wikipedia': ('Wikipedia', '2.1.0', [['Nothing read yet', 'globe', 330], ['Nothing found', 'globe', 330], ['Nothing saved yet', 'globe', 330], ['Offline', 'globe', 494]]),
+    'notes': (None, '1.3.2', []),
+    'notebook': ('Notebook', '1.3.2', [['No notes', 'write', 330]]),
+    'calendar': (None, '1.6.0', [['No events in these', 'cal', 300]]),
+    'timekeeper': ('Timekeeper', '1.2.2', [['Tap Start', 'time', 420]]),
+    'litclock': (None, '1.2.2', []),
+    'wordclock': (None, '1.2.2', []),
+    'mylibrary': (None, '2.3.0', [['Nothing here', 'look', 330]]),
+    'bookworm': (None, '2.1.2', []),
 }
 
 

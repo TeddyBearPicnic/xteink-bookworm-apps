@@ -1209,18 +1209,23 @@ function V.week(gg, env, day, x, y, w, h)
   local lm = env.lh('medium')
   local by = C.by_day(env.insts, start, 7)
   local lw = 70
+  gg:line(x + lw, y, x + lw, y + 7 * rh)
   for k = 0, 6 do
     local d = start + k
     local ry = y + k * rh
     local _y, m, dn = C.civil(d)
     text(gg, x + 6, ry + 6, C.WDAY[C.wday(d) + 1], fs)
-    text(gg, x + 6, ry + 28, tostring(dn), fl)
+    if d == env.today then                         -- today's date in white on black
+      gg:rect(x + 5, ry + 27, C.width(fl, tostring(dn)) + 12, 34, { fill = true, radius = 8 })
+      gg:text(x + 11, ry + 28, tostring(dn), { font = fl, color = 0 })
+    else text(gg, x + 6, ry + 28, tostring(dn), fl) end
     if dn == 1 or k == 0 then text(gg, x + 6 + C.width(fl, tostring(dn)) + 4, ry + 36, C.MON[m], fs) end
     if d == env.today then
       gg:rect(x + 1, ry + 2, w - 2, rh - 3, { line_width = 3 })
     end
     if k > 0 then gg:line(x, ry, x + w, ry) end
     local list = by[d] or {}
+    if #list == 0 then text(gg, x + lw + 14, ry + rh // 2 - 10, d == env.today and 'Nothing planned today' or 'Free', fs) end
     local maxl = math.max(1, (rh - 8) // lm)
     local ly = ry + 5
     for j, it in ipairs(list) do

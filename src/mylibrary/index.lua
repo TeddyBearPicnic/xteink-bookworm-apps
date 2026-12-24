@@ -495,6 +495,41 @@ local function up_next(b)
   return nil
 end
 
+-- minutes a day over the last two weeks (days without reading count too), and what a book has left at it
+local PACE
+local month_data, fmt_min
+local function pace()
+  if PACE then return PACE end
+  local sum = 0
+  for k = 0, 13 do
+    local y, m = civil(TODAY - k)
+    sum = sum + (month_data(y, m).mins[TODAY - k] or 0)
+  end
+  PACE = sum / 14
+  return PACE
+end
+local function days_for(words)
+  local p = pace()
+  if p < 2 then return nil end
+  return math.max(1, math.ceil(words / WPM / p))
+end
+-- four numbers under the cover: where you are in it, or what it would take
+local function reading_cells(b, u)
+  local r, p = R[sel], pct(sel)
+  local sec = r and r.sec or 0
+  if u.st == 'read' or p == 100 then
+    local took = u.s0 and u.s1 and u.s1 >= u.s0 and (u.s1 - u.s0 + 1) or nil
+    return { { u.s1 and short_date(u.s1) or '-', 'finished' }, took and { took, took == 1 and 'day' or 'days' } or { b.ch, b.ch == 1 and 'chapter' or 'chapters' },
+             { sec >= 60 and fmt_min(sec / 60) or hours(b.w), 'reading' }, { math.floor(b.w / 275), 'pages' } }
+  elseif p and p > 0 or u.st == 'reading' then
+    local left = left_words(sel)
+    local d = days_for(left)
+    return { { (p or 0) .. '%', 'read' }, { hours(left), 'left' }, { u.s0 and short_date(u.s0) or '-', 'started' }, { d and short_date(TODAY + d) or '-', 'done by about' } }
+  end
+  local d = days_for(b.w)
+  return { { hours(b.w), 'to read' }, { math.floor(b.w / 275), 'pages' }, { b.ch, b.ch == 1 and 'chapter' or 'chapters' }, { d and plural(d, 'day', 'days') or '-', 'at your pace' } }
+end
+
 local function draw_book(gg)
   local b = BOOKS[sel]
   if not b then go_back(); return end
@@ -511,13 +546,14 @@ local function draw_book(gg)
     local n = #series_books(b)
     text(gg, x, y, fit('small', b.s .. ': book ' .. (b.n or '?') .. ' of ' .. n .. ' here', w)); y = y + 24
   end
-  text(gg, x, y, fit('small', 'about ' .. hours(b.w) .. ' · ' .. plural(b.ch, 'chapter', 'chapters'), w)); y = y + 26
+  local tags = {}
+  for _, t in ipairs(b.g) do tags[#tags + 1] = t end
+  for _, m in ipairs(MOODS) do if b.m[m] then tags[#tags + 1] = MOOD_LABEL[m] end end
+  text(gg, x, y, fit('small', #tags > 0 and table.concat(tags, ' · ') or ('about ' .. hours(b.w)), w)); y = y + 26
   local p = pct(sel)
   if p then
     bar(gg, x, y + 4, w - 70, 14, p / 100); text(gg, x + w - 62, y, p .. '%'); y = y + 24
-    if p < 100 then text(gg, x, y, hours(left_words(sel)) .. ' left'); y = y + 24 end
   end
-  if u.s0 or u.s1 then text(gg, x, y, fit('small', 'started ' .. short_date(u.s0) .. (u.s1 and ('  finished ' .. short_date(u.s1)) or ''), w)); y = y + 24 end
   -- stars
   local function star(cx, cy, full)
     local pts = {}
@@ -537,9 +573,15 @@ local function draw_book(gg)
   local by = math.max(296, sy + 46)
   local rev_lines = (u.rev or '') ~= '' and wrap('small', 'Your review: ' .. u.rev, W - 28, 3) or {}
   local blurb = b.b ~= '' and b.b or 'No description in Calibre for this one.'
-  local room = math.max(2, (532 - by) // 24 - #rev_lines)
+  local room = math.max(2, (446 - by) // 24 - #rev_lines)
   for _, l in ipairs(wrap('small', blurb, W - 28, room)) do text(gg, 14, by, l); by = by + 24 end
   for _, l in ipairs(rev_lines) do text(gg, 14, by, l); by = by + 24 end
+  for k, c in ipairs(reading_cells(b, u)) do
+    local cw, cx = (W - 12) // 4, 4 + (k - 1) * ((W - 12) // 4)
+    gg:rect(cx, 456, cw - 6, 72, { line_width = 1, radius = 12 })
+    ctext(gg, cx, cw - 6, 468, fit('medium', c[1], cw - 14), 'medium')
+    ctext(gg, cx, cw - 6, 500, fit('small', c[2], cw - 10))
+  end
   -- buttons
   local bw = (W - 12) // 3
   local rows = {
@@ -771,7 +813,7 @@ local function ring(gg, cx, cy, r, frac)
 end
 
 local cal_cache = { key = nil, mins = {}, titles = {} }
-local function month_data(y, m)
+function month_data(y, m)
   local key = y * 100 + m
   if cal_cache.key == key then return cal_cache end
   local a = from_civil(y, m, 1)
@@ -790,7 +832,7 @@ local function month_data(y, m)
   cal_cache = d
   return d
 end
-local function fmt_min(m) m = math.floor(m + 0.5); if m < 60 then return m .. ' min' end; return (m // 60) .. ' h ' .. (m % 60) .. ' min' end
+function fmt_min(m) m = math.floor(m + 0.5); if m < 60 then return m .. ' min' end; return (m // 60) .. ' h ' .. (m % 60) .. ' min' end
 
 local function draw_stats(gg)
   local y0 = civil(TODAY)
@@ -897,19 +939,19 @@ local function badges()
   for s, n in pairs(series_n) do if n >= 2 and series_r[s] == n then series_done[#series_done + 1] = s end end
   local streak = math.max(tonumber(SET.best) or 0, tonumber(SUM and SUM.streak_days) or 0)
   local goal_met = #finished_in(civil(TODAY)) >= (tonumber(SET.goal) or 24)
-  local list = {
-    { 'First finish', 'Finish a book', read >= 1 },
-    { 'High five', 'Finish 5 books', read >= 5 },
-    { 'Double digits', 'Finish 10 books', read >= 10 },
-    { 'Shelf clearer', 'Finish 25 books', read >= 25 },
-    { 'First 1,000 pages', 'Read 1,000 pages', pages >= 1000 },
-    { 'Ten thousand', 'Read 10,000 pages', pages >= 10000 },
-    { 'Long haul', 'Finish a 200k-word book', long },
-    fav and { (fav:match('(%S+)$') or fav) .. ' binge', 'Finish 5 of their books', fan >= 5 } or { 'All kinds', 'Finish books by 5 authors', false },
-    { 'Week streak', 'Read 7 days in a row', streak >= 7 },
-    { 'Month streak', 'Read 30 days in a row', streak >= 30 },
-    { 'Critic', 'Write 5 reviews', rev >= 5 },
-    { 'Goal getter', 'Reach the yearly goal', goal_met },
+  local list = {                                    -- name, how, earned, done so far, needed
+    { 'First finish', 'Finish a book', read >= 1, read, 1 },
+    { 'High five', 'Finish 5 books', read >= 5, read, 5 },
+    { 'Double digits', 'Finish 10 books', read >= 10, read, 10 },
+    { 'Shelf clearer', 'Finish 25 books', read >= 25, read, 25 },
+    { 'First 1,000 pages', 'Read 1,000 pages', pages >= 1000, pages, 1000 },
+    { 'Ten thousand', 'Read 10,000 pages', pages >= 10000, pages, 10000 },
+    { 'Long haul', 'A 200k-word book', long },
+    fav and { (fav:match('(%S+)$') or fav) .. ' binge', '5 of their books', fan >= 5, fan, 5 } or { 'All kinds', 'Finish books by 5 authors', false },
+    { 'Week streak', '7 days in a row', streak >= 7, streak, 7 },
+    { 'Month streak', '30 days in a row', streak >= 30, streak, 30 },
+    { 'Critic', 'Write 5 reviews', rev >= 5, rev, 5 },
+    { 'Goal getter', 'Reach the yearly goal', goal_met, #finished_in(civil(TODAY)), tonumber(SET.goal) or 24 },
   }
   if not fav then
     local seen, k = {}, 0
@@ -931,16 +973,32 @@ local function draw_badges(gg)
   local got = 0
   for _, b in ipairs(list) do if b[3] then got = got + 1 end end
   text(gg, 14, 60, 'Trophy shelf', 'large')
-  text(gg, 14, 98, got .. ' of ' .. #list .. ' earned. Framed thick = earned.')
+  text(gg, 14, 98, got .. ' of ' .. #list .. ' earned')
   local per, cw = 12, (W - 12) // 2
   pager(gg, H - 92, #list, per, 'badges')
   for r = 1, per do
     local b = list[(page.badges - 1) * per + r]
     if not b then break end
     local x, y = 6 + ((r - 1) % 2) * cw, 128 + ((r - 1) // 2) * 92
-    gg:rect(x, y, cw - 6, 84, { line_width = b[3] and 4 or 1 })
-    for k, l in ipairs(wrap('medium', b[1], cw - 22, 2)) do text(gg, x + 10, y + 6 + (k - 1) * 26, l, 'medium') end
-    text(gg, x + 10, y + 58, fit('small', b[3] and 'Earned' or b[2], cw - 22))
+    gg:rect(x, y, cw - 6, 84, { line_width = b[3] and 3 or 1, radius = 12 })
+    -- a medal: solid with a star once earned
+    local mx, my = x + 28, y + 28
+    gg:polygon({ mx - 12, my + 10, mx - 15, my + 32, mx - 7, my + 26, mx, my + 32, mx, my + 12 }, b[3] and { fill = true } or { line_width = 1 })
+    gg:polygon({ mx + 12, my + 10, mx + 15, my + 32, mx + 7, my + 26, mx, my + 32, mx, my + 12 }, b[3] and { fill = true } or { line_width = 1 })
+    gg:circle(mx, my, 18, { fill = true, color = 0 }); gg:circle(mx, my, 17, b[3] and { fill = true } or { line_width = 2 })
+    if b[3] then
+      local pts = {}
+      for i = 0, 9 do local t, q = i * math.pi / 5, i % 2 == 0 and 11 or 4.6; pts[#pts + 1] = math.floor(mx + math.sin(t) * q + 0.5); pts[#pts + 1] = math.floor(my - math.cos(t) * q + 0.5) end
+      gg:polygon(pts, { fill = true, color = 0 })
+    end
+    text(gg, x + 56, y + 9, fit('medium', b[1], cw - 72), 'medium')
+    text(gg, x + 56, y + 36, fit('small', b[2], cw - 70))
+    if b[3] then text(gg, x + 56, y + 58, 'Earned')
+    elseif b[5] then
+      gg:rect(x + 56, y + 64, cw - 78, 10, { line_width = 1, radius = 5 })
+      local f = math.floor((cw - 82) * math.min(1, b[4] / b[5]))
+      if f > 0 then gg:rect(x + 58, y + 66, math.max(6, f), 6, { fill = true, radius = 3 }) end
+    end
   end
 end
 

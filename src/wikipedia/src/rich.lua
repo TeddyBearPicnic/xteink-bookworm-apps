@@ -13,7 +13,7 @@
 local M = {}
 
 local INLINE_W, INLINE_H = 330, 320      -- the largest a picture is in the text
-local KEEP = 8                           -- pictures of an article kept on the card
+local KEEP = 5                           -- pictures of an article kept on the card
 local MAX_PICS, MAX_LINKS = 32, 900
 
 local FILE_NS = {}
@@ -65,6 +65,51 @@ local function bare(w)
     w = t
   end
   return w, a
+end
+
+-- the templates inside a fact, the common ones written out, the others left out
+local MONTHS = { 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December' }
+local LISTS = {}
+for n in ('plainlist ubl hlist flatlist unbulleted_list plain_list bulleted_list small nowrap nobr big smaller larger center longitem nobold resize'):gmatch('%S+') do LISTS[n:gsub('_', ' ')] = true end
+local function template(inner)
+  local a = {}
+  for v in (inner .. '|'):gmatch('([^|]*)|') do a[#a + 1] = v:gsub('^%s+', ''):gsub('%s+$', '') end
+  local n = (a[1] or ''):lower():gsub('_', ' ')
+  local plainargs = {}
+  for k = 2, #a do if not a[k]:match('^[%a_ ]+%d*%s*=') then plainargs[#plainargs + 1] = a[k] elseif a[k]:match('^1=') then plainargs[#plainargs + 1] = a[k]:sub(3) end end
+  if n == 'convert' or n == 'cvt' then return (plainargs[1] or '') .. ' ' .. (plainargs[2] or '') end
+  if n:match('date') or n:match('^birth') or n:match('^death') or n:match('^start') then
+    local y, m, d = plainargs[1], tonumber(plainargs[2]), tonumber(plainargs[3])
+    if y and y:match('^%d+$') then return (d and (d .. ' ') or '') .. (m and MONTHS[m] and (MONTHS[m] .. ' ') or '') .. y end
+    return y or ''
+  end
+  if n == 'url' or n == 'official website' or n == 'flag' or n == 'flagu' or n == 'circa' or n == 'c.' or n == 'us$' or n == 'gbp' then
+    return (n:match('^c') and 'c. ' or n == 'us$' and '$' or n == 'gbp' and '£' or '') .. (plainargs[1] or '')
+  end
+  if n:match('^lang') or n == 'transl' or n == 'native name' or n == 'abbr' and false then return plainargs[#plainargs] or '' end
+  if n == 'abbr' or n == 'nihongo' or n == 'sort' then return plainargs[n == 'sort' and 2 or 1] or '' end
+  if LISTS[n] then return table.concat(plainargs, ', ') end
+  if n:match('^formatnum:') then return n:sub(11) end
+  if n == 'ndash' or n == 'snd' or n == 'spnd' then return '–' end
+  return ''
+end
+local function value(v)
+  v = v:gsub('<!%-%-.-%-%->', ''):gsub('<ref[^>]*/>', ''):gsub('<ref.-</ref>', ''):gsub('%[%[([^%[%]|]*)|([^%[%]]*)%]%]', '%2')
+  for _ = 1, 6 do
+    local n
+    v, n = v:gsub('{{([^{}]*)}}', template)
+    if n == 0 then break end
+  end
+  v = v:gsub('<br%s*/?>', ', '):gsub('\n%s*%*+%s*', ', '):gsub('^%s*%*+%s*', '')
+  v = plain(v):gsub('%s+,', ','):gsub(',%s*,+', ','):gsub('^[,%s]+', ''):gsub('[,%s]+$', '')
+  return v
+end
+local SKIP = {}
+for n in ('image caption alt logo signature map module embed width size style color colour footnotes footnote ref refs coordinates coord website url name title native_name label data header above below class id website_title pushpin type bodyclass flag seal shield nickname_link blank'):gmatch('%S+') do SKIP[n] = true end
+local function skip(k)
+  k = k:lower()
+  return SKIP[k] or SKIP[k:gsub('%d+$', '')] or k:match('^image') or k:match('image$') or k:match('^map_') or k:match('_map') or k:match('caption') or k:match('_ref$') or k:match('_note') or k:match('^pushpin')
+    or k:match('_size$') or k:match('_link$') or k:match('_alt$') or k:match('^flag') or k:match('_footnotes?$') or k:match('^coor') or k:match('_width$') or k:match('^unit_pref') or k:match('^blank') or k:match('^leader_title') and false or k:match('signature') or k:match('logo')
 end
 
 function M.new(E)
@@ -121,6 +166,39 @@ function M.new(E)
     D.pics[#D.pics + 1] = { file = name, cap = cap, sec = sec, at = (at or 0) + #D.pics * 0.001 }      -- one gallery: in its order
   end
 
+  -- the box at the side of the article: its lines as { label, value }
+  local function infobox(body, from)
+    local s = body:find('{{%s*[Ii]nfobox', from) or body:find('{{%s*[Tt]axobox', from) or body:find('{{[^{}|]- [Bb]ilgi kutusu', from) or body:find('{{[^{}|]-[Bb]ox[^{}|]-|', from)
+    if not s or s - from > 30000 then return end
+    local i, depth, brk, last, parts = s + 2, 1, 0, s + 2, {}
+    for _ = 1, 6000 do
+      local a = body:find('[{}%[%]|]', i)
+      if not a or a - s > 40000 then break end
+      local two = body:sub(a, a + 1)
+      if two == '{{' then depth = depth + 1; i = a + 2
+      elseif two == '}}' then
+        depth = depth - 1; i = a + 2
+        if depth == 0 then parts[#parts + 1] = body:sub(last, a - 1); break end
+      elseif two == '[[' then brk = brk + 1; i = a + 2
+      elseif two == ']]' then brk = math.max(0, brk - 1); i = a + 2
+      else
+        if body:byte(a) == 124 and depth == 1 and brk == 0 then parts[#parts + 1] = body:sub(last, a - 1); last = a + 1 end
+        i = a + 1
+      end
+    end
+    E.extend()
+    for k = 2, #parts do
+      local key, v = parts[k]:gsub('^%s*\\n', ''):match('^%s*([%w_%- ]-)%s*=(.*)$')
+      if key and key ~= '' and #D.facts < 30 and #v < 4000 and not skip(key) then
+        v = value(unesc(v))
+        if v ~= '' and #v <= 400 and v:find('[%w\128-\255]') and not v:match('^%a+%.%a%a%a%a?$') then
+          local l = key:gsub('_', ' '):gsub('%s*%d+$', ''):gsub('^%l', string.upper)
+          D.facts[#D.facts + 1] = { l, v }
+        end
+      end
+    end
+  end
+
   local function parse(body)
     local from = body:find('"content"%s*:%s*"')
     if not from then return false end
@@ -161,6 +239,7 @@ function M.new(E)
       end
     end
     table.sort(D.pics, function(a, b) return (a.at or 0) < (b.at or 0) end)
+    infobox(body, from)
     E.extend()
     local n = 0
     for target, shown, tail in body:gmatch('%[%[([^%[%]|]+)|?([^%[%]|]*)%]%](%a*)', from) do
@@ -189,6 +268,7 @@ function M.new(E)
     for _, p in ipairs(D.pics) do
       if p.w then out[#out + 1] = table.concat({ p.lead and 'I' or 'P', esc(p.file), esc(p.cap), esc(p.sec), p.w, p.h, p.ow, p.url }, '\t') end
     end
+    for _, x in ipairs(D.facts) do out[#out + 1] = 'F\t' .. esc(x[1]) .. '\t' .. esc(x[2]) end
     for _, l in pairs(D.index) do for _, x in ipairs(l) do out[#out + 1] = 'L\t' .. esc(x.p) .. '\t' .. esc(x.t) end end
     kit.write(side(D.file), 'v1\n' .. table.concat(out, '\n') .. '\n')
   end
@@ -197,7 +277,9 @@ function M.new(E)
     if not s or s:sub(1, 3) ~= 'v1\n' then return false end
     for line in s:gmatch('([^\n]+)\n') do
       local p, t = line:match('^L\t([^\t]+)\t([^\t]+)$')
-      if p then add_link(p, t)
+      local fl, fv = line:match('^F\t([^\t]+)\t([^\t]+)$')
+      if fl then D.facts[#D.facts + 1] = { fl, fv }
+      elseif p then add_link(p, t)
       else
         local kind, f, cap, sec, w, h, ow, url = line:match('^([PI])\t([^\t]*)\t([^\t]*)\t([^\t]*)\t(%d+)\t(%d+)\t(%d+)\t(%S+)$')
         if f then D.pics[#D.pics + 1] = { file = f, cap = cap, sec = sec, w = tonumber(w), h = tonumber(h), ow = tonumber(ow), url = url, lead = kind == 'I' } end
@@ -218,7 +300,7 @@ function M.new(E)
   -- lead: the article's own picture { file, url, w, h }, which came with the text
   function R.begin(title, lang, file, lead)
     R.close()
-    D = { title = title, lang = lang, file = file, index = {}, nlinks = 0, pics = {}, bysec = {} }
+    D = { title = title, lang = lang, file = file, index = {}, nlinks = 0, pics = {}, bysec = {}, facts = {} }
     D.done = load()
     if not D.done and lead then
       D.pics[1] = { file = lead.file, cap = '', sec = '', w = lead.w, h = lead.h, ow = lead.w, url = lead.url, lead = true }
@@ -347,6 +429,7 @@ function M.new(E)
     return ln.lk
   end
 
+  function R.facts() return D and D.facts or {} end
   function R.section(name) return D and E.pics() and D.bysec[name] or nil end
   function R.pics() return D and E.pics() and D.pics or {} end
 
@@ -391,6 +474,22 @@ function M.new(E)
       end
     end
   end
+  -- for an article saved unread: its first pictures onto the card, one after another
+  function R.keep_pics(done)
+    local mine, k = seq, 0
+    local function next_pic()
+      if mine ~= seq or not D then return end
+      k = k + 1
+      local p = D.pics[k]
+      if not p or k > KEEP then done(); return end
+      if not p.url or kit.read(pic_name(D.file, k)) then next_pic(); return end
+      E.get(p.url, function(bytes)
+        if mine == seq and D and bytes then kit.write(pic_name(D.file, k), bytes) end
+        next_pic()
+      end)
+    end
+    next_pic()
+  end
   function R.retry(p) p.state = nil end
 
   -- full screen: the 500-pixel copy, the one in the text until it is there
@@ -427,4 +526,5 @@ function M.new(E)
   return R
 end
 
+M.bare = bare
 return M

@@ -599,6 +599,10 @@ local function open_review()
 end
 
 -- the four grades at the bottom of a shown card
+local function mid(gg, x, w, y, s, f)
+  local ok, sw = pcall(function() return f:measure(s) end)
+  gg:text(x + (w - (ok and tonumber(sw) or #s * 10)) // 2, y, s, { font = f })
+end
 local GRADES = { 'Again', 'Hard', 'Good', 'Easy' }
 local function grade_rect(g)
   local bw = (W - 24 - 3 * 8) // 4
@@ -792,7 +796,7 @@ local function draw_words(gg)
   end
   if #history > 0 then
     gg:rect(12, H - 66, W - 24, 44, { line_width = words.clear_armed and 3 or 1 })
-    gg:text(24, H - 56, words.clear_armed and ('Tap again to remove all ' .. #history .. ' words') or 'Clear history', { font = F and F.medium })
+    mid(gg, 12, W - 24, H - 56, words.clear_armed and ('Tap again to remove all ' .. #history .. ' words') or 'Clear history', F.medium)
   end
   if status ~= '' then gg:text(12, H - 18, short(status, 46), { font = F and F.small }) end
 end
@@ -817,8 +821,8 @@ local function draw_review(gg)
     gg:text((W - (ok and tonumber(ww) or #w * 14)) // 2, TOP + (rv.shown and 24 or 230), w, { font = F and F.large })
   end
   if not rv.shown then
-    gg:rect(12, H - 120, W - 24, 70)
-    gg:text(W // 2 - 30, H - 98, 'Show', { font = F and F.medium })
+    gg:rect(12, H - 120, W - 24, 70, { line_width = 2 })
+    mid(gg, 12, W - 24, H - 98, 'Show', F.medium)
     gg:text(116, TOP + 280, 'Do you remember what it means?', { font = F and F.small })
     return
   end
@@ -832,9 +836,9 @@ local function draw_review(gg)
   local now = now_sec()
   for g, label in ipairs(GRADES) do
     local x, gy, bw, bh = grade_rect(g)
-    gg:rect(x, gy, bw, bh)
-    gg:text(x + 10, gy + 10, label, { font = F and F.medium })
-    gg:text(x + 10, gy + 40, FS.span(math.max(60, FS.schedule(cards[rv.word], g, now).due - now)), { font = F and F.small })
+    gg:rect(x, gy, bw, bh, { line_width = 2 })
+    mid(gg, x, bw, gy + 10, label, F.medium)
+    mid(gg, x, bw, gy + 40, FS.span(math.max(60, FS.schedule(cards[rv.word], g, now).due - now)), F.small)
   end
 end
 

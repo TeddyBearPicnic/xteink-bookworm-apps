@@ -7,8 +7,13 @@ MIT License, Copyright (c) 2026 Omer Faruk Inel (see `LICENSE`).
 
 Changed here in December 2026: every app has new icons and the shared look (`look/look.lua`) added to
 its `index.lua`; Anki, Dictionary, Highlight Review, Wikipedia, Reading Home and Timekeeper have changes
-in their own code; Bookworm is rebuilt with new pictures. Calendar and TBR Planner are changed only by
-the icon and the look.
+in their own code; Bookworm is rebuilt with new pictures. Calendar also has today's date marked and free
+days named in its week view. TBR Planner is changed only by the icon and the look.
+
+## Text and pictures from the web
+
+The Wikipedia app shows text from Wikipedia and Wiktionary (CC BY-SA 4.0) and pictures from Wikimedia
+Commons, each under its own licence. None of it is in this repository.
 
 ## Calendar — `src/calendar/`
 

@@ -3,6 +3,11 @@
 Flashcards with spaced repetition on the reader: a built-in English deck, your own cards, and any
 Anki deck converted on a computer.
 
+**Study today** (at the top of the list once two decks are started) goes through what is due in every deck
+you have started, ten cards of a deck at a time, with the day's new cards shared out among them; hold a deck to
+put it in or leave it out. **Progress** shows the streak, four weeks of cards, what is coming and the decks
+that wait. A deck named `Folder::Deck` goes into a folder.
+
 ## Studying
 
 - **Tap a deck** to study it. A card shows its front; tap it (or press a side button) for the

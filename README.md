@@ -28,11 +28,11 @@ These use the same app IDs as the originals, so each one installs over the origi
 | App | What's different here |
 |---|---|
 | **Bookworm** | Rebuilt: a room with furniture, hats, treats, daily wishes, an ink octopus, a shelf dragon and a sleep screen. Reading earns the crumbs |
-| **My Library** | New: a wall of covers, book pages, a mood and length picker, a reading calendar, yearly goal and badges |
-| **Anki** | Deck folders (name a deck `Folder::Deck`), a Continue row, progress bars, centred cards, a faster start with many decks |
+| **My Library** | New: a wall of covers, book pages with your pace and finish date, a mood and length picker, a reading calendar, yearly goal and badges |
+| **Anki** | **Study today** across all your decks, a progress page with your streak, deck folders (name a deck `Folder::Deck`), centred cards, a faster start with many decks |
 | **Dictionary** | A proper search page and review cards. Needs dictionary files: the app shows where to get them |
 | **Highlight Review** | Each highlight as a framed quotation |
-| **Wikipedia** | Tappable links with Back, the article's pictures (tap for full screen), a contents list, and links and pictures kept for reading without Wi-Fi |
+| **Wikipedia** | Tappable links with Back, pictures (tap for full screen), quick facts, a contents list, word meanings (hold a word), and Save for later (hold a link) to read without Wi-Fi |
 | **Reading Home** | Picture buttons and clear, matching icons |
 | **TBR Planner, Calendar, Timekeeper, Notebook, Notes, Literary Clock, Word Clock** | The shared look: clear tabs, settings with their values on the right, friendlier empty pages |
 

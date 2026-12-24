@@ -32,7 +32,22 @@ A keeper lived beside the light, trimmed the wick and wound the clockwork. Grace
 Lightvessel
 '''
 WIKI = '''{{Short description|Tower with a light}}
-{{Infobox building|image = Pharos.jpg|caption = none}}
+{{Infobox building
+| name = Lighthouse
+| image = Pharos.jpg
+| caption = none
+| nationality = [[Egypt|Egyptian]]
+| first_lit = {{start date|280|3|14|df=y}}
+| height = {{convert|100|m|ft|abbr=on}}<ref name="x">{{cite|title=A}}</ref>
+| material = {{plainlist|
+* [[Granite]]
+* limestone
+}}
+| owner = {{flagicon|Egypt}} [[Ptolemy I Soter|Ptolemy I]]<br />Ptolemy II
+| coordinates = {{coord|31|12|N}}
+| map_caption = Map
+| empty_one =
+}}
 A '''.replace('\n', '\n') + """'''lighthouse''' is a [[tower]] that shows a light to guide [[ship]]s.<ref>{{cite web|title=[[Nope]]}}</ref> Most stand on a [[headland]] or a [[reef]], and a [[Lens (optics)|lens]] throws the beam far out to sea. The [[Lighthouse keeper|keeper]]'s work was done by hand until the [[20th century]]. [[File:Flag of X.svg|20px]] [[Category:Towers]] [[fr:Phare]]
 
 The [[Lighthouse of Alexandria|Pharos of Alexandria]], a [[Seven Wonders of the Ancient World|wonder of the ancient world]], was one of the tallest.
@@ -53,6 +68,7 @@ File:Tiny.png|Too small
 [[Grace Darling]] became famous. [[File:Sound.ogg|A foghorn]]
 """
 KEEPER = 'A lighthouse keeper looks after the light of a lighthouse.\n\n== Work ==\nWicks were trimmed at dusk.\n'
+WORDS = {'lens': '== English ==\n\n=== Etymology ===\nFrom Latin lens, a lentil.\n\n=== Noun ===\nlens (plural lenses)\n\nA piece of glass that bends light.\n1693, someone, a quotation\nThe part of the eye that focuses.\nSynonyms: crystalline lens\n\n=== Verb ===\nlens (third-person singular lenses)\n\nTo film.\n\n== Latin ==\n\n=== Noun ===\nlens f\n\na lentil\n'}
 SIZE = {'Lighthouse photo.jpg': (330, 440, 1200), 'Hill fire.jpg': (330, 220, 900), 'Fresnel lens.png': (330, 330, 640), 'Tiny.png': (40, 40, 40), 'Grace Darling.jpg': (250, 300, 250)}
 net = {'fail': False, 'cut': False, 'asked': [], 'pics_fail': False, 'hold': False}
 
@@ -81,6 +97,10 @@ def answer(url):
         if net['pics_fail']: return 429, 'x' * 99
         sw, sh, ow = SIZE[name]
         return 200, picture(w, sh * w // sw, name).decode('latin-1')
+    if 'wiktionary' in u.netloc:
+        assert u.netloc == 'en.wiktionary.org'
+        w = q['titles']; pg = {'title': w, 'missing': True} if w not in WORDS else {'title': w, 'extract': WORDS[w]}
+        return 200, json.dumps({'query': {'pages': [pg]}}, ensure_ascii=False).encode().decode('latin-1')
     if q.get('list') == 'search': body = {'query': {'search': [{'title': 'Lighthouse', 'snippet': 'a tower'}]}}
     elif q['prop'] == 'imageinfo':
         assert q['iiurlwidth'] == '330' and len(q['titles'].split('|')) <= 24
@@ -171,6 +191,7 @@ search()
 go(1)                                             # the text is there first, with its lead picture's place
 assert sc() == 'article' and len(D().pics) == 1 and not spans(); shot('text-first')
 go()
+assert A().status() is None, A().status()
 assert pics() == [('Lighthouse photo.jpg', '', ''), ('Hill fire.jpg', 'A fire on a hill, lit for ships at night', 'History'),
                   ('Fresnel lens.png', 'A lens of glass rings', 'Lenses'), ('Grace Darling.jpg', 'Grace "Darling" at sea', 'Keepers')], pics()
 s = spans()
@@ -178,6 +199,8 @@ assert s['Ship'] == 'ships' and s['Lens (optics)'] == 'lens' and s['Lighthouse k
 assert s['Seven Wonders of the Ancient World'] == 'wonder of the ancient world' and s['Augustin-Jean Fresnel'] == 'Augustin-Jean Fresnel' and s['20th century'] == '20th century' and s['Grace Darling'] == 'Grace Darling', s
 assert not any(k.startswith(('Category', 'Fr:', 'File')) for k in s) and 'Lighthouse' not in s, s
 assert int(L.globals().alive) >= 1, ([(p.file, p.state, p.on, p.w, p.lead) for p in D().pics.values()], net['asked'], A().art().page, [(bool(l.pic), l.s) for l in A().art().lines.values()][:6]); shot('article')
+facts = {str(f[1]): u8(f[2]) for f in A().rich.facts().values()}
+assert facts == {'Nationality': 'Egyptian', 'First lit': '14 March 280', 'Height': '100 m', 'Material': 'Granite, limestone', 'Owner': 'Ptolemy I, Ptolemy II'}, facts
 print('links and pictures found OK')
 
 # page through: pictures come with their page and are let go after it
@@ -200,9 +223,24 @@ assert not any('prop=' in u for u in net['asked'][n:]), 'coming back asks nothin
 g.tap(*find('Lighthouse keeper')); go(); bar(1); go(); assert str(A().art().title) == 'Lighthouse'
 print('following links OK')
 
+# hold a word: its meaning; hold a link: save it for later
+def hold(x, y): L.eval("function(x, y) for _, p in ipairs({'down', 'hold', 'up'}) do on_input(ctx, {type='pointer', phase=p, x=x, y=y, gesture=p == 'up' and 'long' or nil}) end end")(x, y)
+while int(A().art().page) > 1: bar(2)
+go(); hold(*find('Lens (optics)')); assert 'Looking it up…' in texts() and 'Link to Lens (optics)' in texts(); go(); t = texts()
+assert 'noun: A piece of glass that bends light.' in t and 'The part of the eye that focuses.' in t and 'verb: To film.' in t and not any('1693' in x or 'lentil' in x or 'plural' in x for x in t), t; shot('meaning')
+assert 'highlights.txt' not in g.store or not g.store['highlights.txt']
+g.tap_label('Highlight'); assert 'highlights.txt' in g.store and '\tlens\t' in str(g.store['highlights.txt']).replace(',', ''), g.store['highlights.txt']
+hold(*find('Reef')); go(); assert 'No meaning found for this word.' in texts(); g.tap(240, 200); assert 'Close' not in texts() and int(A().art().page) == 1
+hold(*find('Lighthouse keeper')); g.tap_label('Save for later'); go(); assert str(A().art().title) == 'Lighthouse' and 'Saved for later: Lighthouse keeper' in texts() and 'Lighthouse keeper' in str(g.store['later.txt'])
+assert spans()['Ship'] == 'ships' and len(D().pics) == 4
+g.key('back') if sc() != 'article' else None
+print('meaning and save for later OK')
+
+# the facts page
+g.tap_label('Quick facts'); t = texts(); assert sc() == 'facts' and 'Height' in t and '14 March 280' in t; shot('facts'); g.key('back'); assert sc() == 'article'
 # the contents
 bar(4); t = texts()
-assert sc() == 'toc' and 'Pictures (4)' in t and 'History' in t and 'Lenses' in t and 'Keepers' in t; shot('contents')
+assert sc() == 'toc' and 'Quick facts' in t and 'Pictures (4)' in t and 'History' in t and 'Lenses' in t and 'Keepers' in t; shot('contents')
 g.tap_label('Keepers'); go(); assert sc() == 'article' and 'Keepers' in texts(); shot('keepers')
 bar(4); g.key('back'); assert sc() == 'article'
 # the pictures, large
@@ -229,6 +267,10 @@ net['fail'] = False
 g.restart(); L = g.L
 print('offline OK')
 
+bar(1); bar(1); net['fail'] = True
+g.tap_label('Saved (1)'); shot('saved'); g.tap(100, 90); go(); assert str(A().art().title) == 'Lighthouse keeper' and spans() == {'Lighthouse': 'lighthouse'}; bar(1); assert sc() == 'saved'
+bar(4); g.tap_label('Remove'); assert not str(g.store['later.txt'] or '')
+net['fail'] = False; bar(1)
 # a picture that does not come: said, and asked again with a tap; an answer cut short: the rest by title
 for k in [k for k in g.store.keys() if str(k)[:2] in ('m_', 'p_')]: g.store[k] = None
 start(); L = g.L; net['pics_fail'] = net['cut'] = True

@@ -115,7 +115,7 @@ g.tap(40, 400); assert int(A().art().page) == 2           # the left third: back
 # highlights (tools/gamekit/highlights.lua): long press, drag, lift; the clipping; the underline;
 # a note from the box (no Ask AI: the app has none); Back closes the box, not the article
 man = json.load(open(os.path.join(HERE, 'manifest.json'), encoding='utf-8'))
-assert man['api'] == '2.33' and 'folders' in man['permissions'] and man['version'] == '2.0.0', man
+assert man['api'] == '2.33' and 'folders' in man['permissions'] and man['version'] == '2.1.0', man
 L.execute(r"""
 hpublic = {}
 ctx.files = ctx.files or {}
@@ -175,7 +175,7 @@ body = sorted([(int(d.y), str(d.s)) for d in g.draw() if int(d.x) == 12 and 64 <
 last = body[-1][1]
 lx, ly = word_at(last, len(last.split()) - 1)
 n_clips = clips().count('==========')
-long_press(lx, ly)
+long_press(lx, ly, lx - 16)          # a press that moves a little: a highlight, not the word's meaning
 assert int(A().art().page) == 3 and any('The highlight goes on' in s for s in g.texts()), (A().art().page, g.texts()[:3])
 first = sorted([(int(d.y), str(d.s)) for d in g.draw() if int(d.x) == 12 and 64 < int(d.y) < 760 and len(str(d.s).split()) >= 2])[0][1]
 fx, fy = word_at(first, 1)

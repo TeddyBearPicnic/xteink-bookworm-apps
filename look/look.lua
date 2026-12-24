@@ -39,13 +39,13 @@ do
   local function width(f, s) local ok, w = pcall(function() return f:measure(s) end); return ok and tonumber(w) or nil end
   local function with(o, k, v) local c = {}; for a, b in pairs(o or {}) do c[a] = b end; c[k] = v; return c end
   rawset(P, 'rect', function(_, x, y, w, h, o)
-    if type(w) == 'number' and type(h) == 'number' and not (o and (o.fill or o.radius and not ((o.line_width or 1) >= 3 and h <= 52 and w <= 240))) and w >= 34 and h >= 26 and w < 476 then
+    if type(w) == 'number' and type(h) == 'number' and not (o and (o.fill or o.radius and not ((o.line_width or 1) >= 3 and h <= 56 and w <= 240))) and w >= 34 and h >= 26 and w < 476 then
       local lw = o and o.line_width or 1
       local r = o and o.radius or math.floor(math.min(12, h / 4))
       G:rect(x, y, w, h, with(o, 'radius', r))
       if lw == 2 and h >= 44 and h <= 78 and w > 40 then G:line(math.floor(x) + 12, math.floor(y + h) - 5, math.floor(x + w) - 12, math.floor(y + h) - 5) end
       nb = nb + 1
-      boxes[nb] = { x = x, y = y, w = w, h = h, r = r, on = lw >= 3 and h <= 52 and w <= 240 }
+      boxes[nb] = { x = x, y = y, w = w, h = h, r = r, on = lw >= 3 and h <= 56 and w <= 240 }
       if lw >= 3 and h > 60 and w <= 80 then         -- today in a month: its number in white on black
         for k = nn, 1, -1 do
           local t = nums[k]

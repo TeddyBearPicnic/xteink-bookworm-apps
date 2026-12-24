@@ -268,7 +268,7 @@ assert 'Greek letters' in t and 'vocab' in t, t
 g.tap(*deck_row('vocab'))
 assert front() == 'dog', front()                                               # progress kept in the private files
 g.tap(400, 30); g.tap_label('Decks')
-g.tap(400, 30); g.tap_label('Help')
+g.tap_label('Help')
 assert any('/AppFiles/u-1234abcd' in x for x in g.texts()), g.texts()
 g.tap_label('Close')
 for k, v in list(user.items()):
