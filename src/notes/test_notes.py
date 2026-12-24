@@ -3,10 +3,10 @@
   python notes29/test_notes29.py
 """
 import os, sys
-from lupa import lua54
+from lupa import lua55
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-L = lua54.LuaRuntime(unpack_returned_tuples=True)
+L = lua55.LuaRuntime(unpack_returned_tuples=True)
 L.execute(r'''
 drawn, cmds, store, images = {}, 0, {}, {}
 qr_live, qr_made = 0, 0

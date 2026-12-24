@@ -6,7 +6,7 @@ screen; the language button cycles and is saved; the minute dots.
   python -I apps/wordclock/test_wordclock.py
 """
 import os, subprocess, sys
-from lupa import lua54
+from lupa import lua55
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 subprocess.run([sys.executable, '-I', os.path.join(HERE, 'make_grids.py')], check=True, capture_output=True)
@@ -43,7 +43,7 @@ gg = {
 
 
 def runtime(entry):
-    L = lua54.LuaRuntime(unpack_returned_tuples=True)
+    L = lua55.LuaRuntime(unpack_returned_tuples=True)
     L.execute(STUBS)
     L.execute(open(os.path.join(HERE, entry), encoding='utf-8').read())
     return L

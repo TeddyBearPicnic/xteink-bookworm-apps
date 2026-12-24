@@ -6,7 +6,7 @@ asked; the app steps through a minute's quotes, saves the time-line setting and 
   python -I apps/litclock/test_litclock.py
 """
 import os, re, subprocess, sys
-from lupa import lua54
+from lupa import lua55
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, 'data')
@@ -61,7 +61,7 @@ gg = {
 
 
 def runtime(entry):
-    L = lua54.LuaRuntime(unpack_returned_tuples=True)
+    L = lua55.LuaRuntime(unpack_returned_tuples=True)
     L.execute(f'DATA = [[{DATA.replace(os.sep, "/")}/]]')
     L.execute(STUBS)
     L.execute(open(os.path.join(HERE, entry), encoding='utf-8').read())

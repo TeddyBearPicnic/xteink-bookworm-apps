@@ -5,10 +5,10 @@ review schedule.
   python -I apps/hlreview/test_clip.py
 """
 import os
-from lupa import lua54
+from lupa import lua55
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-L = lua54.LuaRuntime(unpack_returned_tuples=True)
+L = lua55.LuaRuntime(unpack_returned_tuples=True)
 C = L.execute(open(os.path.join(HERE, 'src', 'clip.lua'), encoding='utf-8').read())
 
 

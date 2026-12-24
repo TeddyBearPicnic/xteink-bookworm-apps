@@ -171,8 +171,8 @@ assert all(len(q.split('\t')) == 3 and len(q.split('\t')[2].encode()) <= 604 for
 
 # ---- lock_draw / lock_empty: lockscreen.lua alone, as a lock-screen session runs it
 def run_lock(lock_txt, hour, day=None):
-    from lupa import lua54
-    LL = lua54.LuaRuntime(unpack_returned_tuples=True)
+    from lupa import lua55
+    LL = lua55.LuaRuntime(unpack_returned_tuples=True)
     LL.execute(r'''
     drawn, store = {}, {}
     local gmt = { __index = function(_, k) return function(_, ...) if k == 'text' then local x, y, s = ...; drawn[#drawn + 1] = s end end end }

@@ -9,8 +9,15 @@ Read Wikipedia on the reader over Wi-Fi.
   part of the page, a swipe or the side buttons. **Text size**: medium, large, small. A long
   article comes in **parts** of about 20 000 characters: Next past a part's last page fetches the
   next part, Prev before its first page the one before (the reader gives an app about 1 MB, and
-  its JSON decoder gives up on long answers, which the app then reads itself). Pictures, tables
-  and links are not shown. **Read before** keeps an article's first part.
+  its JSON decoder gives up on long answers, which the app then reads itself). Tables are not shown. **Read before** keeps an article's first part.
+- **Links**: words underlined thinly lead to other articles; tap one. **Back** returns to the article
+  before, on the same page (up to six). Each target is marked once in a part.
+- **Pictures**: the article's picture at the top, the others in their sections with their captions, as
+  they are on Wikipedia (icons are left out). They come after the text, from upload.wikimedia.org. Tap
+  one to see it large, with Prev and Next through all of them. **Pictures** on the start screen turns
+  them off, which is faster.
+- **Contents**: tap the page number at the top right for the sections and their pages.
+- An article read before keeps its links and its first eight pictures without Wi-Fi.
 - **Language**: English, Simple English, Türkçe, Deutsch, Français, Español, Italiano,
   Nederlands, Português, Polski, Svenska, or any other Wikipedia's code (**Other**). The reader's
   fonts may not carry scripts other than Latin.
@@ -57,5 +64,8 @@ time; **Online and other packs** goes back to the list).
 
 Wikipedia text is CC BY-SA 4.0.
 
-Files: `src/main.lua` (on `tools/gamekit`), `wiki2pack.py`, `bundle.py`, `test_wikipedia.py`
+Pictures are by their authors on Wikimedia Commons, each under its own licence; the file's name is
+under the large picture.
+
+Files: `src/main.lua` (on `tools/gamekit`), `src/rich.lua` (links and pictures), `wiki2pack.py`, `bundle.py`, `test_wikipedia.py`, `test_wikipedia_links.py`
 (`python -I apps/wikipedia/test_wikipedia.py`).

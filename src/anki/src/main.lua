@@ -981,9 +981,10 @@ local function draw_decks(gg)
     local y = TOP + (k - page * ROWS - 1) * ROW_H
     local x = 24
     gg:rect(12, y + 3, W - 24, ROW_H - 8, { line_width = e.kind == 'last' and 4 or 2, radius = 14 })
-    if e.kind == 'folder' then                       -- a folder's tab, and cards peeking out
-      gg:rect(28, y + 24, 18, 10, { fill = true, radius = 3 }); gg:rect(28, y + 29, 42, 28, { fill = true, radius = 4 })
-      gg:rect(33, y + 36, 32, 16, { fill = true, color = 0, radius = 2 })
+    if e.kind == 'folder' then                       -- an open folder: the back with its tab, a sheet, the front
+      gg:polyline({ 27, y + 58, 27, y + 25, 30, y + 22, 41, y + 22, 46, y + 28, 63, y + 28, 66, y + 31, 66, y + 36 }, { line_width = 3 })
+      gg:polyline({ 34, y + 38, 34, y + 33, 60, y + 33, 60, y + 38 }, { line_width = 1 })
+      gg:polygon({ 27, y + 61, 36, y + 39, 76, y + 39, 67, y + 61 }, { fill = true })
     else                                             -- two cards, one behind the other
       gg:rect(36, y + 20, 34, 40, { line_width = 2, radius = 4 })
       gg:rect(28, y + 26, 34, 40, { fill = true, color = 0 }); gg:rect(28, y + 26, 34, 40, { line_width = 2, radius = 4 })

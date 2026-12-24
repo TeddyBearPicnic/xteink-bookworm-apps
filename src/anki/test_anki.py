@@ -358,9 +358,9 @@ assert 'Lock screen off' in g.texts()
 g.tap_label('Close')
 
 # lockscreen.lua draws one of those cards, a different one each half hour
-from lupa import lua54
+from lupa import lua55
 from harness import STUBS
-L2 = lua54.LuaRuntime(unpack_returned_tuples=True)
+L2 = lua55.LuaRuntime(unpack_returned_tuples=True)
 L2.execute(STUBS)
 L2.globals().store['lock_cards.txt'] = g.store['lock_cards.txt']
 L2.execute("fake_epoch = 1800 * 1000; ctx.clock.now = function(self) return { epoch_sec = fake_epoch } end")

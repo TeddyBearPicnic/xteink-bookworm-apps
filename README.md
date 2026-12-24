@@ -32,8 +32,8 @@ These use the same app IDs as the originals, so each one installs over the origi
 | **Anki** | Deck folders (name a deck `Folder::Deck`), a Continue row, progress bars, centred cards, a faster start with many decks |
 | **Dictionary** | A proper search page and review cards. Needs dictionary files: the app shows where to get them |
 | **Highlight Review** | Each highlight as a framed quotation |
-| **Wikipedia** | A search bar and four tiles |
-| **Reading Home** | Picture buttons and matching icons |
+| **Wikipedia** | Tappable links with Back, the article's pictures (tap for full screen), a contents list, and links and pictures kept for reading without Wi-Fi |
+| **Reading Home** | Picture buttons and clear, matching icons |
 | **TBR Planner, Calendar, Timekeeper, Notebook, Notes, Literary Clock, Word Clock** | The shared look: clear tabs, settings with their values on the right, friendlier empty pages |
 
 ### Fill My Library with your books
@@ -53,6 +53,7 @@ The mood picker needs moods, which EPUBs don't have. Add them yourself in `books
 
 - `src/` has each app, `look/` has the shared look.
 - `python look/build.py` puts them together in `build/`. Add `--xtpack PATH` to make packages, with `xtpack.py` from the [original repo](https://github.com/omer-faruq-xteink/touch-licorice-apps).
+- `python look/icons.py` redraws the app icons.
 - `python tools/run_tests.py` runs the offline tests (`pip install lupa pillow segno`).
 
 To give another app the same look, put it in `src/` and add a line to `APPS` in `look/build.py`.

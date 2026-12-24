@@ -10,7 +10,7 @@ import calendar as pycal, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), 'tools', 'gamekit'))
 from harness import Game, STUBS  # noqa: E402
-from lupa import lua54  # noqa: E402
+from lupa import lua55  # noqa: E402
 
 OFF = 3 * 3600                                     # the reader is at UTC+3
 NOW = pycal.timegm((2026, 10, 27, 9, 0, 0))        # 2026-10-27 12:00 local, a Tuesday
@@ -248,7 +248,7 @@ g.no_err()
 
 # ---- the lock screen
 def lock_texts(extra=''):
-    L = lua54.LuaRuntime(unpack_returned_tuples=True)
+    L = lua55.LuaRuntime(unpack_returned_tuples=True)
     L.execute(STUBS)
     for k2, v in store.items():
         L.globals().store[k2] = v

@@ -6,7 +6,7 @@ writes "AppFiles/<name>" or "XTApps/<name>" in a string except as their fallback
   python -I tools/gamekit/test_folders.py
 """
 import glob, os, re
-from lupa import lua54
+from lupa import lua55
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -20,7 +20,7 @@ def check(name, cond, info=''):
 
 
 def kit_with(files):
-    L = lua54.LuaRuntime(unpack_returned_tuples=True)
+    L = lua55.LuaRuntime(unpack_returned_tuples=True)
     L.execute('ctx = {}')
     if files is not None:
         L.globals().ctx.files = L.table_from(files)

@@ -10,7 +10,7 @@ buttons; switched off, no AI button; Back on the first menu is left to the host 
 to leave the app).
 """
 import json, os
-from lupa import lua54
+from lupa import lua55
 
 ANSWER = '## Gist\n\nThe article says two things:\n- one\n- two'
 
@@ -36,7 +36,7 @@ def run(ns, menu_label, app):
         return plain(method, url, body, *rest)
 
     def to_py(v):
-        if lua54.lua_type(v) != 'table':
+        if lua55.lua_type(v) != 'table':
             return v
         keys = list(v.keys())
         if keys and all(isinstance(k, int) for k in keys):

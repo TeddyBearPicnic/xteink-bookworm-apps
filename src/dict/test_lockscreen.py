@@ -5,7 +5,7 @@ chosen in the app; then 60 days of the real WordNet set when the release zip is 
   python -I apps/dict/test_lockscreen.py [path/to/dict-wordnet-en.zip]
 """
 import glob, os, sys, zipfile
-from lupa import lua54
+from lupa import lua55
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -29,7 +29,7 @@ WN = {
 }
 GOOD = {'abandon', 'banana', 'quietly'}
 
-L = lua54.LuaRuntime(unpack_returned_tuples=True)
+L = lua55.LuaRuntime(unpack_returned_tuples=True)
 TR = {k: WN.pop(k) for k in ['tr_info.txt', 'tr_shards.tsv', 'tr_d000.txt']}   # added later: it sorts first
 store = dict(WN)
 L.globals().py_store = store

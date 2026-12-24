@@ -4,10 +4,10 @@ per document and appended to Public/MyClippings.txt (Kindle's layout, never shor
   python -I tools/gamekit/test_highlights.py
 """
 import os
-from lupa import lua54
+from lupa import lua55
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-L = lua54.LuaRuntime(unpack_returned_tuples=True)
+L = lua55.LuaRuntime(unpack_returned_tuples=True)
 L.execute(r'''
 store, public, notes = {}, {}, {}
 public_ok, next_page_exists = true, false

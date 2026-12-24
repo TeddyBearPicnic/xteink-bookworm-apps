@@ -4,10 +4,10 @@ Hacker News, their hit test, and the link box (Open / QR code / Close).
   python -I tools/gamekit/test_links.py
 """
 import os, re
-from lupa import lua54
+from lupa import lua55
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-L = lua54.LuaRuntime(unpack_returned_tuples=True)
+L = lua55.LuaRuntime(unpack_returned_tuples=True)
 L.execute(r'''
 drawn, qr_made, qr_released, qr_fail = {}, nil, 0, false
 gg = {

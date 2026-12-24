@@ -4,10 +4,10 @@ shared by the reading apps (RSS, Instapaper, Readwise, wallabag).
   python -I tools/gamekit/test_imgview.py
 """
 import os
-from lupa import lua54
+from lupa import lua55
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-L = lua54.LuaRuntime(unpack_returned_tuples=True)
+L = lua55.LuaRuntime(unpack_returned_tuples=True)
 IV = L.execute(open(os.path.join(HERE, 'imgview.lua'), encoding='utf-8').read())
 
 # ---------------------------------------------------------------- the original address

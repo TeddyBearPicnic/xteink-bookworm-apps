@@ -12,7 +12,7 @@ import calendar as pycal, gzip, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), 'tools', 'gamekit'))
 from harness import Game, STUBS  # noqa: E402
-from lupa import lua54  # noqa: E402
+from lupa import lua55  # noqa: E402
 
 OFF = 3 * 3600                                     # the reader is at UTC+3
 NOW = pycal.timegm((2026, 10, 27, 9, 0, 0))        # 2026-10-27 12:00 local, a Tuesday
@@ -343,7 +343,7 @@ g.tap_label('Week starts on: Sunday')
 def lock_texts(lock, extra='', answer_first=False):
     """a lock session: on_load, then (answer_first: the timer wake, which holds its frame until the
     answers came) on_draw"""
-    L = lua54.LuaRuntime(unpack_returned_tuples=True)
+    L = lua55.LuaRuntime(unpack_returned_tuples=True)
     L.execute(STUBS)
     for k, v in store.items():
         L.globals().store[k] = v
@@ -453,7 +453,7 @@ OLD = ''.join('BEGIN:VEVENT\r\nDTSTART:2025%02d%02dT100000Z\r\nDTEND:2025%02d%02
               % (1 + k % 12, 1 + k % 28, 1 + k % 12, 1 + k % 28, k, k, 'notes ' * 20) for k in range(900))
 BIG = PERSONAL.replace('BEGIN:VEVENT', OLD + 'BEGIN:VEVENT', 1)
 assert len(BIG) > 200000
-Lt = lua54.LuaRuntime(unpack_returned_tuples=True)
+Lt = lua55.LuaRuntime(unpack_returned_tuples=True)
 Lt.execute(STUBS)
 Lt.execute(f"package.path = [[{os.path.join(HERE, 'src').replace(os.sep, '/')}/?.lua;]] .. package.path; C = require('cal')")
 today = (NOW + OFF) // 86400

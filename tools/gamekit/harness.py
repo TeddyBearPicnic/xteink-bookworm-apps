@@ -10,7 +10,7 @@ commands (the host draws about 1024 of them a screen and leaves out the rest).
     g.texts(), g.tap(x, y), g.tap_label('New'), g.key('back'), g.store, g.restart()
 """
 import os, subprocess, sys
-from lupa import lua54
+from lupa import lua55
 
 STUBS = r'''
 drawn, rects, circles, store, inputs = {}, {}, {}, {}, {}
@@ -60,7 +60,7 @@ class Game:
     def __init__(self, app_dir, stubs='', encoding='utf-8', before_load=None):
         self.app = os.path.abspath(app_dir)
         subprocess.run([sys.executable, '-I', os.path.join(self.app, 'bundle.py')], check=True)
-        self.L = lua54.LuaRuntime(unpack_returned_tuples=True, encoding=encoding)
+        self.L = lua55.LuaRuntime(unpack_returned_tuples=True, encoding=encoding)
         self.L.execute(STUBS)
         if stubs:
             self.L.execute(stubs)

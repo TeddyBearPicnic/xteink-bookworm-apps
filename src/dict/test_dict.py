@@ -4,12 +4,12 @@ tiny converted dictionary in the fake storage.
   python test_dict29.py [SHARD_DIR]   (SHARD_DIR: real converter output to test against too)
 """
 import os, sys
-from lupa import lua54
+from lupa import lua55
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 import subprocess as _sp                                                 # src/ -> index.lua first
 _sp.run([sys.executable, '-I', os.path.join(HERE, 'bundle.py')], check=True, stdout=_sp.DEVNULL)
-L = lua54.LuaRuntime(unpack_returned_tuples=True)
+L = lua55.LuaRuntime(unpack_returned_tuples=True)
 
 store = {
     'info.txt': 'name=Test En-Tr\nwords=9\nshards=2\n',

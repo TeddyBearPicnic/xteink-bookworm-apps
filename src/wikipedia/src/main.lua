@@ -9,6 +9,10 @@
 -- (Next past a part's last page fetches the next one). Languages: a list of common ones written in
 -- Latin script (the reader's fonts may not carry other scripts) and any other code typed in.
 --
+-- Links and pictures (src/rich.lua) come after the text, from the article's wikitext: a tap on an
+-- underlined word opens that article, Back returns to the one before; a tap on a picture shows it large;
+-- the page number opens the contents.
+--
 -- Requests go one at a time (the host answers one at a time) and Wi-Fi is kept up while the app
 -- is used, as in the RSS app.
 --
@@ -36,8 +40,8 @@ local SIZES = {
 }
 local SIZE_ORDER = { 'medium', 'large', 'small' }
 
-local cfg = { lang = 'en', size = 'medium' }
-local screen = 'home'                  -- sources | home | results | article | history
+local cfg = { lang = 'en', size = 'medium', pics = true }
+local screen = 'home'                  -- sources | home | results | article | history | toc | pic
 local packs = {}                       -- offline packs: { key, name, articles, shards = { { file, lo, hi, count } } }
 local source = nil                     -- the pack in use; nil: online
 local results, results_q, results_top = {}, '', 1
@@ -47,6 +51,8 @@ local history = {}                     -- { { title, lang, file } ... } newest f
 local status, loading = nil, nil
 local ERR = nil
 local RESULT_ROWS = 8
+local RICH                             -- links and pictures (rich.lua)
+local X = { stack = {}, spans = {}, toc = {} }   -- the articles to go back to, the links and headings of this one
 
 local function short(s, n) return kit.short(tostring(s or ''), n) end
 local function refresh() kit.refresh() end
@@ -58,8 +64,9 @@ local function load_cfg()
   local t = kit.kv(kit.read('settings.txt'))
   if t.lang and t.lang:match('^[a-z%-]+$') then cfg.lang = t.lang end
   if SIZES[t.size or ''] then cfg.size = t.size end
+  cfg.pics = t.pics ~= '0'
 end
-local function save_cfg() kit.write('settings.txt', 'lang=' .. cfg.lang .. '\nsize=' .. cfg.size) end
+local function save_cfg() kit.write('settings.txt', 'lang=' .. cfg.lang .. '\nsize=' .. cfg.size .. '\npics=' .. (cfg.pics and '1' or '0')) end
 local function lang_name(code)
   for _k, l in ipairs(LANGS) do if l[1] == code then return l[2] end end
   return code
@@ -97,7 +104,7 @@ local function remember_offline(pack, title, file)
   table.insert(history, 1, { lang = pack.key, file = file, title = title })
   while #history > HISTORY_MAX do
     local old = table.remove(history)
-    if old.file:sub(1, 2) == 'a_' then pcall(function() ctx.storage:remove(old.file) end) end
+    if old.file:sub(1, 2) == 'a_' then pcall(function() ctx.storage:remove(old.file) end); RICH.forget(old.file) end
   end
   save_history()
 end
@@ -109,7 +116,7 @@ local function remember(lang, title, text)
   table.insert(history, 1, { lang = lang, file = file, title = title })
   while #history > HISTORY_MAX do
     local old = table.remove(history)
-    if old.file:sub(1, 2) == 'a_' then pcall(function() ctx.storage:remove(old.file) end) end
+    if old.file:sub(1, 2) == 'a_' then pcall(function() ctx.storage:remove(old.file) end); RICH.forget(old.file) end
   end
   save_history()
 end
@@ -296,13 +303,23 @@ end
 
 -- GET the API of the chosen Wikipedia with these parameters; on_done(data), or on_done(nil, err)
 -- and the raw body when it came but did not decode (see part_from)
-local function api(params, label, on_done)
+local function submit(job)
+  local at = #net_queue + 1
+  if not job.quiet then for k, j in ipairs(net_queue) do if j.quiet then at = k; break end end end
+  table.insert(net_queue, at, job)
+  if not job.quiet and net_active and net_active.quiet then loading = job.label end
+  net_pump()
+end
+-- o: lang, quiet (nothing on the screen, asked after the rest), raw (the answer as it came)
+local function api(params, label, on_done, o)
+  o = o or {}
   local q = { 'format=json', 'formatversion=2', 'utf8=1' }
   for k, v in pairs(params) do q[#q + 1] = k .. '=' .. urlenc(v) end
   table.sort(q)
-  local url = 'https://' .. cfg.lang .. '.wikipedia.org/w/api.php?' .. table.concat(q, '&')
+  local url = 'https://' .. (o.lang or cfg.lang) .. '.wikipedia.org/w/api.php?' .. table.concat(q, '&')
   keep_wifi()
-  net_queue[#net_queue + 1] = {
+  submit({
+    quiet = o.quiet,
     opts = { url = url, method = 'GET', headers = { ['User-Agent'] = UA, ['Api-User-Agent'] = UA }, timeout_ms = 30000 },
     label = label, timeout = 30000,
     on_result = function(resp, err)
@@ -311,14 +328,26 @@ local function api(params, label, on_done)
       local code = tonumber(resp.status) or tonumber(resp.code)
       if code and code >= 400 then on_done(nil, 'HTTP ' .. code); return end
       if type(resp.body) ~= 'string' then on_done(nil, tostring(resp.error or 'empty answer')); return end
+      if o.raw then on_done(nil, nil, resp.body); return end
       if #resp.body > DECODE_MAX then on_done(nil, 'too big to decode', resp.body); return end
       local ok, data = pcall(function() return ctx.json:decode(resp.body) end)
       if not ok or type(data) ~= 'table' then on_done(nil, 'not JSON: ' .. short(resp.body, 30), resp.body); return end
       if type(data.error) == 'table' then on_done(nil, tostring(data.error.info or data.error.code)); return end
       on_done(data)
     end,
-  }
-  net_pump()
+  })
+end
+-- a picture's bytes; on_done(nil) when it did not come
+local function get_bytes(url, on_done)
+  keep_wifi()
+  submit({
+    quiet = true, timeout = 20000,
+    opts = { url = url, method = 'GET', headers = { ['User-Agent'] = UA, ['Accept'] = 'image/jpeg,image/png' }, timeout_ms = 20000 },
+    on_result = function(resp)
+      local code = type(resp) == 'table' and (tonumber(resp.status) or tonumber(resp.code)) or 0
+      on_done(type(resp) == 'table' and code < 400 and type(resp.body) == 'string' and #resp.body > 60 and resp.body or nil)
+    end,
+  })
 end
 
 ------------------------------------------------------------------ article layout
@@ -326,11 +355,13 @@ end
 -- word widths, remembered while one part is laid out (at most 800 words: memory)
 local measure_cache, measure_n = {}, 0
 local function measure(font, s)
-  local w = measure_cache[s]
+  local mine = measure_cache[font]
+  if not mine then mine = {}; measure_cache[font] = mine end
+  local w = mine[s]
   if w then return w end
   w = kit.width(font, s)
-  if measure_n > 800 then measure_cache, measure_n = {}, 0 end
-  measure_cache[s], measure_n = w, measure_n + 1
+  if measure_n > 800 then mine = {}; measure_cache, measure_n = { [font] = mine }, 0 end
+  mine[s], measure_n = w, measure_n + 1
   return w
 end
 
@@ -372,22 +403,50 @@ local function layout(title, text, part)
   local out = {}
   local where = source and source.key or art.lang or cfg.lang
   local dk = 'w' .. where .. ':' .. title .. ((part or 1) > 1 and ('#' .. part) or '')
+  local placed = {}
   local function gap(h) out[#out + 1] = { s = '', f = 'small', h = h } end
   wrap_para(out, title, 'large', W - 24)
   out[#out + 1] = { s = '', f = 'small', h = 10, rule = true }
   gap(6)
+  local function figure(p)
+    local w, h = RICH.size(p)
+    local cap = {}
+    if p.cap ~= '' then
+      for k, l in ipairs(kit.wrap(p.cap, 'small', W - 64)) do
+        if k == 4 then cap[3] = kit.drop_last(cap[3]) .. '…'; break end
+        cap[k] = l
+      end
+    end
+    out[#out + 1] = { s = '', f = 'small', h = h + 14 + #cap * 22 + 8, pic = p, pw = w, ph = h, cap = cap }
+  end
+  local wait = {}                                -- the section's pictures, one after each paragraph
+  local function section(name)
+    for _, p in ipairs(wait) do figure(p) end
+    wait = {}
+    if placed[name] then return end
+    placed[name] = true
+    for _, p in ipairs(RICH.section(name) or {}) do if p.lead then figure(p) else wait[#wait + 1] = p end end
+  end
+  X.toc = {}
+  if (part or 1) == 1 then section('') end
+  X.spans = RICH.spans(text)
   for at, para in (text .. '\n'):gmatch('()([^\n]*)\n') do
     local level, head = para:match('^(=+)%s*(.-)%s*=+$')
     if level then
+      section(head)
       gap(8)
+      X.toc[#X.toc + 1] = { s = head, level = #level, ln = #out + 1 }
+      out[#out].head = true
       wrap_para(out, head, #level <= 2 and S.head or S.body, W - 24, at + (para:find(head, 1, true) or 1) - 1, dk)
       if #level > 2 then out[#out].bold = true end
       gap(4)
     elseif para:match('%S') then
       wrap_para(out, para, S.body, W - 24, at, dk)
       gap(8)
+      if wait[1] then figure(table.remove(wait, 1)) end
     end
   end
+  for _, p in ipairs(wait) do figure(p) end
   if HL then
     local pk = pack_by_key(where)
     HL.doc(dk, { text = text, title = title .. ((part or 1) > 1 and (', part ' .. part) or ''), kind = 'article',
@@ -395,18 +454,66 @@ local function layout(title, text, part)
       pct = function(o) return #text > 0 and math.floor((o - 1) * 100 / #text) or 0 end })
   end
   art.title, art.lines, art.starts, art.text = title, out, { 1 }, text   -- the text: for the snapshot (RES)
-  local avail, used = H - TOP - 60, 0
-  for i, ln in ipairs(out) do
-    if used + ln.h > avail and used > 0 then art.starts[#art.starts + 1] = i; used = 0 end
-    used = used + ln.h
+  local avail, used, i = H - TOP - 60, 0, 1
+  while i <= #out do
+    local ln = out[i]
+    if used + ln.h > avail and used > 0 then
+      -- a picture that does not fit goes on to the next page: the text after it fills this one
+      local n, room = 0, avail - used
+      if ln.pic then
+        while out[i + n + 1] and not out[i + n + 1].pic and not out[i + n + 1].head and out[i + n + 1].h <= room do n = n + 1; room = room - out[i + n].h end
+      end
+      if n > 0 then
+        table.remove(out, i); table.insert(out, i + n, ln)
+        for _, t in ipairs(X.toc) do if t.ln > i and t.ln <= i + n then t.ln = t.ln - 1 end end
+        i = i + n
+      end
+      art.starts[#art.starts + 1] = i; used = 0
+    end
+    used = used + out[i].h
+    i = i + 1
   end
   art.pages, art.page = #art.starts, 1
+end
+
+-- the pictures of the page on the screen, and the page a place in the text is on
+function X.show()
+  local list = {}
+  for i = art.starts[art.page] or 1, (art.starts[art.page + 1] or (#art.lines + 1)) - 1 do
+    if art.lines[i].pic then list[#list + 1] = art.lines[i].pic end
+  end
+  RICH.show(list)
+end
+function X.place()
+  for i = art.starts[art.page] or 1, #art.lines do if art.lines[i].wo then return art.lines[i].wo[1] end end
+  return 1
+end
+function X.page_of(off)
+  local pg = 1
+  for k, i in ipairs(art.starts) do
+    local o
+    for j = i, (art.starts[k + 1] or (#art.lines + 1)) - 1 do if art.lines[j].wo then o = art.lines[j].wo[1]; break end end
+    if o and o > off then break end
+    if o then pg = k end
+  end
+  return pg
+end
+-- laid out again in the same place: links and pictures have come, or the text size changed
+function X.again()
+  if screen ~= 'article' and screen ~= 'toc' or type(art.text) ~= 'string' then return end
+  if HL.selecting() or HL.going() or HL.box() or HL.editing() then X.later = true; return end
+  X.later = nil
+  local off, first = X.place(), art.page == 1
+  layout(art.title, art.text, art.part)
+  art.page = first and 1 or X.page_of(off)
+  X.show()
 end
 
 local function show_article(title, text)
   layout(title, text, 1)
   art.part, art.more, art.offs = 1, false, { 0 }
   screen, status = 'article', nil
+  X.show()
 end
 
 ------------------------------------------------------------------ actions
@@ -496,28 +603,44 @@ local function show_part(title, text, k, more)
   art.part, art.more = k, more
   art.offs[k + 1] = more and (art.offs[k] + #text) or nil
   screen, status = 'article', nil
+  X.show()
 end
 
 local function open_answer(data, err, body, fallback, keep)
   local t, text, more = part_from(data, body, 0)
   if not text then status = data and 'No such article.' or ('Could not load: ' .. tostring(err)); return end
+  local lang = art.asked or cfg.lang
   art.offs = { 0 }
-  art.lang = cfg.lang
-  if keep then remember(cfg.lang, t or fallback, tidy(text) .. (more and '\n\n(Only the first part is kept here.)' or '')) end
+  art.lang = lang
+  if art.from then
+    X.stack[#X.stack + 1] = art.from
+    if #X.stack > 6 then table.remove(X.stack, 1) end
+  else X.stack = {} end
+  art.from = nil
+  local pg = data and data.query and data.query.pages and data.query.pages[1]
+  local th, lead = pg and pg.thumbnail, nil
+  if cfg.pics and type(th) == 'table' and type(pg.pageimage) == 'string' and (tonumber(th.width) or 0) >= 100 and (tonumber(th.height) or 0) >= 60 then
+    lead = { file = (pg.pageimage:gsub('_', ' ')), url = tostring(th.source):gsub('%?.*$', ''), w = tonumber(th.width), h = tonumber(th.height) }
+  end
+  if keep then remember(lang, t or fallback, tidy(text) .. (more and '\n\n(Only the first part is kept here.)' or '')) end
+  RICH.begin(t or fallback, lang, article_file(lang, t or fallback), lead)
   show_part(t or fallback, text, 1, more)
+  RICH.fetch()
 end
 
 local function open_title(title, file)
+  if source and not file then status = 'Links need the online Wikipedia.'; art.from = nil; return end
   if source then
     art.lang = source.key
     local text = file and pack_article(file, title)
     if not text then status = 'Not found in the pack.'; return end
     remember_offline(source, title, file)
+    RICH.close()
     show_article(title, text)
     return
   end
-  api({ action = 'query', prop = 'extracts', explaintext = '1', exsectionformat = 'wiki', redirects = '1', titles = title },
-      'Loading ' .. short(title, 30) .. '...', function(data, err, body) open_answer(data, err, body, title, true) end)
+  api({ action = 'query', prop = 'extracts|pageimages', piprop = 'thumbnail|name', pithumbsize = '330', explaintext = '1', exsectionformat = 'wiki', redirects = '1', titles = title },
+      'Loading ' .. short(title, 30) .. '...', function(data, err, body) open_answer(data, err, body, title, true) end, { lang = art.asked })
 end
 
 -- another part of the article on the screen; `last_page` shows its end (paging back)
@@ -529,11 +652,33 @@ local function load_part(k, last_page)
     local t, text, more = part_from(data, body, skip)
     if not text then status = 'Could not load: ' .. tostring(err); return end
     show_part(t or title, text, k, more)
-    if last_page then art.page = art.pages end
-  end)
+    if last_page then art.page = art.pages; X.show() end
+  end, { lang = art.lang })
 end
 
+-- a link in the text: that article, with this one kept to come back to
+function X.follow(title)
+  art.from = { title = art.title, text = art.text, lang = art.lang, part = art.part, more = art.more, offs = art.offs, off = X.place() }
+  art.asked = art.lang
+  open_title(title)
+end
+function X.back()
+  local a = table.remove(X.stack)
+  if not a then return false end
+  art.lang, art.offs, art.from = a.lang, a.offs, nil
+  RICH.begin(a.title, a.lang, article_file(a.lang, a.title))
+  layout(a.title, a.text, a.part)
+  art.part, art.more, art.page = a.part, a.more, X.page_of(a.off)
+  screen, status = 'article', nil
+  X.show()
+  RICH.fetch()
+  return true
+end
+-- an article opened from a list: nothing to go back to but the list
+function X.fresh() art.from, art.asked, X.stack = nil, nil, {} end
+
 local function open_random()
+  X.fresh()
   if source then
     art.lang = source.key
     local sh = source.shards[math.random(#source.shards)]
@@ -542,6 +687,7 @@ local function open_random()
       n = n + 1
       if n == want then
         remember_offline(source, unesc(t), sh.file)
+        RICH.close()
         show_article(unesc(t), unesc(text))
         return
       end
@@ -549,7 +695,7 @@ local function open_random()
     status = 'Could not read the pack.'
     return
   end
-  api({ action = 'query', generator = 'random', grnnamespace = '0', prop = 'extracts', explaintext = '1', exsectionformat = 'wiki' },
+  api({ action = 'query', generator = 'random', grnnamespace = '0', prop = 'extracts|pageimages', piprop = 'thumbnail|name', pithumbsize = '330', explaintext = '1', exsectionformat = 'wiki' },
       'Finding an article...', function(data, err, body) open_answer(data, err, body, '?', true) end)
 end
 
@@ -583,18 +729,22 @@ local function ask_search()
 end
 
 local function open_history(h)
+  X.fresh()
   art.lang = h.lang                      -- the language or the pack: the highlights' document
   local pack = pack_by_key(h.lang)
   if pack and h.file:sub(1, 2) ~= 'a_' then
     local text = pack_article(h.file, h.title)
     if not text then status = 'That pack is no longer on the card.'; return end
+    RICH.close()
     show_article(h.title, text)
     return
   end
   local s = kit.read(h.file)
   if not s then status = 'That article is no longer saved.'; return end
   local title, text = s:match('^([^\n]*)\n(.*)$')
+  RICH.begin(title or h.title, h.lang, h.file)
   show_article(title or h.title, text or '')
+  RICH.fetch()
 end
 
 local function choose_language()
@@ -630,8 +780,10 @@ local HOME = {
       cfg.size = SIZE_ORDER[k % #SIZE_ORDER + 1]
       save_cfg()
     end },
+  { function() return 'Pictures: ' .. (cfg.pics and 'on' or 'off') end, function() cfg.pics = not cfg.pics; save_cfg() end },
 }
 local function home_rect(k)
+  if k == 6 then return 16, 414, W - 32, 52 end
   if k == 1 then return 16, 108, W - 32, 64 end
   return 16 + ((k - 2) % 2) * 229, 190 + ((k - 2) // 2) * 112, 219, 98
 end
@@ -684,17 +836,97 @@ local function draw_list(gg)
   if #rows == 0 then gg:text(16, TOP + 30, screen == 'results' and 'Nothing found.' or 'Nothing read yet.', { font = kit.font('medium') }) end
 end
 
+-- a small picture of a picture: hills and a sun in a frame
+function X.landscape(gg, cx, cy)
+  gg:rect(cx - 16, cy - 12, 32, 24, { line_width = 2, radius = 3 })
+  gg:circle(cx + 7, cy - 4, 3, { fill = true })
+  gg:polygon({ cx - 13, cy + 9, cx - 4, cy - 4, cx + 3, cy + 4, cx + 7, cy + 1, cx + 13, cy + 9 }, { fill = true })
+end
+function X.figure(gg, ln, y)
+  local p, x = ln.pic, (W - ln.pw) // 2
+  y = y + 6
+  if p.img then gg:image(p.img, x, y, { w = ln.pw, h = ln.ph })
+  else
+    X.landscape(gg, W // 2, y + ln.ph // 2 - 10)
+    if p.state == 'bad' then
+      local t = 'Tap to try again'
+      gg:text((W - kit.width(kit.font('small'), t)) // 2, y + ln.ph // 2 + 12, t, { font = kit.font('small') })
+    end
+  end
+  gg:rect(x - 1, y - 1, ln.pw + 2, ln.ph + 2, { line_width = 1, radius = 2 })
+  for k, l in ipairs(ln.cap) do
+    gg:text((W - kit.width(kit.font('small'), l)) // 2, y + ln.ph + 8 + (k - 1) * 22, l, { font = kit.font('small') })
+  end
+end
+function X.width(f, v) return measure(kit.font(f), v) end
+
+-- the contents: the headings of the part on the screen with their pages, and the pictures
+X.TOC_H, X.TOC_N = 52, 12
+function X.toc_rows()
+  local rows = {}
+  if #RICH.pics() > 0 then rows[1] = { s = 'Pictures (' .. #RICH.pics() .. ')', level = 2, pics = true } end
+  rows[#rows + 1] = { s = 'Start', level = 2, page = 1 }
+  for _, t in ipairs(X.toc) do
+    local pg = 1
+    for k, i in ipairs(art.starts) do if i <= t.ln then pg = k end end
+    rows[#rows + 1] = { s = t.s, level = t.level, page = pg }
+  end
+  if art.more then rows[#rows + 1] = { s = 'More: part ' .. (art.part + 1), level = 2, part = art.part + 1 } end
+  return rows
+end
+function X.draw_toc(gg)
+  bar(gg, { 'Back', 'Prev', 'Next', 'Close' })
+  local rows, here = X.toc_rows(), nil
+  for k, r in ipairs(rows) do if r.page and r.page <= art.page then here = k end end
+  for k = X.top, math.min(#rows, X.top + X.TOC_N - 1) do
+    local r, y = rows[k], TOP + 8 + (k - X.top) * X.TOC_H
+    local x = 20 + (r.level - 2) * 24
+    if k == here then gg:rect(8, y + 12, 5, 26, { fill = true }) end
+    gg:text(x, y + 13, short(r.s, 34 - (r.level - 2) * 2), { font = kit.font(r.level == 2 and 'medium' or 'small') })
+    if r.page then
+      local v = tostring(r.page)
+      gg:text(W - 20 - kit.width(kit.font('small'), v), y + 16, v, { font = kit.font('small') })
+    end
+    gg:line(16, y + X.TOC_H - 1, W - 16, y + X.TOC_H - 1)
+  end
+end
+function X.close_big() RICH.big_close(); screen = 'article'; X.show() end
+function X.draw_pic(gg)
+  local pics = RICH.pics()
+  local p = pics[X.pic]
+  if not p then X.close_big(); return end
+  bar(gg, { 'Back', 'Prev', 'Next', X.pic .. '/' .. #pics })
+  local lines = kit.wrap(p.cap ~= '' and p.cap or p.file:gsub('%.%a+$', ''), 'medium', W - 40)
+  local n = math.min(5, #lines)
+  local room = H - TOP - 30 - n * 28 - 50
+  local b = RICH.big(p, W - 16, room)
+  local f = math.min((W - 16) / p.w, room / p.h)
+  local w, h = math.floor(p.w * f), math.floor(p.h * f)
+  local x, y = (W - w) // 2, TOP + 10 + (room - h) // 2
+  if b and b.img then gg:image(b.img, x, y, { w = w, h = h })
+  else
+    X.landscape(gg, W // 2, y + h // 2)
+    if b and b.state == 'bad' then gg:text(W // 2 - 92, y + h // 2 + 26, 'This picture did not come.', { font = kit.font('small') }) end
+  end
+  gg:rect(x - 1, y - 1, w + 2, h + 2, { line_width = 1, radius = 2 })
+  for k = 1, n do gg:text(20, TOP + 26 + room + (k - 1) * 28, lines[k] .. (k == n and #lines > n and '…' or ''), { font = kit.font('medium') }) end
+  gg:text(20, H - 32, short('Wikimedia Commons: ' .. p.file, 50), { font = kit.font('small') })
+end
+
 local function draw_article(gg)
   bar(gg, { 'Back', 'Prev', 'Next', art.page .. '/' .. art.pages })
+  gg:polyline({ W - 30, 28, W - 25, 34, W - 20, 28 }, { line_width = 2 })        -- the page number opens the contents
   local first = art.starts[art.page] or 1
   local last = (art.starts[art.page + 1] or (#art.lines + 1)) - 1
   local y = TOP + 6
   for i = first, last do
     local ln = art.lines[i]
     if ln.rule then gg:line(12, y + 4, W - 12, y + 4); gg:line(12, y + 5, W - 12, y + 5)
+    elseif ln.pic then X.figure(gg, ln, y)
     elseif ln.s ~= '' then
       gg:text(12, y, ln.s, { font = kit.font(ln.f) })
       if ln.bold then gg:text(13, y, ln.s, { font = kit.font(ln.f) }) end
+      for _, l in ipairs(RICH.on_line(ln, X.spans, X.width)) do gg:line(12 + l.x0, y + ln.h - 3, 12 + l.x1, y + ln.h - 3) end
       if ln.wo then HLX.mark(gg, ln, y) end
     end
     y = y + ln.h
@@ -711,6 +943,10 @@ local function draw_home(gg)
       gg:rect(x, y, w, h, { line_width = 3, radius = 32 })
       gg:circle(x + 34, y + 29, 10, { line_width = 3 }); gg:line(x + 42, y + 37, x + 50, y + 45, { line_width = 4 })
       gg:text(x + 66, y + 20, b[1](), { font = kit.font('medium') })
+    elseif k == 6 then                               -- pictures, on or off
+      gg:rect(x, y, w, h, { line_width = 2, radius = 14 })
+      X.landscape(gg, x + 30, y + 26)
+      gg:text(x + 58, y + 15, b[1](), { font = kit.font('medium') })
     else
       gg:rect(x, y, w, h, { line_width = 2, radius = 14 })
       local cx, cy = x + 30, y + 28
@@ -738,6 +974,17 @@ local function draw_home(gg)
   end
 end
 
+------------------------------------------------------------------ links and pictures (rich.lua)
+
+RICH = require('rich').new({
+  api = function(params, on_done, lang)
+    api(params, nil, on_done, { quiet = true, lang = lang, raw = params.prop == 'revisions' })
+  end,
+  get = get_bytes, changed = function() X.again(); refresh() end, refresh = function() refresh() end,
+  extend = function() pcall(function() ctx.budget:extend() end) end,
+  pics = function() return cfg.pics end,
+})
+
 ------------------------------------------------------------------ highlights (highlights.lua)
 
 HL = require('highlights').new({
@@ -756,6 +1003,25 @@ HL = require('highlights').new({
 })
 
 -- the text lines on the page shown, where draw_article puts them
+function X.link_at(x, y)
+  local best, how
+  for _, r in ipairs(HLX.rows()) do
+    for _, l in ipairs(RICH.on_line(r.ln, X.spans, X.width)) do
+      local d = math.abs(y - (r.y + r.ln.h // 2))
+      if x >= r.x + l.x0 - 8 and x <= r.x + l.x1 + 8 and d <= r.ln.h // 2 + 6 and (not how or d < how) then best, how = l.t, d end
+    end
+  end
+  return best
+end
+function X.pic_at(x, y)
+  local yy = TOP + 6
+  for i = art.starts[art.page] or 1, (art.starts[art.page + 1] or (#art.lines + 1)) - 1 do
+    local ln = art.lines[i]
+    if ln.pic and y >= yy and y < yy + ln.h and x >= (W - ln.pw) // 2 - 10 and x <= (W + ln.pw) // 2 + 10 then return ln.pic end
+    yy = yy + ln.h
+  end
+end
+
 function HLX.rows()
   local rows, y = {}, TOP + 6
   local first = art.starts[art.page] or 1
@@ -794,7 +1060,7 @@ end
 -- a long press on a word starts a highlight (on a highlight: its box), the drag extends it, the
 -- lift ends it or goes on to the next page; while it goes on, a tap or drag there ends it
 function HLX.after(r)
-  if r == 'continue' then art.page = math.min(art.pages, art.page + 1); HL.next_page(HLX.rows()) end
+  if r == 'continue' then art.page = math.min(art.pages, art.page + 1); HL.next_page(HLX.rows()); X.show() end
 end
 function HLX.pointer(ev)
   local x, y, ph = ev.x or 0, ev.y or 0, ev.phase
@@ -830,6 +1096,8 @@ function on_draw(c, gg)
     end
     if screen == 'home' then draw_home(gg)
     elseif screen == 'article' then draw_article(gg)
+    elseif screen == 'toc' then X.draw_toc(gg)
+    elseif screen == 'pic' then X.draw_pic(gg)
     else draw_list(gg) end
     local line = loading or status or ERR
     if line then
@@ -849,6 +1117,13 @@ local function page(delta)
     if delta > 0 and art.page >= art.pages and art.more then load_part(art.part + 1); return end
     if delta < 0 and art.page <= 1 and (art.part or 1) > 1 then load_part(art.part - 1, true); return end
     art.page = math.max(1, math.min(art.pages, art.page + delta))
+    if X.later then X.again() else X.show() end
+    RICH.fetch()
+  elseif screen == 'toc' then
+    local n = #X.toc_rows()
+    X.top = math.max(1, math.min(X.top + delta * X.TOC_N, n - (n - 1) % X.TOC_N))
+  elseif screen == 'pic' then
+    X.pic = math.max(1, math.min(#RICH.pics(), X.pic + delta))
   elseif screen == 'results' or screen == 'history' then
     local n = #list_rows()
     results_top = math.max(1, math.min(results_top + delta * RESULT_ROWS, math.max(1, n - (n - 1) % RESULT_ROWS)))
@@ -875,21 +1150,32 @@ local function tap(x, y)
     return
   end
   local k = bar_hit(x, y, 4)
+  if screen == 'toc' and k ~= 2 and k ~= 3 then
+    local r = not k and y > TOP and X.toc_rows()[X.top + (y - TOP - 8) // X.TOC_H]
+    if r and r.pics then X.pic, screen = 1, 'pic'; return end
+    if r and r.part then screen = 'article'; load_part(r.part); return end
+    if r and r.page then art.page = r.page end
+    if r or k then screen = 'article'; X.show() end
+    return
+  end
+  if screen == 'pic' and k ~= 2 and k ~= 3 then X.close_big(); return end
+  if screen == 'article' and k == 1 and X.back() then return end
   if k == 1 then
     -- an article goes back to where it was opened: the results, the list read before, home
-    if screen == 'article' then screen = art.back or 'home' else screen = 'home' end
+    if screen == 'article' then RICH.close(); screen = art.back or 'home' else screen = 'home' end
     status = nil
     return
   elseif k == 2 then page(-1); return
   elseif k == 3 then page(1); return
   elseif k == 4 then
+    if screen == 'article' then X.top, screen = 1, 'toc'; return end
     if screen == 'results' then ask_search()
     elseif screen == 'history' then
       kit.show({ title = 'Forget the articles read?', lines = { 'They are no longer kept for offline reading.' },
                  rows = { { { 'Forget', function()
                               kit.close()
                               for _i, h in ipairs(history) do
-                                if h.file:sub(1, 2) == 'a_' then pcall(function() ctx.storage:remove(h.file) end) end
+                                if h.file:sub(1, 2) == 'a_' then pcall(function() ctx.storage:remove(h.file) end); RICH.forget(h.file) end
                               end
                               history = {}; save_history()
                             end }, { 'Cancel', kit.close } } }, cancel = kit.close })
@@ -897,6 +1183,12 @@ local function tap(x, y)
     return
   end
   if screen == 'article' then
+    local p, l = X.pic_at(x, y), X.link_at(x, y)
+    if p and p.state == 'bad' then RICH.retry(p); X.show(); return end
+    if p then
+      for k2, q in ipairs(RICH.pics()) do if q == p then X.pic, screen = k2, 'pic'; return end end
+    end
+    if l then X.follow(l); return end
     page(x < W // 3 and -1 or 1)
   else
     local rows = list_rows()
@@ -904,6 +1196,7 @@ local function tap(x, y)
     local r = y > TOP and rows[i]
     if r then
       art.back = screen
+      X.fresh()
       if r.h then open_history(r.h) else open_title(r.title, r.file) end
     end
   end
@@ -931,7 +1224,12 @@ function on_input(c, ev)
       if kit.modal() then
         if kit.modal().cancel then kit.modal().cancel() end
       elseif screen == 'sources' or (screen == 'home' and #packs == 0) then handled = false
-      elseif screen ~= 'home' then screen = 'home'
+      elseif screen == 'toc' then screen = 'article'; X.show()
+      elseif screen == 'pic' then X.close_big()
+      elseif screen == 'article' and X.back() then handled = true
+      elseif screen ~= 'home' then
+        if screen == 'article' then RICH.close() end
+        screen = 'home'
       else screen = 'sources' end
     elseif ev.type == 'key' and kit.key_accepted(ev) then
       if kit.modal() or HL.editing() or HL.box() then return end
@@ -967,6 +1265,7 @@ function RES.start()
 end
 function RES.snapshot()
   local s = screen
+  if s == 'toc' or s == 'pic' then s = 'article' end
   if s == 'article' and type(art.text) ~= 'string' then s = art.back or 'home' end
   if s ~= 'home' and s ~= 'sources' and s ~= 'results' and s ~= 'history' and s ~= 'article' then s = 'home' end
   local below = s == 'article' and art.back or s
@@ -1013,6 +1312,7 @@ function RES.resume()
     pcall(function() ctx.budget:extend() end)
     local part = math.max(1, math.floor(tonumber(a.part) or 1))
     art.lang = type(a.lang) == 'string' and a.lang or nil
+    if not pack_by_key(art.lang or '') and art.lang then RICH.begin(tostring(a.title or ''), art.lang, article_file(art.lang, tostring(a.title or ''))) end
     layout(tostring(a.title or ''), a.text, part)
     art.part, art.more, art.offs = part, a.more == true, {}
     for k, o in ipairs(type(a.offs) == 'table' and a.offs or {}) do art.offs[k] = tonumber(o) end
@@ -1022,6 +1322,7 @@ function RES.resume()
     if n ~= art.pages then p = math.floor((p - 1) / math.max(1, n) * art.pages + 0.5) + 1 end   -- laid out at another size
     art.page = math.max(1, math.min(art.pages, math.floor(p)))
     screen, status = 'article', nil
+    X.show()                              -- what is not on the card yet is asked at the next page turn
   end
 end
 
@@ -1041,6 +1342,7 @@ function on_load(c)
 end
 function on_leave()
   pcall(RES.snapshot)
+  pcall(RICH.close)
   pcall(function() ctx.net:keep_wifi(1) end)
 end
 
@@ -1048,5 +1350,5 @@ if rawget(_G, '__TEST') then
   __TEST.api = { screen = function() return screen end, art = function() return art end, cfg = cfg,
                  results = function() return results end, history = function() return history end,
                  status = function() return status end, packs = function() return packs end,
-                 source = function() return source end }
+                 source = function() return source end, rich = RICH, x = X }
 end

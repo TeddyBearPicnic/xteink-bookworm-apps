@@ -903,7 +903,8 @@ local function draw_bar(gg)
     if what == 'shelf' then
       gg:rect(cx - 13, cy - 10, 7, 20, { fill = true }); gg:rect(cx - 4, cy - 7, 7, 17, { line_width = 2 }); gg:polygon({ cx + 6, cy - 7, cx + 11, cy - 9, cx + 16, cy + 9, cx + 11, cy + 10 }, { line_width = 2 })
     elseif what == 'files' then
-      gg:rect(cx - 13, cy - 9, 12, 6, { fill = true }); gg:rect(cx - 13, cy - 5, 26, 15, { line_width = 2, radius = 3 })
+      gg:polyline({ cx - 13, cy + 9, cx - 13, cy - 9, cx - 5, cy - 9, cx - 2, cy - 5, cx + 9, cy - 5, cx + 9, cy - 1 }, { line_width = 2 })
+      gg:polygon({ cx - 13, cy + 10, cx - 8, cy, cx + 15, cy, cx + 10, cy + 10 }, { fill = true })
     elseif what == 'apps' then
       for k = 0, 3 do gg:rect(cx - 11 + (k % 2) * 13, cy - 10 + (k // 2) * 12, 9, 9, { fill = k == 0, line_width = 2 }) end
     elseif what == 'settings' then
