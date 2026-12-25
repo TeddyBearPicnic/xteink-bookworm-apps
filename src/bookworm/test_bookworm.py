@@ -70,13 +70,43 @@ for tab, it in (('Wall', 'Fairy lights'), ('Left', 'Sleepy cat'), ('Right', 'Lit
     if tab == 'Hats': shot('08-decorate')
     g.tap_label('Back')
 read(300, 25, hour=20); assert V().stage_key == 'grown'; shot('09-grown')
-for x, y in ((60, 100), (420, 100), (60, 400), (420, 400), (240, 90)): g.tap(x, y); g.no_err()
-shot('10-room'); g.tap_label('Diary'); shot('11-diary'); g.key('back'); assert A().screen() == 'home'
-g.tap_label('Family'); shot('12-family'); g.tap(240, 200); assert 'Bring in the ink octopus egg?' in texts(); shot('13-ask'); g.tap_label('Yes')
+for x, y in ((60, 100), (60, 400), (420, 400), (240, 90)): g.tap(x, y); g.no_err()
+shot('10-room'); g.tap_label('More'); g.tap_label('Diary'); shot('11-diary'); g.key('back'); assert A().screen() == 'home'
+g.tap_label('More'); g.tap_label('Family'); shot('12-family'); g.tap(240, 200); assert 'Bring in the ink octopus egg?' in texts(); shot('13-ask'); g.tap_label('Yes')
 assert S().species == 'ink'; [g.tap(240, 330) for _ in range(3)]; assert S().hatched; shot('14-octopus')
-g.tap_label('Family'); g.tap(400, 200); g.tap_label('Yes'); [g.tap(240, 330) for _ in range(3)]; read(400, 26, hour=12); shot('15-dragon')
-g.tap_label('Family'); g.tap_label('Awards'); shot('16-awards'); g.tap_label('Back'); g.tap_label('Back')
-g.tap_label('More'); shot('17-more'); g.tap_label('How it works'); shot('18-help'); g.tap_label('Back'); g.tap_label('Family'); g.tap(80, 200); g.tap_label('Wake'); assert S().name == 'Pip'
+g.tap_label('More'); g.tap_label('Family'); g.tap(400, 200); g.tap_label('Yes'); [g.tap(240, 330) for _ in range(3)]; read(400, 26, hour=12); shot('15-dragon')
+g.tap_label('More'); g.tap_label('Family'); g.tap_label('Awards'); shot('16-awards'); g.tap_label('Back'); g.tap_label('Back')
+g.tap_label('More'); shot('17-more'); g.tap_label('How it works'); shot('18-help'); g.tap_label('Back'); g.tap_label('More'); g.tap_label('Family'); g.tap(80, 200); g.tap_label('Wake'); assert S().name == 'Pip'
+# keepsakes, postcards, my year, visits
+ex = lambda: A().ex()
+assert len(ex().keep) == 1 and ex().keep[1].title == 'The Hobbit' and ex().keep[1].key in ('potion', 'ball'), dict(ex().keep[1])
+assert len(ex().cards) >= 3 and len({ex().cards[i + 1].place for i in range(len(ex().cards))}) == len(ex().cards)
+n = len(ex().cards); L.execute('on_resume(ctx)'); assert len(ex().cards) == n and len(ex().keep) == 1, 'counted twice'
+g.tap(420, 164); assert A().screen() == 'keep'; shot('24-keepsakes'); g.tap(60, 140); assert 'From The Hobbit, by J.R.R. Tolkien.' in texts(); shot('25-one'); g.tap_label('Close')
+L.execute('''files = {}; ctx.files = ctx.files or {}; ctx.files.write = function(self, n, d) files[n] = d return true end; ctx.base64 = { encode = function(self, b) return pyb64(b) end }''') if False else None
+import base64 as B64
+L.globals().pyb64 = lambda b: B64.b64encode(b.encode('latin-1')).decode()
+L.execute('''files = {}; ctx.files = ctx.files or {}; ctx.files.write = function(self, n, d) files[n] = d return true end; ctx.base64 = { encode = function(self, b) return pyb64(b) end }
+  ctx.qr = { encode = function(self, t) qrtext = t; return ctx.image:decode(QRPNG) end }''')
+import segno
+q = io.BytesIO(); segno.make('BOOKWORM', error='m').save(q, kind='png', scale=1, border=0); im = Image.open(q).convert('1'); q = io.BytesIO(); im.save(q, 'PNG'); L.globals().QRPNG = q.getvalue().decode('latin-1')
+g.tap_label('My year'); assert 'My 2026 in books' in texts() and 'Mostly fantasy' in texts(); shot('26-year'); g.tap_label('Save picture'); page = L.eval("files['My 2026 in books.html']"); assert page.count('<svg') == 1 and 'data:image/png;base64,iVBOR' in page and '<polygon' in page; g.tap_label('Close')
+if OUT: open(f'{OUT}/year.html', 'w', encoding='utf-8').write(u8(page))
+g.key('back'); assert A().screen() == 'keep'; g.key('back')
+g.tap_label('Postcards'); shot('27-card'); assert 'Greetings from' in texts(); g.tap(395, 30); assert f'Card 2 of {n}' in texts(), texts(); g.tap_label('Sleep screen: in bed'); assert HM().lockcard; g.key('back')
+g.tap_label('More'); g.tap_label('Visits'); shot('28-visits'); mine = str(A().code()); assert mine.startswith('PIP-') and len(mine) == 15 and mine in str(L.eval('qrtext')), mine
+def typed(t): L.globals().typed = t; L.execute('ctx.input = ctx.input or {}; ctx.input.text = function(self, o, f) f(ctx, typed) end'); g.tap_label('Type a code')
+typed(mine); assert 'That code did not work' in texts(); g.tap_label('Close')
+E = A().E; items = A().R.SLOT.hat['items']
+friend = str(E.encode(L.eval("{ name = 'Zoë Inka', species = 'ink', stage = 3, hat = 'crown', taste = 'mystery', trait = 'owl', books = 41, hours = 333, keep = 'key' }"), items))
+d = E.decode(friend.lower().replace('-', ' '), items); assert (d.species, d.stage, d.hat, d.taste, d.trait, d.books, d.hours, d.keep) == ('ink', 3, 'crown', 'mystery', 'owl', 41, 333, 'key'), dict(d)
+bad = friend[:-1] + ('A' if friend[-1] != 'A' else 'B'); typed(bad); assert 'That code did not work' in texts(); g.tap_label('Close')
+c = HM().crumbs; typed(friend); assert A().screen() == 'guest' and HM().crumbs == c + 20 and len(ex().keep) == 2; shot('29-guest'); g.tap_label('Back'); assert A().screen() == 'visit'; shot('30-friends')
+typed(friend); assert HM().crumbs == c + 20 and len(ex().friends) == 1 and len(ex().keep) == 2; g.key('back'); g.key('back')
+E2 = E.load(); assert len(E2.keep) == 2 and len(E2.cards) == n and len(E2.friends) == 1
+L.execute("sk = ctx.state.home; for i = 1, 40 do local e = __TEST.api.ex(); e.keep[#e.keep+1] = { day = e.keep[1].day, key = __TEST.api.E.THINGS[(i * 7) % 19 + 1][1], title = 'Book number ' .. i, author = 'A. Writer', id = 'x' .. i } end; __TEST.api.ex().year = nil")
+g.tap_label('Keepsakes'); shot('31-many'); g.tap(395, 30); g.tap(450, 30); g.tap_label('My year'); shot('32-year-many'); g.key('back'); g.key('back'); L.execute('on_leave(ctx)'); g.restart()
+assert len(ex().keep) == 2
 # hunger
 def gap(day, hour=12): when(day, hour); L.execute('R.today = 0; on_resume(ctx)')
 gap(27); assert V().hunger == 'full'; gap(28); assert V().hunger == 'peckish'; gap(30); assert V().hunger == 'hungry'; shot('19-hungry'); gap(31); assert V().hunger == 'sulky'; shot('20-sulky')
@@ -86,7 +116,7 @@ g.tap_label('Treat'); g.tap_label('Biscuit: 5 crumbs'); assert V().hunger == 'su
 # night: it sleeps, a pat wakes it
 L.execute("NOW = { valid=true, year=2027, month=1, day=8, hour=23, minute=0, second=0 }; R.today=1200; R.daysec['2027-01-08']=1200; on_resume(ctx); on_resume(ctx)"); assert A().pose() == 'sleep'; shot('22-night'); g.tap(240, 330); assert A().pose() != 'sleep'
 # setting off only when told to
-L.execute('R.total = R.total + 60*3600; on_resume(ctx)'); assert S().name == 'Pip' and V().can_fly; g.tap_label('Family'); g.tap_label('Let Pip set off'); g.tap_label('Yes, goodbye')
+L.execute('R.total = R.total + 60*3600; on_resume(ctx)'); assert S().name == 'Pip' and V().can_fly; g.tap_label('More'); g.tap_label('Family'); g.tap_label('Let Pip set off'); g.tap_label('Yes, goodbye')
 assert S().gen == 2 and not S().hatched and len(S().lineage) == 1
 # every picture any state may ask for exists
 miss = L.eval('''(function() local X, R, o = __TEST.api.X, __TEST.api.R, {}
@@ -100,6 +130,6 @@ print('most pictures alive', L.eval('maxalive'))
 L.execute("on_leave(ctx); sv = store; store = {}; on_resume(ctx)"); assert 'pictures are missing' in texts(); L.execute('store = sv; on_leave(ctx)')
 # the sleep screen
 L.execute("saves=0; ctx.state.bw.hatched = true; ctx.state.bw.stage = 2; ctx.state.bw.base = ctx.state.bw.base - 6*3600; ctx.lock = { set_interval = function() end }; ctx.require = nil")
-L.execute(f"dofile([[{HERE}/lockscreen.lua]]); on_load(ctx)"); g.draw(); shot('23-lock'); assert 'grown bookworm' in texts() and L.eval('saves') >= 1
+L.execute(f"dofile([[{HERE}/lockscreen.lua]]); on_load(ctx)"); g.draw(); assert 'Greetings from' in texts(); shot('33-lock-card'); L.execute('ctx.state.home.lockcard = false'); g.draw(); shot('23-lock'); assert 'grown bookworm' in texts() and L.eval('saves') >= 1
 L.execute("ctx.reader = nil; ctx.state = {}; __TEST = {}"); g.draw(); g.restart(); assert 'no reading statistics' in texts()
 print('ALL OK', len(shots))

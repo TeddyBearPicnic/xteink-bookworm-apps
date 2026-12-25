@@ -25,10 +25,10 @@ local function require(n)
   return v
 end
 ''')
-    for name in ('taste', 'pet', 'lines', 'lines_ink', 'lines_dragon', 'atlas', 'home', 'pics'):
+    for name in ('taste', 'pet', 'lines', 'lines_ink', 'lines_dragon', 'atlas', 'home', 'pics', 'extras'):
         body = open(os.path.join(HERE, 'src', name + '.lua'), encoding='utf-8').read().rstrip('\n')
         parts.append(f"\n__mods['{name}'] = function()\n{body}\nend\n")
-    parts.append("\nP, L, X, RM = require('pet'), require('lines'), require('pics'), require('home')\n")
+    parts.append("\nP, L, X, RM, EX = require('pet'), require('lines'), require('pics'), require('home'), require('extras')\n")
     parts.append('\n' + open(os.path.join(HERE, 'src', 'lock', 'lock.lua'), encoding='utf-8').read())
     text = ''.join(parts)
     out = os.path.join(HERE, 'lockscreen.lua')

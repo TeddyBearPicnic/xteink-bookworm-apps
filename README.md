@@ -27,7 +27,7 @@ These use the same app IDs as the originals, so each one installs over the origi
 
 | App | What's different here |
 |---|---|
-| **Bookworm** | Rebuilt: a room with furniture, hats, treats, daily wishes, an ink octopus, a shelf dragon and a sleep screen. Reading earns the crumbs |
+| **Bookworm** | Rebuilt: a room with furniture, hats, treats, daily wishes, an ink octopus, a shelf dragon and a sleep screen. Reading earns the crumbs. Every finished book leaves a **keepsake** that suits it, reading sends **postcards**, **My year** makes a page to share, and pets can **visit** each other with a short code |
 | **My Library** | New: a wall of covers, book pages with your pace and finish date, a mood and length picker, a reading calendar, yearly goal and badges |
 | **Anki** | **Study today** across all your decks, a progress page with your streak, deck folders (name a deck `Folder::Deck`), centred cards, a faster start with many decks |
 | **Dictionary** | A proper search page and review cards. Needs dictionary files: the app shows where to get them |

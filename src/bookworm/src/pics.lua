@@ -12,6 +12,7 @@ local function bytes(name)
   return s:sub(e[2] + 1, e[2] + e[3])
 end
 
+X.bytes = bytes
 function X.has(name) return T.pic[name] ~= nil end
 
 -- draw a list of { name, x, y }: at most eight

@@ -503,6 +503,291 @@ n_w={19,7912,2340,480,330}
 } }
 end
 
+__mods['extras'] = function()
+-- Keepsakes, postcards and visits: what is kept (extras.txt, tab-separated), with no drawing but
+-- the small pictures: C.icon (a keepsake, 64 x 64) and C.scene (a postcard, 440 x 270), both from
+-- lines and shapes, so they need no files and the sleep screen can draw them too.
+local T = require('taste')
+local E = {}
+local FILE = 'extras.txt'
+
+------------------------------------------------------------------ keepsakes
+
+-- key, name; two for each kind of book, three for a book whose kind is not known
+E.THINGS = {
+  { 'lantern', 'A storm lantern', 'horror' }, { 'candle', 'A dripping candle', 'horror' },
+  { 'glass', 'A magnifying glass', 'mystery' }, { 'key', 'An old key', 'mystery' },
+  { 'letter', 'A sealed letter', 'romance' }, { 'rose', 'A pressed rose', 'romance' },
+  { 'potion', 'A corked potion', 'fantasy' }, { 'ball', 'A crystal ball', 'fantasy' },
+  { 'rocket', 'A tin rocket', 'scifi' }, { 'planet', 'A pocket planet', 'scifi' },
+  { 'compass', 'A brass compass', 'adventure' }, { 'boat', 'A little sailing boat', 'adventure' },
+  { 'quill', 'A quill and ink', 'classic' }, { 'hourglass', 'An hourglass', 'classic' },
+  { 'bulb', 'A bright idea', 'nonfiction' }, { 'specs', 'Reading glasses', 'nonfiction' },
+  { 'leaf', 'A perfect leaf', 'other' }, { 'shell', 'A sea shell', 'other' }, { 'star', 'A paper star', 'other' },
+}
+E.THING, E.OF = {}, {}
+for i, t in ipairs(E.THINGS) do E.THING[t[1]] = t; t.n = i; E.OF[t[3]] = E.OF[t[3]] or {}; table.insert(E.OF[t[3]], t[1]) end
+
+local function hash(s) local h = 7; for i = 1, #s do h = (h * 31 + s:byte(i)) % 1000003 end return h end
+function E.thing_for(title, author)
+  local list = E.OF[T.guess(title, author) or 'other'] or E.OF.other
+  return list[hash(tostring(title or '')) % #list + 1]
+end
+
+------------------------------------------------------------------ postcards
+
+-- twelve places; what the traveller writes ({name} signs, {title} is the book it travelled in)
+E.PLACES = {
+  { 'light', 'the Lighthouse', 'Climbed 214 stairs. The keeper reads by the big lamp. I may never leave.' },
+  { 'peaks', 'the Paper Peaks', 'Every mountain here is a page someone folded. Mind the creases.' },
+  { 'city', 'Lamplight City', 'The library here is open all night. So was I.' },
+  { 'beach', 'Comma Cove', 'A lovely place to pause. The waves turn over like pages.' },
+  { 'wood', 'the Whispering Wood', 'The trees know how your book ends. I put my fingers in my ears.' },
+  { 'desert', 'the Hourglass Desert', 'Sand in everything. Even between my chapters.' },
+  { 'moon', 'the Moon', 'Very quiet. Good light. One earthrise, no neighbours. Ten out of ten.' },
+  { 'castle', 'Castle Footnote', 'Small print on every wall. I read all of it. Twice.' },
+  { 'snow', 'Inkwell in winter', 'They gave me cocoa and a blanket and nobody asked me anything.' },
+  { 'island', 'Bookmark Island', 'You always find your way back to where you left off.' },
+  { 'balloon', 'somewhere above the clouds', 'We are throwing the boring bits overboard. Up we go!' },
+  { 'train', 'the Sleeper Train', 'One more chapter, said everybody, all night long.' },
+}
+E.PLACE = {}
+for i, p in ipairs(E.PLACES) do E.PLACE[p[1]] = p; p.n = i end
+E.FIRST_CARD, E.NEXT_CARD = 30 * 60, 2 * 3600        -- seconds of reading
+function E.cards_due(sec) return sec < E.FIRST_CARD and 0 or (sec - E.FIRST_CARD) // E.NEXT_CARD + 1 end
+function E.to_card(e, data)
+  local sec = math.max(0, data.total - (e.base or data.total))
+  return E.FIRST_CARD + (e.sent or 0) * E.NEXT_CARD - sec
+end
+
+------------------------------------------------------------------ the file
+
+local function clean(s) return (tostring(s or ''):gsub('[\t\r\n]', ' ')) end
+function E.load()
+  local e = { keep = {}, cards = {}, friends = {}, has = {}, sent = 0 }
+  local ok, s = pcall(function() return ctx.storage:read(FILE) end)
+  if not ok or type(s) ~= 'string' or s == '' then e.fresh = true; return e end
+  for l in s:gmatch('[^\n]+') do
+    local f = {}
+    for x in (l .. '\t'):gmatch('([^\t]*)\t') do f[#f + 1] = x end
+    if f[1] == 'M' then e.base, e.sent = tonumber(f[2]), tonumber(f[3]) or 0
+    elseif f[1] == 'K' and E.THING[f[3]] then e.keep[#e.keep + 1] = { day = tonumber(f[2]), key = f[3], title = f[4] or '', author = f[5] or '', id = f[6] or '' }; e.has[f[6] or ''] = true
+    elseif f[1] == 'C' and E.PLACE[f[3]] then e.cards[#e.cards + 1] = { day = tonumber(f[2]), place = f[3], title = f[4] or '', from = f[5] or '', kind = f[6] or 'worm' }
+    elseif f[1] == 'F' then e.friends[#e.friends + 1] = { code = f[2] or '', day = tonumber(f[3]) } end
+  end
+  return e
+end
+function E.save(e)
+  local o = { 'M\t' .. (e.base or 0) .. '\t' .. (e.sent or 0) }
+  for _, k in ipairs(e.keep) do o[#o + 1] = table.concat({ 'K', tostring(k.day or ''), k.key, clean(k.title), clean(k.author), clean(k.id) }, '\t') end
+  for _, c in ipairs(e.cards) do o[#o + 1] = table.concat({ 'C', tostring(c.day or ''), c.place, clean(c.title), clean(c.from), c.kind or 'worm' }, '\t') end
+  for _, f in ipairs(e.friends) do o[#o + 1] = 'F\t' .. f.code .. '\t' .. tostring(f.day or '') end
+  pcall(function() ctx.storage:write(FILE, table.concat(o, '\n')) end)
+end
+
+-- what the reading since last time brings; news: { { kind = 'keep' | 'card', ... } }
+local function add_keep(e, b, day, news)
+  local id = tostring(b.id or b.title or '')
+  if id == '' or e.has[id] then return false end
+  e.has[id] = true
+  local k = { day = day, key = E.thing_for(b.title, b.author), title = clean(b.title), author = clean(b.author), id = id }
+  e.keep[#e.keep + 1] = k
+  if news then news[#news + 1] = { kind = 'keep', key = k.key, title = k.title } end
+  return true
+end
+function E.update(e, data, name, kind, day_of, reader)
+  local news, changed = {}, false
+  if not data.ok then return news end
+  if not e.base then e.base = data.total; changed = true end
+  if data.total < e.base then e.base = data.total; e.sent = 0; changed = true end
+  if e.fresh then                                            -- the books finished before this app knew of keepsakes
+    e.fresh = nil
+    local old = {}
+    local ok, all = pcall(function() return reader:all_books() end)
+    for _, b in ipairs(ok and type(all) == 'table' and all or {}) do
+      if type(b) == 'table' and b.finished then old[#old + 1] = { b = b, day = b.last_date and day_of(tostring(b.last_date)) or nil } end
+    end
+    table.sort(old, function(p, q) return (p.day or 0) < (q.day or 0) end)
+    for _, o in ipairs(old) do add_keep(e, o.b, o.day) end
+    for _, b in ipairs(data.books) do if b.finished then add_keep(e, b, data.today) end end
+    changed = true
+  end
+  for _, b in ipairs(data.books) do if b.finished and add_keep(e, b, data.today, news) then changed = true end end
+  local due = E.cards_due(data.total - e.base)
+  if due > (e.sent or 0) then
+    -- a long gap brings one card, not ten
+    e.sent = due
+    local n = #e.cards
+    local p = E.PLACES[(n * 5 + (e.base // 60)) % #E.PLACES + 1]      -- 5 and 12 share nothing: all twelve before any twice
+    e.cards[n + 1] = { day = data.today, place = p[1], title = data.current and clean(data.current.title) or '', from = name, kind = kind }
+    while #e.cards > 60 do table.remove(e.cards, 1) end
+    news[#news + 1] = { kind = 'card', place = p[2] }
+    changed = true
+  end
+  if changed then E.save(e) end
+  return news
+end
+
+------------------------------------------------------------------ visits: a creature in a short code
+
+local ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+local SPECIES = { 'worm', 'ink', 'dragon' }
+local TRAITS = { 'owl', 'lark', 'marathon', 'nibbler', 'steady', 'butterfly', 'loyal', 'finisher', 'curious' }
+local function index(list, v, get) for i, x in ipairs(list) do if (get and get(x) or x) == v then return i end end return 0 end
+local BITS = { 2, 2, 4, 4, 4, 10, 12, 5 }                   -- species, stage, hat, taste, trait, books, hours, keepsake: 43
+local function check(name, body)
+  local s = 0
+  for i = 1, #name do s = (s * 7 + name:byte(i)) % 32 end
+  for i = 1, #body do s = (s * 7 + ABC:find(body:sub(i, i), 1, true)) % 32 end
+  return ABC:sub(s + 1, s + 1)
+end
+local function plain_name(s)
+  s = tostring(s or ''):upper():gsub('[^A-Z]', ''):sub(1, 10)
+  return s ~= '' and s or 'FRIEND'
+end
+function E.encode(v, hats)
+  local f = { index(SPECIES, v.species) - 1, v.stage - 1, index(hats, v.hat, function(x) return x[1] end), index(T.KINDS, v.taste), index(TRAITS, v.trait),
+              math.min(1023, v.books), math.min(4095, v.hours), v.keep and E.THING[v.keep] and E.THING[v.keep].n or 0 }
+  local n = 0
+  for i, b in ipairs(BITS) do n = (n << b) | (math.max(0, f[i]) & ((1 << b) - 1)) end
+  local s = ''
+  for _ = 1, 9 do local d = n & 31; s = ABC:sub(d + 1, d + 1) .. s; n = n >> 5 end
+  local name = plain_name(v.name)
+  s = s .. check(name, s)
+  return name .. '-' .. s:sub(1, 5) .. '-' .. s:sub(6)
+end
+function E.decode(text, hats)
+  local w = {}
+  for x in tostring(text or ''):upper():gmatch('[^%s%-_.]+') do w[#w + 1] = x end
+  local body = table.remove(w) or ''
+  if #body == 5 then body = (table.remove(w) or '') .. body end
+  body = body:gsub('O', '0'):gsub('[IL]', '1')
+  local name = plain_name(table.concat(w))
+  if #body ~= 10 or #w == 0 then return nil end
+  for i = 1, 10 do if not ABC:find(body:sub(i, i), 1, true) then return nil end end
+  if check(name, body:sub(1, 9)) ~= body:sub(10) then return nil end
+  local n = 0
+  for i = 1, 9 do n = (n << 5) | (ABC:find(body:sub(i, i), 1, true) - 1) end
+  local f = {}
+  for i = #BITS, 1, -1 do f[i] = n & ((1 << BITS[i]) - 1); n = n >> BITS[i] end
+  if not SPECIES[f[1] + 1] then return nil end
+  return { name = name:sub(1, 1) .. name:sub(2):lower(), code = name .. '-' .. body:sub(1, 5) .. '-' .. body:sub(6), species = SPECIES[f[1] + 1], stage = f[2] + 1,
+           hat = hats[f[3]] and hats[f[3]][1] or 'none', taste = T.KINDS[f[4]], trait = TRAITS[f[5]], books = f[6], hours = f[7],
+           keep = E.THINGS[f[8]] and E.THINGS[f[8]][1] or nil }
+end
+-- the friend comes in; returns the friend, whether it is new, and whether this is the first visit today
+function E.visit(e, text, today, hats)
+  local v = E.decode(text, hats)
+  if not v then return nil end
+  local at
+  for i, f in ipairs(e.friends) do
+    local o = E.decode(f.code, hats)
+    if o and o.name == v.name and o.species == v.species then at = i end
+  end
+  local paid = at and e.friends[at].day == today
+  local new = not at
+  if new then
+    table.insert(e.friends, 1, { code = v.code, day = today })
+    while #e.friends > 12 do table.remove(e.friends) end
+    if v.keep then e.keep[#e.keep + 1] = { day = today, key = v.keep, title = 'a visit from ' .. v.name, author = '', id = 'visit:' .. v.name .. v.species }; e.has['visit:' .. v.name .. v.species] = true end
+  else e.friends[at] = { code = v.code, day = today } end
+  E.save(e)
+  return v, new, not paid
+end
+
+E.TALK = {
+  horror = 'I only read with one eye open. The other one is braver.', mystery = 'I knew who did it on page nine. I was wrong.',
+  romance = 'They held hands on page 200. I had to lie down.', fantasy = 'My book has a map in the front. I have been lost since.',
+  scifi = 'In mine, the ship is the clever one.', adventure = 'We were shipwrecked twice before lunch.',
+  classic = 'Four hundred pages and nobody has said how they feel.', nonfiction = 'Did you know? No? Good, sit down.',
+  none = 'I will read anything. I read the cereal box today.',
+}
+
+------------------------------------------------------------------ the small pictures
+
+-- a pen that scales: positions in the picture's own units
+local function pen(g, x, y, s)
+  local function n(v) return math.floor(v * s + 0.5) end
+  local function lw(v) return math.max(1, math.floor((v or 2) * math.max(s, 0.6) + 0.5)) end
+  local function pts(p) local o = {}; for i = 1, #p, 2 do o[i] = x + n(p[i]); o[i + 1] = y + n(p[i + 1]) end return o end
+  local d = {}
+  function d.poly(p) g:polygon(pts(p), { fill = true }) end                                       -- black
+  function d.white(p, w) g:polygon(pts(p), { fill = true, color = 0 }); p[#p + 1] = p[1]; p[#p + 1] = p[2]; g:polyline(pts(p), { line_width = lw(w) }) end
+  function d.line(p, w) g:polyline(pts(p), { line_width = lw(w) }) end
+  function d.dot(cx, cy, r) g:circle(x + n(cx), y + n(cy), math.max(1, n(r)), { fill = true }) end
+  function d.disc(cx, cy, r, w) g:circle(x + n(cx), y + n(cy), math.max(1, n(r)), { fill = true, color = 0 }); g:circle(x + n(cx), y + n(cy), math.max(1, n(r)), { line_width = lw(w) }) end
+  function d.box(bx, by, w, h, l, r) g:rect(x + n(bx), y + n(by), n(w), n(h), { fill = true, color = 0, radius = r and n(r) }); g:rect(x + n(bx), y + n(by), n(w), n(h), { line_width = lw(l), radius = r and n(r) }) end
+  function d.fill(bx, by, w, h, r) g:rect(x + n(bx), y + n(by), math.max(1, n(w)), math.max(1, n(h)), { fill = true, radius = r and n(r) }) end
+  function d.hole(bx, by, w, h) g:rect(x + n(bx), y + n(by), math.max(1, n(w)), math.max(1, n(h)), { fill = true, color = 0 }) end
+  return d
+end
+
+local ICON = {
+  lantern = function(d) d.line({ 22, 16, 32, 6, 42, 16 }, 3); d.fill(20, 15, 24, 6); d.box(18, 21, 28, 30, 3); d.poly({ 32, 26, 39, 39, 32, 46, 25, 39 }); d.fill(15, 51, 34, 7) end,
+  candle = function(d) d.box(24, 24, 16, 28, 3); d.line({ 24, 32, 28, 32, 28, 40, 32, 40, 32, 30, 40, 30 }, 2); d.poly({ 32, 4, 38, 14, 32, 21, 26, 14 }); d.fill(14, 52, 36, 6, 3) end,
+  glass = function(d) d.line({ 40, 40, 57, 57 }, 8); d.disc(26, 26, 19, 5); d.line({ 16, 24, 20, 17, 26, 14 }, 3) end,
+  key = function(d) d.disc(18, 20, 13, 5); d.line({ 27, 29, 54, 56 }, 5); d.line({ 44, 46, 51, 39 }, 5); d.line({ 52, 54, 58, 48 }, 5) end,
+  letter = function(d) d.box(6, 14, 52, 38, 3); d.line({ 6, 14, 32, 36, 58, 14 }, 3); d.poly({ 32, 46, 23, 36, 25, 30, 32, 33, 39, 30, 41, 36 }) end,
+  rose = function(d) d.line({ 32, 30, 30, 60 }, 3); d.poly({ 30, 48, 16, 38, 14, 48, 24, 53 }); d.poly({ 31, 44, 46, 36, 47, 46, 38, 50 }); d.disc(32, 20, 15, 3); d.line({ 22, 18, 32, 28, 42, 17 }, 3); d.line({ 27, 15, 32, 20, 38, 14 }, 3) end,
+  potion = function(d) d.fill(25, 5, 14, 8); d.white({ 26, 13, 38, 13, 38, 26, 54, 54, 48, 59, 16, 59, 10, 54, 26, 26 }, 3); d.poly({ 18, 42, 46, 42, 52, 54, 47, 57, 17, 57, 12, 54 }); d.disc(27, 50, 3, 1); d.disc(37, 48, 2, 1); d.dot(33, 34, 2) end,
+  ball = function(d) d.poly({ 14, 58, 20, 46, 44, 46, 50, 58 }); d.disc(32, 28, 22, 3); d.line({ 19, 27, 22, 18, 30, 13 }, 3); d.poly({ 36, 26, 38, 32, 44, 34, 38, 36, 36, 42, 34, 36, 28, 34, 34, 32 }) end,
+  rocket = function(d) d.poly({ 20, 36, 10, 52, 22, 48 }); d.poly({ 44, 36, 54, 52, 42, 48 }); d.white({ 32, 4, 42, 18, 44, 46, 20, 46, 22, 18 }, 3); d.disc(32, 24, 6, 3); d.poly({ 26, 49, 38, 49, 32, 62 }) end,
+  planet = function(d) d.disc(32, 32, 17, 3); d.line({ 20, 24, 42, 22 }, 2); d.line({ 18, 40, 45, 41 }, 2); d.line({ 16, 38, 5, 45, 8, 49, 30, 42, 52, 28, 59, 19, 54, 17, 47, 21 }, 3); d.dot(10, 12, 2); d.dot(54, 54, 2) end,
+  compass = function(d) d.fill(28, 3, 8, 8); d.disc(32, 35, 24, 4); d.poly({ 42, 21, 36, 38, 28, 32 }); d.white({ 22, 49, 28, 32, 36, 38 }, 2); d.dot(32, 35, 2) end,
+  boat = function(d) d.line({ 32, 6, 32, 46 }, 3); d.white({ 35, 10, 54, 40, 35, 40 }, 3); d.poly({ 28, 16, 28, 40, 12, 40 }); d.poly({ 6, 45, 58, 45, 48, 57, 16, 57 }); d.line({ 4, 61, 14, 59, 24, 62, 34, 59, 44, 62, 58, 59 }, 2) end,
+  quill = function(d) d.white({ 54, 4, 56, 20, 44, 36, 30, 42, 34, 24, 42, 12 }, 3); d.line({ 52, 8, 24, 48 }, 2); d.poly({ 12, 46, 34, 46, 38, 60, 8, 60 }); d.fill(16, 41, 14, 5) end,
+  hourglass = function(d) d.fill(12, 4, 40, 6); d.fill(12, 54, 40, 6); d.white({ 17, 10, 47, 10, 45, 22, 34, 32, 45, 42, 47, 54, 17, 54, 19, 42, 30, 32, 19, 22 }, 3); d.poly({ 23, 21, 41, 21, 32, 30 }); d.poly({ 21, 52, 43, 52, 32, 41 }) end,
+  bulb = function(d) d.disc(32, 24, 16, 3); d.box(25, 40, 14, 12, 3); d.line({ 25, 46, 39, 46 }, 2); d.fill(28, 53, 8, 5); d.line({ 27, 26, 30, 32, 32, 26, 34, 32, 37, 26 }, 2); d.line({ 6, 24, 11, 24 }, 3); d.line({ 53, 24, 58, 24 }, 3); d.line({ 13, 6, 17, 10 }, 3); d.line({ 51, 6, 47, 10 }, 3) end,
+  specs = function(d) d.disc(18, 36, 12, 4); d.disc(46, 36, 12, 4); d.line({ 30, 34, 34, 34 }, 4); d.line({ 6, 34, 10, 16, 16, 14 }, 3); d.line({ 58, 34, 54, 16, 48, 14 }, 3); d.line({ 13, 35, 18, 29 }, 2); d.line({ 41, 35, 46, 29 }, 2) end,
+  leaf = function(d) d.white({ 52, 6, 56, 26, 44, 46, 22, 50, 12, 42, 14, 24, 30, 10 }, 3); d.line({ 48, 12, 22, 40, 8, 58 }, 3); d.line({ 36, 25, 34, 14 }, 2); d.line({ 37, 25, 50, 28 }, 2); d.line({ 26, 36, 20, 24 }, 2); d.line({ 27, 36, 42, 42 }, 2) end,
+  shell = function(d) d.white({ 32, 56, 8, 34, 8, 22, 18, 12, 32, 8, 46, 12, 56, 22, 56, 34 }, 3); for _, x in ipairs({ 17, 27, 37, 47 }) do d.line({ 32, 55, x, x == 17 and 15 or x == 47 and 15 or 10 }, 2) end; d.fill(24, 54, 16, 5) end,
+  star = function(d) local p = {}; for i = 0, 9 do local t, r = i * math.pi / 5, i % 2 == 0 and 28 or 12; p[#p + 1] = 32 + math.sin(t) * r; p[#p + 1] = 33 - math.cos(t) * r end; d.white(p, 3); d.line({ 32, 33, 32, 8 }, 2); d.line({ 32, 33, 56, 25 }, 2); d.line({ 32, 33, 47, 53 }, 2); d.line({ 32, 33, 17, 53 }, 2); d.line({ 32, 33, 8, 25 }, 2) end,
+}
+function E.icon(g, key, x, y, size) local f = ICON[key]; if f then f(pen(g, x, y, (size or 64) / 64)) end end
+
+-- the scenes: 440 x 270, land mostly white with black accents (large black areas ghost on e-ink)
+local function waves(d, y, x0, x1) for k = 0, 2 do local p = {}; for x = x0 + k * 14, x1 - k * 10, 20 do p[#p + 1] = x; p[#p + 1] = y + k * 18 + ((x // 20) % 2) * 5 end; d.line(p, 2) end end
+local function sun(d, x, y, r) d.disc(x, y, r, 3); for i = 0, 11 do local t = i * math.pi / 6; d.line({ x + math.cos(t) * (r + 7), y + math.sin(t) * (r + 7), x + math.cos(t) * (r + 17), y + math.sin(t) * (r + 17) }, 3) end end
+local function cloud(d, x, y) d.disc(x, y, 14, 2); d.disc(x + 38, y, 12, 2); d.disc(x + 19, y - 9, 18, 2); d.hole(x - 2, y - 6, 42, 16); d.line({ x - 6, y + 13, x + 44, y + 12 }, 2) end
+local function pine(d, x, y, s) d.fill(x - 3 * s, y - 8 * s, 6 * s, 8 * s); d.poly({ x, y - 62 * s, x + 15 * s, y - 38 * s, x - 15 * s, y - 38 * s }); d.poly({ x, y - 48 * s, x + 21 * s, y - 22 * s, x - 21 * s, y - 22 * s }); d.poly({ x, y - 34 * s, x + 26 * s, y - 7 * s, x - 26 * s, y - 7 * s }) end
+local function stars(d) for _, p in ipairs({ { 40, 40 }, { 96, 24 }, { 150, 62 }, { 214, 30 }, { 268, 58 }, { 330, 22 }, { 400, 60 }, { 60, 92 }, { 360, 96 } }) do d.poly({ p[1], p[2] - 6, p[1] + 2, p[2] - 2, p[1] + 6, p[2], p[1] + 2, p[2] + 2, p[1], p[2] + 6, p[1] - 2, p[2] + 2, p[1] - 6, p[2], p[1] - 2, p[2] - 2 }) end end
+-- the traveller, seen from behind, with its little bag
+local who = 'worm'
+local function me(d, x, y)
+  d.line({ x - 11, y - 23, x - 15, y - 31 }, 2); d.line({ x - 4, y - 23, x - 1, y - 31 }, 2); d.dot(x - 15, y - 32, 2); d.dot(x - 1, y - 32, 2)
+  if who == 'ink' then for k = -1, 2 do d.line({ x - 7 + k * 6, y - 4, x - 9 + k * 8, y + 8 }, 4) end; d.disc(x - 6, y - 12, 13, 2)
+  elseif who == 'dragon' then d.poly({ x + 2, y - 10, x + 24, y - 26, x + 16, y + 2 }); d.line({ x + 8, y + 6, x + 24, y + 8 }, 4); d.disc(x, y, 10, 2); d.disc(x - 7, y - 13, 11, 2)
+  else d.disc(x + 13, y + 3, 8, 2); d.disc(x, y, 9, 2); d.disc(x - 7, y - 13, 11, 2) end
+  d.dot(x - 11, y - 14, 1.5); d.dot(x - 4, y - 14, 1.5); d.fill(x + 6, y - 12, 13, 10, 2)
+end
+local SCENE = {
+  light = function(d) sun(d, 80, 66, 20); cloud(d, 170, 50); d.white({ 250, 214, 290, 180, 350, 176, 440, 196, 440, 270, 250, 270 }, 3); d.white({ 316, 178, 326, 74, 358, 74, 368, 178 }, 3); d.poly({ 323, 104, 361, 104, 363, 126, 321, 126 }); d.poly({ 319, 148, 365, 148, 367, 168, 317, 168 }); d.box(324, 50, 36, 24, 3); d.fill(334, 56, 16, 14); d.poly({ 318, 50, 342, 28, 366, 50 }); d.line({ 318, 58, 230, 40 }, 2); d.line({ 318, 66, 226, 84 }, 2); waves(d, 214, 10, 246); me(d, 280, 196) end,
+  peaks = function(d) sun(d, 360, 54, 18); d.white({ 0, 220, 90, 70, 170, 200, 170, 230, 0, 230 }, 3); d.poly({ 90, 70, 118, 116, 100, 108, 88, 122, 74, 104, 66, 110 }); d.white({ 250, 230, 340, 92, 440, 220, 440, 240, 250, 240 }, 3); d.poly({ 340, 92, 368, 128, 350, 122, 338, 136, 326, 120, 317, 127 }); d.white({ 110, 240, 220, 40, 330, 240 }, 3); d.poly({ 220, 40, 252, 98, 234, 90, 218, 108, 202, 88, 189, 97 }); d.line({ 220, 40, 220, 14 }, 3); d.poly({ 221, 14, 246, 21, 221, 28 }); d.line({ 0, 240, 440, 240 }, 3); pine(d, 40, 262, 0.7); pine(d, 400, 264, 0.8); me(d, 210, 256) end,
+  city = function(d) stars(d); d.disc(376, 52, 20, 3); for _, b in ipairs({ { 10, 130, 60 }, { 76, 96, 50 }, { 132, 146, 66 }, { 250, 110, 54 }, { 310, 138, 62 }, { 378, 116, 52 } }) do d.box(b[1], b[2], b[3], 236 - b[2], 3); for y = b[2] + 14, 212, 26 do for x = b[1] + 10, b[1] + b[3] - 16, 20 do if (x + y) % 3 > 0 then d.fill(x, y, 9, 13) end end end end; d.white({ 196, 236, 196, 80, 218, 44, 240, 80, 240, 236 }, 3); d.disc(218, 96, 13, 3); d.line({ 218, 96, 218, 88 }, 2); d.line({ 218, 96, 225, 98 }, 2); d.line({ 0, 236, 440, 236 }, 3); d.line({ 160, 262, 160, 206 }, 4); d.box(152, 190, 16, 18, 3); d.dot(160, 199, 4); me(d, 190, 258) end,
+  beach = function(d) sun(d, 220, 84, 24); d.line({ 0, 118, 440, 118 }, 3); waves(d, 134, 10, 430); d.line({ 0, 204, 90, 192, 210, 200, 330, 190, 440, 200 }, 3); d.line({ 330, 262, 330, 164 }, 4); d.white({ 268, 172, 296, 146, 330, 136, 364, 146, 392, 172 }, 3); d.poly({ 296, 172, 312, 140, 330, 136, 330, 172 }); d.poly({ 350, 172, 350, 141, 364, 146, 392, 172 }); d.white({ 60, 118, 84, 60, 84, 118 }, 3); d.poly({ 44, 118, 98, 118, 88, 130, 54, 130 }); me(d, 286, 246); d.disc(120, 240, 8, 2); d.dot(168, 250, 2); d.dot(190, 232, 2); d.dot(60, 252, 2) end,
+  wood = function(d) d.disc(220, 60, 24, 3); for _, t in ipairs({ { 46, 224, 1.6 }, { 104, 212, 1.2 }, { 150, 222, 1.8 }, { 296, 220, 1.7 }, { 350, 210, 1.3 }, { 396, 226, 1.6 } }) do pine(d, t[1], t[2], t[3]) end; d.line({ 0, 226, 440, 226 }, 2); d.line({ 200, 226, 176, 270 }, 3); d.line({ 244, 226, 276, 270 }, 3); me(d, 222, 252); d.dot(258, 160, 2); d.dot(266, 160, 2); d.dot(190, 150, 2); d.dot(198, 150, 2) end,
+  desert = function(d) sun(d, 90, 60, 24); d.line({ 0, 190, 80, 160, 170, 186, 260, 150, 350, 182, 440, 160 }, 3); d.line({ 0, 232, 110, 200, 230, 236, 330, 206, 440, 232 }, 3); d.fill(330, 60, 74, 8); d.white({ 338, 68, 396, 68, 392, 96, 372, 116, 392, 138, 396, 164, 338, 164, 342, 138, 362, 116, 342, 96 }, 3); d.fill(330, 164, 74, 8); d.poly({ 346, 92, 388, 92, 367, 112 }); d.poly({ 344, 162, 390, 162, 367, 138 }); d.line({ 200, 226, 200, 166 }, 8); d.line({ 200, 206, 180, 206, 180, 186 }, 6); d.line({ 200, 196, 220, 196, 220, 178 }, 6); me(d, 120, 240) end,
+  moon = function(d) stars(d); d.disc(120, 90, 34, 3); d.poly({ 104, 66, 124, 62, 134, 78, 118, 88, 100, 82 }); d.poly({ 128, 98, 144, 94, 142, 112, 126, 116 }); d.white({ 0, 226, 90, 196, 220, 186, 350, 196, 440, 224, 440, 270, 0, 270 }, 3); d.line({ 60, 240, 74, 246, 96, 246, 108, 240 }, 2); d.line({ 330, 228, 342, 234, 362, 234, 374, 228 }, 2); d.white({ 300, 200, 304, 150, 320, 122, 336, 150, 340, 200 }, 3); d.disc(320, 156, 8, 3); d.poly({ 300, 180, 284, 208, 302, 200 }); d.poly({ 340, 180, 356, 208, 338, 200 }); me(d, 220, 220); d.line({ 180, 224, 180, 176 }, 3); d.poly({ 181, 176, 210, 184, 181, 194 }) end,
+  castle = function(d) cloud(d, 50, 60); cloud(d, 350, 44); d.white({ 60, 240, 140, 190, 310, 190, 390, 240 }, 3); d.box(150, 116, 140, 90, 3); for x = 150, 270, 30 do d.box(x, 102, 18, 16, 3) end; for _, x in ipairs({ 126, 276 }) do d.box(x, 86, 40, 120, 3); d.poly({ x - 6, 86, x + 20, 44, x + 46, 86 }); d.fill(x + 14, 112, 12, 20, 5); d.line({ x + 20, 44, x + 20, 24 }, 2); d.poly({ x + 21, 24, x + 40, 30, x + 21, 36 }) end; d.fill(200, 160, 40, 46, 16); d.line({ 200, 206, 180, 268 }, 3); d.line({ 240, 206, 262, 268 }, 3); me(d, 224, 246); pine(d, 40, 262, 0.8); pine(d, 406, 262, 0.8) end,
+  snow = function(d) for _, p in ipairs({ { 30, 40 }, { 80, 90 }, { 130, 30 }, { 190, 70 }, { 250, 34 }, { 310, 80 }, { 360, 40 }, { 410, 96 }, { 50, 140 }, { 226, 110 } }) do d.dot(p[1], p[2], 3) end; for _, h in ipairs({ { 60, 150, 90 }, { 180, 134, 100 }, { 314, 152, 84 } }) do local x, y, w = h[1], h[2], h[3]; d.box(x, y, w, 236 - y, 3); d.white({ x - 14, y + 4, x + w / 2, y - 44, x + w + 14, y + 4 }, 4); d.fill(x + w / 2 - 9, 236 - 34, 18, 34); d.box(x + 10, y + 16, 18, 18, 3); d.box(x + w - 28, y + 16, 18, 18, 3); d.line({ x + 19, y + 16, x + 19, y + 34 }, 2); d.line({ x + w - 19, y + 16, x + w - 19, y + 34 }, 2); d.box(x + w - 26, y - 44, 14, 26, 3) end; d.line({ 0, 236, 440, 236 }, 3); me(d, 164, 256); d.disc(296, 244, 12, 2); d.disc(296, 224, 9, 2); d.dot(293, 222, 1.5); d.dot(299, 222, 1.5) end,
+  island = function(d) sun(d, 370, 58, 20); cloud(d, 60, 56); d.line({ 0, 176, 440, 176 }, 2); d.white({ 110, 204, 160, 180, 280, 178, 336, 204 }, 3); d.line({ 226, 182, 216, 130, 224, 86 }, 6); for _, l in ipairs({ { 224, 86, 180, 66, 150, 90 }, { 224, 86, 190, 88, 172, 118 }, { 224, 86, 262, 62, 298, 86 }, { 224, 86, 256, 88, 274, 116 }, { 224, 86, 224, 56, 204, 40 } }) do d.line(l, 6) end; d.dot(220, 94, 5); d.dot(231, 95, 5); waves(d, 216, 10, 430); me(d, 270, 176); d.poly({ 148, 190, 148, 148, 162, 148, 162, 190, 155, 181 }) end,
+  balloon = function(d) cloud(d, 40, 200); cloud(d, 330, 220); cloud(d, 350, 70); cloud(d, 60, 70); d.disc(214, 96, 70, 3); d.line({ 214, 26, 186, 60, 182, 120, 200, 164 }, 2); d.line({ 214, 26, 242, 60, 246, 120, 228, 164 }, 2); d.poly({ 146, 84, 184, 78, 183, 112, 148, 116 }); d.poly({ 245, 78, 282, 84, 280, 116, 246, 112 }); d.poly({ 187, 78, 242, 78, 244, 112, 184, 112 }); d.line({ 174, 154, 194, 202 }, 2); d.line({ 254, 154, 234, 202 }, 2); me(d, 212, 206); d.box(190, 206, 48, 34, 3); d.line({ 190, 217, 238, 217 }, 2); d.line({ 190, 228, 238, 228 }, 2) end,
+  train = function(d) stars(d); d.disc(60, 60, 18, 3); d.line({ 0, 170, 70, 130, 150, 168, 240, 120, 330, 166, 440, 130 }, 2); d.box(20, 172, 120, 56, 3, 6); d.box(152, 172, 120, 56, 3, 6); for _, x in ipairs({ 32, 68, 104, 164, 200, 236 }) do d.box(x, 184, 24, 20, 3) end; d.dot(212, 194, 6); d.fill(284, 164, 40, 64); d.hole(292, 174, 24, 20); d.box(324, 186, 82, 42, 3); d.fill(384, 160, 14, 26); d.poly({ 406, 228, 426, 240, 406, 240 }); d.disc(398, 142, 8, 2); d.disc(380, 124, 12, 2); d.disc(352, 106, 15, 2); for _, x in ipairs({ 44, 116, 176, 248, 304, 348, 386 }) do d.disc(x, 234, 10, 4) end; d.line({ 0, 246, 440, 246 }, 3); for x = 10, 430, 30 do d.line({ x, 248, x - 6, 258 }, 3) end; me(d, 82, 164) end,
+}
+-- a postcard at x, y, w wide (its height is w * 270 / 440), with its frame
+function E.scene(g, key, x, y, w, kind)
+  who = kind or 'worm'
+  local s = w / 440
+  local h = math.floor(270 * s)
+  g:rect(x, y, w, h, { fill = true, color = 0 })
+  if SCENE[key] then SCENE[key](pen(g, x, y, s)) end
+  g:rect(x - 6, y - 6, w + 12, h + 12, { line_width = 2, radius = 4 })
+  return h
+end
+
+return E
+end
+
 __mods['home'] = function()
 -- The room and the crumb jar (ctx.state.home, shared by the whole brood), with no drawing:
 -- a minute of reading is a crumb, a finished book fifty, wishes pay a little; crumbs buy treats,
@@ -1632,6 +1917,7 @@ local function bytes(name)
   return s:sub(e[2] + 1, e[2] + e[3])
 end
 
+X.bytes = bytes
 function X.has(name) return T.pic[name] ~= nil end
 
 -- draw a list of { name, x, y }: at most eight
@@ -1812,6 +2098,7 @@ local P = require('pet')
 local L = require('lines')
 local X = require('pics')
 local R = require('home')
+local E = require('extras')
 
 local W, H = kit.W, kit.H
 local SY = 64                       -- the top of the room's picture (480 x 400)
@@ -1822,6 +2109,9 @@ local data, view, now = nil, nil, nil
 local line, pose, msg, ERR = '', nil, nil, nil
 local wishes = {}
 local slot, try = 'hat', nil        -- Decorate: the tab and what is being tried on
+local ex = nil                      -- keepsakes, postcards, friends (extras.lua)
+local at = 1                        -- Keepsakes: the page; Postcards: which card
+local guest = nil                   -- a friend's creature that came by
 local awake_at = nil                -- woken at night: stays up while the app is open
 
 local function st() return ctx.state.bw end
@@ -1907,7 +2197,13 @@ local function refresh_data()
   local news = R.update(home(), data)
   pose, msg = nil, nil
   choose_line()
+  if not ex then ex = E.load() end
+  for _, x in ipairs(E.update(ex, data, st().name, kind(), P.day_of, ctx.reader)) do
+    if x.kind == 'keep' then news[#news + 1] = { kind = 'text', text = 'A new keepsake: ' .. E.THING[x.key][2]:lower() .. '.' }
+    else news[#news + 1] = { kind = 'text', text = 'A postcard came from ' .. x.place .. '.' } end
+  end
   for _, x in ipairs(news) do
+    if x.kind == 'text' then add_msg(x.text) end
     if x.kind == 'crumbs' then add_msg('You read, so the jar has ' .. x.n .. ' new crumb' .. (x.n == 1 and '' or 's') .. '.')
     elseif x.kind == 'book' then add_msg('A finished book: ' .. x.n .. ' crumbs, and it goes on the shelf.')
     elseif x.kind == 'gift' and st().hatched and view.hunger ~= 'hiding' then
@@ -1998,8 +2294,8 @@ local function heart(gg, x, y, full)
   if full then gg:polygon(pts, { fill = true }) else gg:polygon(pts, { line_width = 2 }) end
 end
 
-local BUTTONS = { 'Treat', 'Decorate', 'Diary', 'Family', 'More' }
-local BX = { { 10, 78 }, { 94, 110 }, { 210, 78 }, { 294, 86 }, { 386, 84 } }
+local BUTTONS = { 'Treat', 'Decorate', 'Keepsakes', 'Postcards', 'More' }
+local BX = { { 8, 66 }, { 78, 98 }, { 180, 112 }, { 296, 106 }, { 406, 66 } }
 
 local function draw_home(gg)
   local s, small = st(), kit.font('small')
@@ -2173,6 +2469,226 @@ local function draw_family(gg)
   kit.button(gg, 12, BTN_Y, 222, BTN_H, 'Awards'); kit.button(gg, 246, BTN_Y, 222, BTN_H, 'Back')
 end
 
+-- Keepsakes: a cabinet, one thing for every finished book
+local PER = 16
+local function keep_rect(k) return 12 + ((k - 1) % 4) * 114, 74 + ((k - 1) // 4) * 146, 114, 146 end
+local function row3(gg, a1, b1, c1)
+  kit.button(gg, 12, BTN_Y, 146, BTN_H, a1); kit.button(gg, 167, BTN_Y, 146, BTN_H, b1); kit.button(gg, 322, BTN_Y, 146, BTN_H, c1)
+end
+local function pages(n, per) return math.max(1, (n + per - 1) // per) end
+local function arrows(gg, n)
+  if n < 2 then return end
+  kit.button(gg, W - 118, 12, 48, 42, '<'); kit.button(gg, W - 62, 12, 48, 42, '>')
+end
+local function draw_keep(gg)
+  local n, small = #ex.keep, kit.font('small')
+  local np = pages(n, PER)
+  at = math.max(1, math.min(np, at))
+  header(gg, 'Keepsakes', n == 0 and 'One for every book you finish' or (n .. (n == 1 and ' so far' or ' so far, the newest first')))
+  arrows(gg, np)
+  for y = 1, 4 do gg:line(12, 74 + y * 146 - 4, W - 12, 74 + y * 146 - 4, { line_width = 3 }) end
+  gg:rect(8, 66, W - 16, 4 * 146 + 10, { line_width = 3, radius = 6 })
+  for k = 1, PER do
+    local i = n - (at - 1) * PER - k + 1
+    local e = ex.keep[i]
+    if not e then break end
+    local x, y, w = keep_rect(k)
+    E.icon(gg, e.key, x + 25, y + 34, 64)
+    center(gg, x, y + 112, w, kit.short(e.title, 11), small)
+  end
+  if n == 0 then
+    gg:rect(60, 190, W - 120, 150, { fill = true, color = 0 }); gg:rect(60, 190, W - 120, 150, { line_width = 2, radius = 10 })
+    for i, l in ipairs(kit.wrap('Finish a book and ' .. st().name .. ' puts something from it here. A mystery may leave a magnifying glass, a fantasy a potion.', 'small', W - 160)) do gg:text(80, 204 + (i - 1) * 25, l, { font = small }) end
+  end
+  row3(gg, 'Back', 'My year', 'Visits')
+end
+
+-- My year: a page to keep, also saved as a picture for the computer
+local function year_data()
+  local y = P.civil(data.today or 20800)
+  if ex.year and ex.year.day == data.today then return ex.year end
+  local v = { day = data.today, y = y, sec = 0, days = 0, best = 0, keep = {}, kinds = {} }
+  local ok, days = pcall(function() return ctx.reader:days(y .. '-01-01', P.date(data.today)) end)
+  for _, d in ipairs(ok and type(days) == 'table' and days or {}) do
+    local s = tonumber(d.sec) or 0
+    v.sec = v.sec + s
+    if s > 0 then v.days = v.days + 1 end
+    v.best = math.max(v.best, s)
+  end
+  local top
+  for _, k in ipairs(ex.keep) do
+    if k.day and P.civil(k.day) == y and k.id:sub(1, 6) ~= 'visit:' then
+      v.keep[#v.keep + 1] = k
+      local g = E.THING[k.key][3]
+      v.kinds[g] = (v.kinds[g] or 0) + 1
+      if g ~= 'other' and (not top or v.kinds[g] > v.kinds[top]) then top = g end
+    end
+  end
+  v.top = top
+  ex.year = v
+  return v
+end
+local KIND = { horror = 'horror', mystery = 'mysteries', romance = 'romance', fantasy = 'fantasy', scifi = 'science fiction', adventure = 'adventure', classic = 'classics', nonfiction = 'non-fiction' }
+local function draw_year(gg, saving)
+  local v, s, small, medium = year_data(), st(), kit.font('small'), kit.font('medium')
+  gg:rect(10, 10, W - 20, 712, { line_width = 3, radius = 14 }); gg:rect(17, 17, W - 34, 698, { line_width = 1, radius = 10 })
+  center(gg, 0, 30, W, 'My ' .. v.y .. ' in books', kit.font('large'))
+  center(gg, 0, 66, W, 'with ' .. s.name .. (s.hatched and (', ' .. a(view.stage_name)) or ''), small)
+  local pic = 'p_' .. kind() .. (s.hatched and (view.stage - 1) or 0)
+  if saving then saving(pic, 30, 96, 140, 162) else X.draw(gg, { { pic, 30, 96 } }) end
+  for k, c in ipairs({ { tostring(#v.keep), #v.keep == 1 and 'book finished' or 'books finished' }, { hm(v.sec), 'of reading' }, { tostring(v.days), 'reading days' } }) do
+    local y = 98 + (k - 1) * 54
+    gg:text(196, y, c[1], { font = medium }); gg:text(196, y + 26, c[2], { font = small })
+  end
+  gg:line(30, 270, W - 30, 270)
+  center(gg, 0, 278, W, v.top and ('Mostly ' .. KIND[v.top]) or #v.keep > 0 and 'A little of everything' or 'The shelf is still waiting', medium)
+  local n = #v.keep
+  local cols = n > 20 and 7 or 5
+  local cell = (W - 60) // cols
+  local size = cols == 7 and 44 or 60
+  local rows = cols == 7 and 6 or 4
+  for i = 1, math.min(n, cols * rows) do
+    local c, w = (i - 1) % cols, (i - 1) // cols
+    local h = 372 // rows
+    E.icon(gg, v.keep[i].key, 30 + c * cell + (cell - size) // 2, 318 + w * h, size)
+    if cols == 5 then center(gg, 30 + c * cell, 318 + w * h + size + 2, cell, kit.short(v.keep[i].title, 8), small) end
+  end
+  if n > cols * rows then center(gg, 0, 688, W, 'and ' .. (n - cols * rows) .. ' more', small) else center(gg, 0, 688, W, 'Bookworm', small) end
+  if not saving then row3(gg, 'Back', msg and 'Saved' or 'Save picture', 'Keepsakes') end
+end
+
+-- the same drawing as a web page with a button that makes a picture of it: the reader itself cannot
+local function save_year()
+  local o = {}
+  local function q(s) return (tostring(s):gsub('&', '&amp;'):gsub('<', '&lt;'):gsub('>', '&gt;')) end
+  local function paint(t)
+    t = t or {}
+    if t.fill then return t.color == 0 and 'fill="#fff"' or 'fill="#000"' end
+    return 'fill="none" stroke="#000" stroke-width="' .. (t.line_width or 1) .. '" stroke-linejoin="round"'
+  end
+  local function join(p) local s = {}; for i = 1, #p, 2 do s[#s + 1] = p[i] .. ',' .. p[i + 1] end return table.concat(s, ' ') end
+  local g = {}
+  function g:rect(x, y, w, h, t) o[#o + 1] = ('<rect x="%d" y="%d" width="%d" height="%d" rx="%d" %s/>'):format(x, y, w, h, t and t.radius or 0, paint(t)) end
+  function g:circle(x, y, r1, t) o[#o + 1] = ('<circle cx="%d" cy="%d" r="%d" %s/>'):format(x, y, r1, paint(t)) end
+  function g:line(x, y, x2, y2, t) o[#o + 1] = ('<line x1="%d" y1="%d" x2="%d" y2="%d" %s/>'):format(x, y, x2, y2, paint(t)) end
+  function g:polygon(p, t) o[#o + 1] = '<polygon points="' .. join(p) .. '" ' .. paint(t) .. '/>' end
+  function g:polyline(p, t) o[#o + 1] = '<polyline points="' .. join(p) .. '" ' .. paint(t) .. '/>' end
+  function g:text(x, y, s, t)
+    local f = t and t.font or kit.font('small')
+    local size = f == kit.font('large') and 28 or f == kit.font('medium') and 22 or 17
+    o[#o + 1] = ('<text x="%d" y="%d" font-size="%d" textLength="%d" lengthAdjust="spacingAndGlyphs">%s</text>'):format(x, y + math.floor(size * 0.95), size, kit.width(f, s), q(s))
+  end
+  local function saving(pic, x, y, w, h)
+    local b = X.bytes(pic)
+    local ok, code = pcall(function() return ctx.base64:encode(b) end)
+    if b and ok and type(code) == 'string' then o[#o + 1] = ('<image x="%d" y="%d" width="%d" height="%d" href="data:image/png;base64,%s"/>'):format(x, y, w, h, code) end
+  end
+  draw_year(g, saving)
+  local v = year_data()
+  local page = '<!doctype html><meta charset="utf-8"><title>My ' .. v.y .. ' in books</title><body style="margin:24px;text-align:center;background:#ddd;font-family:Georgia,serif">'
+    .. '<svg id="s" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 732" width="480" height="732" font-family="Georgia,serif" style="background:#fff;max-width:100%"><rect width="480" height="732" fill="#fff"/>'
+    .. table.concat(o) .. '</svg><p><button style="font-size:18px;padding:10px 18px" onclick="p()">Save as a picture</button><script>function p(){var i=new Image;i.onload=function(){var c=document.createElement(\'canvas\');c.width=1440;c.height=2196;c.getContext(\'2d\').drawImage(i,0,0,1440,2196);var l=document.createElement(\'a\');l.download=\'My '
+    .. v.y .. ' in books.png\';l.href=c.toDataURL();l.click()};i.src=\'data:image/svg+xml;charset=utf-8,\'+encodeURIComponent(new XMLSerializer().serializeToString(document.getElementById(\'s\')))}</script>'
+  local name = 'My ' .. v.y .. ' in books.html'
+  local ok, res = pcall(function() return ctx.files:write(name, page) end)
+  if ok and res then
+    msg = 'saved'
+    kit.show({ title = 'Saved', lines = { 'On the card: AppFiles, bookworm, ' .. name .. '. Open it on a computer and press Save as a picture to share it.' }, rows = { { { 'Close', kit.close } } }, cancel = kit.close })
+  else kit.show({ title = 'Not saved', lines = { 'This reader did not let the app write the file.' }, rows = { { { 'Close', kit.close } } }, cancel = kit.close }) end
+end
+
+local function draw_cards(gg)
+  local n, small, medium = #ex.cards, kit.font('small'), kit.font('medium')
+  at = math.max(1, math.min(math.max(1, n), at))
+  header(gg, 'Postcards', n == 0 and 'From wherever your reading goes' or ('Card ' .. (n - at + 1) .. ' of ' .. n))
+  arrows(gg, n)
+  local c = ex.cards[n - at + 1]
+  local left = E.to_card(ex, data)
+  if not c then
+    gg:rect(20, 90, W - 40, 270, { line_width = 2, radius = 6 })
+    for i = 0, 2 do gg:line(270, 230 + i * 32, 430, 230 + i * 32) end
+    gg:rect(384, 106, 56, 66, { line_width = 2 })
+    E.icon(gg, 'boat', 390, 114, 44)
+    for i, l in ipairs(kit.wrap('When you read, ' .. st().name .. ' travels. The first postcard comes after half an hour in any book, then one about every two hours.', 'medium', W - 60)) do gg:text(30, 390 + (i - 1) * 30, l, { font = medium }) end
+  else
+    E.scene(gg, c.place, 20, 82, 440, c.kind)
+    gg:text(24, 372, 'Greetings from', { font = small })
+    gg:text(24, 392, kit.short(E.PLACE[c.place][2]:gsub('^%l', string.upper), 30), { font = kit.font('large') })
+    local y = 436
+    for _, l in ipairs(kit.wrap(E.PLACE[c.place][3], 'medium', W - 48)) do gg:text(24, y, l, { font = medium }); y = y + 30 end
+    y = y + 6
+    if c.title ~= '' then gg:text(24, y, kit.short('Got here by way of ' .. c.title .. '.', 52), { font = small }); y = y + 26 end
+    local sign = c.from .. (c.day and (', ' .. P.label(c.day)) or '')
+    gg:text(W - 24 - kit.width(medium, sign), y + 6, sign, { font = medium })
+  end
+  gg:text(24, 676, left > 0 and ('Next card: about ' .. hm(left + 59) .. ' of reading away.') or 'The next card is on its way.', { font = small })
+  kit.button(gg, 12, BTN_Y, 146, BTN_H, 'Back')
+  if c then kit.button(gg, 167, BTN_Y, 301, BTN_H, home().lockcard and 'Sleep screen: postcard' or 'Sleep screen: in bed') end
+end
+
+local qr = nil
+local function free_qr() if qr then pcall(function() qr:release() end) end qr = nil end
+local function my_code()
+  local last
+  for _, k in ipairs(ex.keep) do if k.id:sub(1, 6) ~= 'visit:' then last = k.key end end
+  return E.encode({ name = st().name, species = kind(), stage = math.max(1, view.stage - 1), hat = home().on.hat, taste = view.taste, trait = view.trait,
+                    books = home().books or 0, hours = (view.food or 0) // 3600, keep = last }, R.SLOT.hat.items)
+end
+local function draw_visit(gg)
+  local small, medium = kit.font('small'), kit.font('medium')
+  header(gg, 'Visits', 'Swap codes with a friend and your pets can meet')
+  if not st().hatched then
+    gg:text(14, 90, 'Hatch the egg first: it is a bit young to go out.', { font = small }); back_button(gg); return
+  end
+  local code = my_code()
+  if not qr then local ok, im = pcall(function() return ctx.qr:encode(st().name .. ' the ' .. sp().kind .. ' would like to visit! In Bookworm: More, Visits, Type a code: ' .. code) end); qr = ok and im or nil end
+  if qr then
+    local m = tonumber(qr.width) or 33
+    local side = math.max(1, 170 // m) * m
+    pcall(function() gg:image(qr, W - 24 - side, 84, { w = side, h = side }) end)
+  end
+  gg:text(14, 80, st().name .. "'s code", { font = medium })
+  local nm, a1, b1 = code:match('^(%a+)%-(%w+)%-(%w+)$')
+  gg:rect(14, 112, 250, 100, { line_width = 3, radius = 10 })
+  center(gg, 14, 122, 250, nm, medium); center(gg, 14, 164, 250, a1 .. ' - ' .. b1, kit.font('large'))
+  for i, l in ipairs(kit.wrap('Send a photo of this, or let their phone scan it.', 'small', 250)) do gg:text(14, 222 + (i - 1) * 22, l, { font = small }) end
+  kit.button(gg, 14, 282, W - 28, 52, 'Type a code')
+  gg:text(14, 354, 'Friends', { font = medium })
+  local y = 390
+  for i, f in ipairs(ex.friends) do
+    if i > 6 then break end
+    local v = E.decode(f.code, R.SLOT.hat.items)
+    if v then
+      gg:text(24, y, v.name .. ', ' .. P.SP[v.species].stages[v.stage + 1], { font = medium })
+      gg:text(24, y + 26, v.books .. (v.books == 1 and ' book, ' or ' books, ') .. v.hours .. ' h of reading' .. (f.day and ('. Last here ' .. P.label(f.day)) or ''), { font = small })
+      gg:line(14, y + 52, W - 14, y + 52)
+      y = y + 58
+    end
+  end
+  if #ex.friends == 0 then gg:text(24, y, 'Nobody has come by yet.', { font = small }) end
+  back_button(gg)
+end
+local function draw_guest(gg)
+  local small, medium, v = kit.font('small'), kit.font('medium'), guest
+  header(gg, v.name .. ' is here!', v.name .. ' is ' .. a(P.SP[v.species].stages[v.stage + 1]) .. (v.taste and (', ' .. require('taste').NAMES[v.taste]) or ''))
+  local function say_box(x, y, w, s, tail)
+    local rows = kit.wrap(s, 'medium', w - 32)
+    local h = #rows * 28 + 24
+    gg:rect(x, y, w, h, { line_width = 3, radius = 14 })
+    gg:polygon({ tail - 12, y + h - 2, tail + 12, y + h - 2, tail, y + h + 16 }, { fill = true, color = 0 })
+    gg:line(tail - 12, y + h - 1, tail, y + h + 16, { line_width = 3 }); gg:line(tail + 12, y + h - 1, tail, y + h + 16, { line_width = 3 })
+    for i, l in ipairs(rows) do gg:text(x + 16, y + 10 + (i - 1) * 28, l, { font = medium }) end
+  end
+  say_box(14, 80, 380, E.TALK[v.taste or 'none'], 330)
+  say_box(86, 220, 380, view.taste == v.taste and v.taste and 'Same here! Sit, sit. Tell me everything.' or E.TALK[view.taste or 'none'], 150)
+  X.draw(gg, { { 'p_' .. kind() .. (view.stage - 1), 70, 372 }, { 'p_' .. v.species .. v.stage, 268, 372 } })
+  gg:line(14, 536, W - 14, 536, { line_width = 3 })
+  center(gg, 60, 544, 160, kit.short(st().name, 14), medium); center(gg, 258, 544, 160, v.name, medium)
+  local y = 590
+  for _, l in ipairs(guest.news or {}) do gg:text(24, y, kit.short(l, 54), { font = small }); y = y + 28 end
+  back_button(gg)
+end
+
 local HELP = {
   'Reading feeds it. A minute in any book is a crumb in the jar, and a finished book is 50.',
   'Crumbs buy treats, hats and things for the room. Three wishes a day pay a few more.',
@@ -2182,7 +2698,8 @@ local HELP = {
   'Your finished books fill the bookcase, and the window follows the time of day and the winter.',
   'Two hours together bring an ink octopus egg. A finished book brings a shelf dragon egg.',
   'More, then Use as sleep screen, tucks it into bed when the reader sleeps.',
-  'Tap things in the room. It only sees reading times and titles, and nothing leaves the reader.',
+  'Every finished book leaves a keepsake, and reading sends postcards. My year, in Keepsakes, makes a page to share.',
+  'Tap things in the room. It only sees reading times and titles, and nothing leaves the reader unless you share a code.',
 }
 local function draw_help(gg)
   header(gg, 'How it works', nil)
@@ -2199,8 +2716,10 @@ function on_draw(c, gg)
   local ok, e = pcall(function()
     gg:clear(0)
     if not view then return end
-    if screen ~= 'home' and screen ~= 'decorate' and screen ~= 'family' then X.free() end
-    local f = ({ diary = draw_diary, awards = draw_awards, family = draw_family, help = draw_help, decorate = draw_decorate })[screen] or draw_home
+    if screen ~= 'home' and screen ~= 'decorate' and screen ~= 'family' and screen ~= 'year' and screen ~= 'guest' then X.free() end
+    if screen ~= 'visit' then free_qr() end
+    local f = ({ diary = draw_diary, awards = draw_awards, family = draw_family, help = draw_help, decorate = draw_decorate,
+                   keep = draw_keep, year = draw_year, cards = draw_cards, visit = draw_visit, guest = draw_guest })[screen] or draw_home
     f(gg)
     if kit.modal() then kit.draw_modal(gg) end
     if ERR then gg:text(12, H - 30, kit.short('ERR ' .. ERR, 48), { font = kit.font('small') }) end
@@ -2227,6 +2746,8 @@ end
 local function more()
   local lock = is_lock()
   kit.show({ title = 'More', rows = {
+    { { 'Diary', function() kit.close(); screen = 'diary' end }, { 'Family', function() kit.close(); screen = 'family' end } },
+    { { 'Visits', function() kit.close(); screen = 'visit' end } },
     { { 'Rename', function() kit.close(); rename() end } },
     { { lock and 'Stop using as sleep screen' or 'Use as sleep screen', function()
         kit.close()
@@ -2235,6 +2756,29 @@ local function more()
       end } },
     { { 'How it works', function() kit.close(); screen = 'help' end } },
     { { 'Close', kit.close } } }, cancel = kit.close })
+end
+
+local type_code
+type_code = function()
+  pcall(function()
+    ctx.input:text({ title = "Your friend's code", text = '', max_bytes = 40 }, function(c, text)
+      if text and text:match('%S') then
+        local mine = my_code()
+        local v, new, first = E.decode(text, R.SLOT.hat.items), nil, nil
+        if v and v.code ~= mine then v, new, first = E.visit(ex, text, data.today, R.SLOT.hat.items) else v = nil end
+        if v then
+          local h = home()
+          v.news = {}
+          if first then h.crumbs = h.crumbs + 20; v.news[1] = v.name .. ' brought 20 crumbs.' else v.news[1] = 'They have already had a visit today, and stay for tea.' end
+          if new and v.keep then v.news[#v.news + 1] = 'It left you a present: ' .. E.THING[v.keep][2]:lower() .. '.' end
+          if v.books > 0 then v.news[#v.news + 1] = 'It has finished ' .. v.books .. (v.books == 1 and ' book' or ' books') .. ' with your friend.' end
+          guest, screen = v, 'guest'
+          save()
+        else kit.show({ title = 'That code did not work', lines = { 'It looks like PIP-ABCDE-12345. Check each letter and try again.' }, rows = { { { 'Try again', function() kit.close(); type_code() end }, { 'Close', kit.close } } }, cancel = kit.close }) end
+      end
+      kit.refresh()
+    end)
+  end)
 end
 
 local function give(k)
@@ -2319,7 +2863,7 @@ local function tap_room(x, y)
   if not st().hatched or view.hunger == 'hiding' or sleeping() then return end
   pose, msg = nil, nil
   if inside(x, y, 0, 0, 138, 172) then say(V.WINDOW)
-  elseif inside(x, y, 350, 0, 130, 230) then say(V.SHELF)
+  elseif inside(x, y, 350, 0, 130, 230) then screen, at = 'keep', 1
   else
     local k = x < 138 and h.on.left or x >= 350 and h.on.right or h.on.wall
     if k == 'none' then say(V.EMPTY) else say({ V.THINGS[k] or V.ROOM[1] }) end
@@ -2362,7 +2906,41 @@ local function tap(x, y)
     if y >= BTN_Y then screen = x < 240 and 'awards' or 'home' end
     return
   end
+  if screen == 'keep' or screen == 'cards' then
+    if y < 60 and x >= W - 124 then at = math.max(1, at + ((x < W - 66) == (screen == 'cards') and 1 or -1)); return end
+  end
+  if screen == 'keep' then
+    if y >= BTN_Y then
+      if x < 163 then screen = 'home' elseif x < 318 then screen, msg = 'year', nil else screen = 'visit' end
+      return
+    end
+    for k = 1, PER do
+      local e = ex.keep[#ex.keep - (at - 1) * PER - k + 1]
+      if e and inside(x, y, keep_rect(k)) then
+        kit.show({ title = E.THING[e.key][2], lines = { 'From ' .. e.title .. (e.author ~= '' and (', by ' .. e.author) or '') .. '.' .. (e.day and (' ' .. P.label(e.day) .. '.') or '') }, rows = { { { 'Close', kit.close } } }, cancel = kit.close })
+        return
+      end
+    end
+    return
+  end
+  if screen == 'year' then
+    if y >= BTN_Y then if x < 163 or x >= 318 then screen, msg = 'keep', nil else save_year() end end
+    return
+  end
+  if screen == 'cards' then
+    if y >= BTN_Y then
+      if x < 163 then screen = 'home'
+      elseif #ex.cards > 0 then
+        local h = home()
+        h.lockcard = not h.lockcard; save()
+        if h.lockcard and not is_lock() then pcall(function() ctx.lockscreen:set_default() end) end
+      end
+    end
+    return
+  end
+  if screen == 'visit' and inside(x, y, 14, 282, W - 28, 52) and st().hatched then type_code(); return end
   if screen ~= 'home' then
+    if y >= BTN_Y and screen == 'guest' then screen = 'visit'; return end
     if y >= BTN_Y then screen = screen == 'awards' and 'family' or 'home' end
     return
   end
@@ -2371,7 +2949,7 @@ local function tap(x, y)
     for k = 1, 5 do
       if x >= BX[k][1] and x < BX[k][1] + BX[k][2] then
         if k == 1 then treat() elseif k == 5 then more()
-        else screen = ({ [2] = 'decorate', [3] = 'diary', [4] = 'family' })[k]; try = nil; pose = nil end
+        else screen = ({ [2] = 'decorate', [3] = 'keep', [4] = 'cards' })[k]; try = nil; pose = nil; at = 1 end
         return
       end
     end
@@ -2391,6 +2969,8 @@ function on_input(c, ev)
       if kit.modal() then if kit.modal().cancel then kit.modal().cancel() end
       elseif try then try = nil
       elseif screen == 'awards' then screen = 'family'
+      elseif screen == 'year' then screen, msg = 'keep', nil
+      elseif screen == 'guest' then screen = 'visit'
       elseif screen ~= 'home' then screen = 'home'
       else handled = false end
     else handled = ev.type == 'pointer' end
@@ -2413,10 +2993,10 @@ function on_resume(c)
   kit.refresh()
 end
 
-function on_leave(c) X.free() end
+function on_leave(c) X.free(); free_qr() end
 
 if rawget(_G, '__TEST') then
-  __TEST.api = { P = P, L = L, R = R, X = X, go = function(s) screen = s end, msg = function() return msg end, state = function() return ctx.state.bw end,
+  __TEST.api = { E = E, ex = function() return ex end, code = my_code, P = P, L = L, R = R, X = X, go = function(s) screen = s end, msg = function() return msg end, state = function() return ctx.state.bw end,
                  home = function() return ctx.state.home end, view = function() return view end, line = function() return line end,
                  pose = function() return current_pose() end, screen = function() return screen end, refresh = refresh_data }
 end

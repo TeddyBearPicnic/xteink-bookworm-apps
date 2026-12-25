@@ -6,6 +6,7 @@ local P = require('pet')
 local L = require('lines')
 local X = require('pics')
 local R = require('home')
+local E = require('extras')
 
 local W, H = kit.W, kit.H
 local SY = 64                       -- the top of the room's picture (480 x 400)
@@ -16,6 +17,9 @@ local data, view, now = nil, nil, nil
 local line, pose, msg, ERR = '', nil, nil, nil
 local wishes = {}
 local slot, try = 'hat', nil        -- Decorate: the tab and what is being tried on
+local ex = nil                      -- keepsakes, postcards, friends (extras.lua)
+local at = 1                        -- Keepsakes: the page; Postcards: which card
+local guest = nil                   -- a friend's creature that came by
 local awake_at = nil                -- woken at night: stays up while the app is open
 
 local function st() return ctx.state.bw end
@@ -101,7 +105,13 @@ local function refresh_data()
   local news = R.update(home(), data)
   pose, msg = nil, nil
   choose_line()
+  if not ex then ex = E.load() end
+  for _, x in ipairs(E.update(ex, data, st().name, kind(), P.day_of, ctx.reader)) do
+    if x.kind == 'keep' then news[#news + 1] = { kind = 'text', text = 'A new keepsake: ' .. E.THING[x.key][2]:lower() .. '.' }
+    else news[#news + 1] = { kind = 'text', text = 'A postcard came from ' .. x.place .. '.' } end
+  end
   for _, x in ipairs(news) do
+    if x.kind == 'text' then add_msg(x.text) end
     if x.kind == 'crumbs' then add_msg('You read, so the jar has ' .. x.n .. ' new crumb' .. (x.n == 1 and '' or 's') .. '.')
     elseif x.kind == 'book' then add_msg('A finished book: ' .. x.n .. ' crumbs, and it goes on the shelf.')
     elseif x.kind == 'gift' and st().hatched and view.hunger ~= 'hiding' then
@@ -192,8 +202,8 @@ local function heart(gg, x, y, full)
   if full then gg:polygon(pts, { fill = true }) else gg:polygon(pts, { line_width = 2 }) end
 end
 
-local BUTTONS = { 'Treat', 'Decorate', 'Diary', 'Family', 'More' }
-local BX = { { 10, 78 }, { 94, 110 }, { 210, 78 }, { 294, 86 }, { 386, 84 } }
+local BUTTONS = { 'Treat', 'Decorate', 'Keepsakes', 'Postcards', 'More' }
+local BX = { { 8, 66 }, { 78, 98 }, { 180, 112 }, { 296, 106 }, { 406, 66 } }
 
 local function draw_home(gg)
   local s, small = st(), kit.font('small')
@@ -367,6 +377,226 @@ local function draw_family(gg)
   kit.button(gg, 12, BTN_Y, 222, BTN_H, 'Awards'); kit.button(gg, 246, BTN_Y, 222, BTN_H, 'Back')
 end
 
+-- Keepsakes: a cabinet, one thing for every finished book
+local PER = 16
+local function keep_rect(k) return 12 + ((k - 1) % 4) * 114, 74 + ((k - 1) // 4) * 146, 114, 146 end
+local function row3(gg, a1, b1, c1)
+  kit.button(gg, 12, BTN_Y, 146, BTN_H, a1); kit.button(gg, 167, BTN_Y, 146, BTN_H, b1); kit.button(gg, 322, BTN_Y, 146, BTN_H, c1)
+end
+local function pages(n, per) return math.max(1, (n + per - 1) // per) end
+local function arrows(gg, n)
+  if n < 2 then return end
+  kit.button(gg, W - 118, 12, 48, 42, '<'); kit.button(gg, W - 62, 12, 48, 42, '>')
+end
+local function draw_keep(gg)
+  local n, small = #ex.keep, kit.font('small')
+  local np = pages(n, PER)
+  at = math.max(1, math.min(np, at))
+  header(gg, 'Keepsakes', n == 0 and 'One for every book you finish' or (n .. (n == 1 and ' so far' or ' so far, the newest first')))
+  arrows(gg, np)
+  for y = 1, 4 do gg:line(12, 74 + y * 146 - 4, W - 12, 74 + y * 146 - 4, { line_width = 3 }) end
+  gg:rect(8, 66, W - 16, 4 * 146 + 10, { line_width = 3, radius = 6 })
+  for k = 1, PER do
+    local i = n - (at - 1) * PER - k + 1
+    local e = ex.keep[i]
+    if not e then break end
+    local x, y, w = keep_rect(k)
+    E.icon(gg, e.key, x + 25, y + 34, 64)
+    center(gg, x, y + 112, w, kit.short(e.title, 11), small)
+  end
+  if n == 0 then
+    gg:rect(60, 190, W - 120, 150, { fill = true, color = 0 }); gg:rect(60, 190, W - 120, 150, { line_width = 2, radius = 10 })
+    for i, l in ipairs(kit.wrap('Finish a book and ' .. st().name .. ' puts something from it here. A mystery may leave a magnifying glass, a fantasy a potion.', 'small', W - 160)) do gg:text(80, 204 + (i - 1) * 25, l, { font = small }) end
+  end
+  row3(gg, 'Back', 'My year', 'Visits')
+end
+
+-- My year: a page to keep, also saved as a picture for the computer
+local function year_data()
+  local y = P.civil(data.today or 20800)
+  if ex.year and ex.year.day == data.today then return ex.year end
+  local v = { day = data.today, y = y, sec = 0, days = 0, best = 0, keep = {}, kinds = {} }
+  local ok, days = pcall(function() return ctx.reader:days(y .. '-01-01', P.date(data.today)) end)
+  for _, d in ipairs(ok and type(days) == 'table' and days or {}) do
+    local s = tonumber(d.sec) or 0
+    v.sec = v.sec + s
+    if s > 0 then v.days = v.days + 1 end
+    v.best = math.max(v.best, s)
+  end
+  local top
+  for _, k in ipairs(ex.keep) do
+    if k.day and P.civil(k.day) == y and k.id:sub(1, 6) ~= 'visit:' then
+      v.keep[#v.keep + 1] = k
+      local g = E.THING[k.key][3]
+      v.kinds[g] = (v.kinds[g] or 0) + 1
+      if g ~= 'other' and (not top or v.kinds[g] > v.kinds[top]) then top = g end
+    end
+  end
+  v.top = top
+  ex.year = v
+  return v
+end
+local KIND = { horror = 'horror', mystery = 'mysteries', romance = 'romance', fantasy = 'fantasy', scifi = 'science fiction', adventure = 'adventure', classic = 'classics', nonfiction = 'non-fiction' }
+local function draw_year(gg, saving)
+  local v, s, small, medium = year_data(), st(), kit.font('small'), kit.font('medium')
+  gg:rect(10, 10, W - 20, 712, { line_width = 3, radius = 14 }); gg:rect(17, 17, W - 34, 698, { line_width = 1, radius = 10 })
+  center(gg, 0, 30, W, 'My ' .. v.y .. ' in books', kit.font('large'))
+  center(gg, 0, 66, W, 'with ' .. s.name .. (s.hatched and (', ' .. a(view.stage_name)) or ''), small)
+  local pic = 'p_' .. kind() .. (s.hatched and (view.stage - 1) or 0)
+  if saving then saving(pic, 30, 96, 140, 162) else X.draw(gg, { { pic, 30, 96 } }) end
+  for k, c in ipairs({ { tostring(#v.keep), #v.keep == 1 and 'book finished' or 'books finished' }, { hm(v.sec), 'of reading' }, { tostring(v.days), 'reading days' } }) do
+    local y = 98 + (k - 1) * 54
+    gg:text(196, y, c[1], { font = medium }); gg:text(196, y + 26, c[2], { font = small })
+  end
+  gg:line(30, 270, W - 30, 270)
+  center(gg, 0, 278, W, v.top and ('Mostly ' .. KIND[v.top]) or #v.keep > 0 and 'A little of everything' or 'The shelf is still waiting', medium)
+  local n = #v.keep
+  local cols = n > 20 and 7 or 5
+  local cell = (W - 60) // cols
+  local size = cols == 7 and 44 or 60
+  local rows = cols == 7 and 6 or 4
+  for i = 1, math.min(n, cols * rows) do
+    local c, w = (i - 1) % cols, (i - 1) // cols
+    local h = 372 // rows
+    E.icon(gg, v.keep[i].key, 30 + c * cell + (cell - size) // 2, 318 + w * h, size)
+    if cols == 5 then center(gg, 30 + c * cell, 318 + w * h + size + 2, cell, kit.short(v.keep[i].title, 8), small) end
+  end
+  if n > cols * rows then center(gg, 0, 688, W, 'and ' .. (n - cols * rows) .. ' more', small) else center(gg, 0, 688, W, 'Bookworm', small) end
+  if not saving then row3(gg, 'Back', msg and 'Saved' or 'Save picture', 'Keepsakes') end
+end
+
+-- the same drawing as a web page with a button that makes a picture of it: the reader itself cannot
+local function save_year()
+  local o = {}
+  local function q(s) return (tostring(s):gsub('&', '&amp;'):gsub('<', '&lt;'):gsub('>', '&gt;')) end
+  local function paint(t)
+    t = t or {}
+    if t.fill then return t.color == 0 and 'fill="#fff"' or 'fill="#000"' end
+    return 'fill="none" stroke="#000" stroke-width="' .. (t.line_width or 1) .. '" stroke-linejoin="round"'
+  end
+  local function join(p) local s = {}; for i = 1, #p, 2 do s[#s + 1] = p[i] .. ',' .. p[i + 1] end return table.concat(s, ' ') end
+  local g = {}
+  function g:rect(x, y, w, h, t) o[#o + 1] = ('<rect x="%d" y="%d" width="%d" height="%d" rx="%d" %s/>'):format(x, y, w, h, t and t.radius or 0, paint(t)) end
+  function g:circle(x, y, r1, t) o[#o + 1] = ('<circle cx="%d" cy="%d" r="%d" %s/>'):format(x, y, r1, paint(t)) end
+  function g:line(x, y, x2, y2, t) o[#o + 1] = ('<line x1="%d" y1="%d" x2="%d" y2="%d" %s/>'):format(x, y, x2, y2, paint(t)) end
+  function g:polygon(p, t) o[#o + 1] = '<polygon points="' .. join(p) .. '" ' .. paint(t) .. '/>' end
+  function g:polyline(p, t) o[#o + 1] = '<polyline points="' .. join(p) .. '" ' .. paint(t) .. '/>' end
+  function g:text(x, y, s, t)
+    local f = t and t.font or kit.font('small')
+    local size = f == kit.font('large') and 28 or f == kit.font('medium') and 22 or 17
+    o[#o + 1] = ('<text x="%d" y="%d" font-size="%d" textLength="%d" lengthAdjust="spacingAndGlyphs">%s</text>'):format(x, y + math.floor(size * 0.95), size, kit.width(f, s), q(s))
+  end
+  local function saving(pic, x, y, w, h)
+    local b = X.bytes(pic)
+    local ok, code = pcall(function() return ctx.base64:encode(b) end)
+    if b and ok and type(code) == 'string' then o[#o + 1] = ('<image x="%d" y="%d" width="%d" height="%d" href="data:image/png;base64,%s"/>'):format(x, y, w, h, code) end
+  end
+  draw_year(g, saving)
+  local v = year_data()
+  local page = '<!doctype html><meta charset="utf-8"><title>My ' .. v.y .. ' in books</title><body style="margin:24px;text-align:center;background:#ddd;font-family:Georgia,serif">'
+    .. '<svg id="s" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 732" width="480" height="732" font-family="Georgia,serif" style="background:#fff;max-width:100%"><rect width="480" height="732" fill="#fff"/>'
+    .. table.concat(o) .. '</svg><p><button style="font-size:18px;padding:10px 18px" onclick="p()">Save as a picture</button><script>function p(){var i=new Image;i.onload=function(){var c=document.createElement(\'canvas\');c.width=1440;c.height=2196;c.getContext(\'2d\').drawImage(i,0,0,1440,2196);var l=document.createElement(\'a\');l.download=\'My '
+    .. v.y .. ' in books.png\';l.href=c.toDataURL();l.click()};i.src=\'data:image/svg+xml;charset=utf-8,\'+encodeURIComponent(new XMLSerializer().serializeToString(document.getElementById(\'s\')))}</script>'
+  local name = 'My ' .. v.y .. ' in books.html'
+  local ok, res = pcall(function() return ctx.files:write(name, page) end)
+  if ok and res then
+    msg = 'saved'
+    kit.show({ title = 'Saved', lines = { 'On the card: AppFiles, bookworm, ' .. name .. '. Open it on a computer and press Save as a picture to share it.' }, rows = { { { 'Close', kit.close } } }, cancel = kit.close })
+  else kit.show({ title = 'Not saved', lines = { 'This reader did not let the app write the file.' }, rows = { { { 'Close', kit.close } } }, cancel = kit.close }) end
+end
+
+local function draw_cards(gg)
+  local n, small, medium = #ex.cards, kit.font('small'), kit.font('medium')
+  at = math.max(1, math.min(math.max(1, n), at))
+  header(gg, 'Postcards', n == 0 and 'From wherever your reading goes' or ('Card ' .. (n - at + 1) .. ' of ' .. n))
+  arrows(gg, n)
+  local c = ex.cards[n - at + 1]
+  local left = E.to_card(ex, data)
+  if not c then
+    gg:rect(20, 90, W - 40, 270, { line_width = 2, radius = 6 })
+    for i = 0, 2 do gg:line(270, 230 + i * 32, 430, 230 + i * 32) end
+    gg:rect(384, 106, 56, 66, { line_width = 2 })
+    E.icon(gg, 'boat', 390, 114, 44)
+    for i, l in ipairs(kit.wrap('When you read, ' .. st().name .. ' travels. The first postcard comes after half an hour in any book, then one about every two hours.', 'medium', W - 60)) do gg:text(30, 390 + (i - 1) * 30, l, { font = medium }) end
+  else
+    E.scene(gg, c.place, 20, 82, 440, c.kind)
+    gg:text(24, 372, 'Greetings from', { font = small })
+    gg:text(24, 392, kit.short(E.PLACE[c.place][2]:gsub('^%l', string.upper), 30), { font = kit.font('large') })
+    local y = 436
+    for _, l in ipairs(kit.wrap(E.PLACE[c.place][3], 'medium', W - 48)) do gg:text(24, y, l, { font = medium }); y = y + 30 end
+    y = y + 6
+    if c.title ~= '' then gg:text(24, y, kit.short('Got here by way of ' .. c.title .. '.', 52), { font = small }); y = y + 26 end
+    local sign = c.from .. (c.day and (', ' .. P.label(c.day)) or '')
+    gg:text(W - 24 - kit.width(medium, sign), y + 6, sign, { font = medium })
+  end
+  gg:text(24, 676, left > 0 and ('Next card: about ' .. hm(left + 59) .. ' of reading away.') or 'The next card is on its way.', { font = small })
+  kit.button(gg, 12, BTN_Y, 146, BTN_H, 'Back')
+  if c then kit.button(gg, 167, BTN_Y, 301, BTN_H, home().lockcard and 'Sleep screen: postcard' or 'Sleep screen: in bed') end
+end
+
+local qr = nil
+local function free_qr() if qr then pcall(function() qr:release() end) end qr = nil end
+local function my_code()
+  local last
+  for _, k in ipairs(ex.keep) do if k.id:sub(1, 6) ~= 'visit:' then last = k.key end end
+  return E.encode({ name = st().name, species = kind(), stage = math.max(1, view.stage - 1), hat = home().on.hat, taste = view.taste, trait = view.trait,
+                    books = home().books or 0, hours = (view.food or 0) // 3600, keep = last }, R.SLOT.hat.items)
+end
+local function draw_visit(gg)
+  local small, medium = kit.font('small'), kit.font('medium')
+  header(gg, 'Visits', 'Swap codes with a friend and your pets can meet')
+  if not st().hatched then
+    gg:text(14, 90, 'Hatch the egg first: it is a bit young to go out.', { font = small }); back_button(gg); return
+  end
+  local code = my_code()
+  if not qr then local ok, im = pcall(function() return ctx.qr:encode(st().name .. ' the ' .. sp().kind .. ' would like to visit! In Bookworm: More, Visits, Type a code: ' .. code) end); qr = ok and im or nil end
+  if qr then
+    local m = tonumber(qr.width) or 33
+    local side = math.max(1, 170 // m) * m
+    pcall(function() gg:image(qr, W - 24 - side, 84, { w = side, h = side }) end)
+  end
+  gg:text(14, 80, st().name .. "'s code", { font = medium })
+  local nm, a1, b1 = code:match('^(%a+)%-(%w+)%-(%w+)$')
+  gg:rect(14, 112, 250, 100, { line_width = 3, radius = 10 })
+  center(gg, 14, 122, 250, nm, medium); center(gg, 14, 164, 250, a1 .. ' - ' .. b1, kit.font('large'))
+  for i, l in ipairs(kit.wrap('Send a photo of this, or let their phone scan it.', 'small', 250)) do gg:text(14, 222 + (i - 1) * 22, l, { font = small }) end
+  kit.button(gg, 14, 282, W - 28, 52, 'Type a code')
+  gg:text(14, 354, 'Friends', { font = medium })
+  local y = 390
+  for i, f in ipairs(ex.friends) do
+    if i > 6 then break end
+    local v = E.decode(f.code, R.SLOT.hat.items)
+    if v then
+      gg:text(24, y, v.name .. ', ' .. P.SP[v.species].stages[v.stage + 1], { font = medium })
+      gg:text(24, y + 26, v.books .. (v.books == 1 and ' book, ' or ' books, ') .. v.hours .. ' h of reading' .. (f.day and ('. Last here ' .. P.label(f.day)) or ''), { font = small })
+      gg:line(14, y + 52, W - 14, y + 52)
+      y = y + 58
+    end
+  end
+  if #ex.friends == 0 then gg:text(24, y, 'Nobody has come by yet.', { font = small }) end
+  back_button(gg)
+end
+local function draw_guest(gg)
+  local small, medium, v = kit.font('small'), kit.font('medium'), guest
+  header(gg, v.name .. ' is here!', v.name .. ' is ' .. a(P.SP[v.species].stages[v.stage + 1]) .. (v.taste and (', ' .. require('taste').NAMES[v.taste]) or ''))
+  local function say_box(x, y, w, s, tail)
+    local rows = kit.wrap(s, 'medium', w - 32)
+    local h = #rows * 28 + 24
+    gg:rect(x, y, w, h, { line_width = 3, radius = 14 })
+    gg:polygon({ tail - 12, y + h - 2, tail + 12, y + h - 2, tail, y + h + 16 }, { fill = true, color = 0 })
+    gg:line(tail - 12, y + h - 1, tail, y + h + 16, { line_width = 3 }); gg:line(tail + 12, y + h - 1, tail, y + h + 16, { line_width = 3 })
+    for i, l in ipairs(rows) do gg:text(x + 16, y + 10 + (i - 1) * 28, l, { font = medium }) end
+  end
+  say_box(14, 80, 380, E.TALK[v.taste or 'none'], 330)
+  say_box(86, 220, 380, view.taste == v.taste and v.taste and 'Same here! Sit, sit. Tell me everything.' or E.TALK[view.taste or 'none'], 150)
+  X.draw(gg, { { 'p_' .. kind() .. (view.stage - 1), 70, 372 }, { 'p_' .. v.species .. v.stage, 268, 372 } })
+  gg:line(14, 536, W - 14, 536, { line_width = 3 })
+  center(gg, 60, 544, 160, kit.short(st().name, 14), medium); center(gg, 258, 544, 160, v.name, medium)
+  local y = 590
+  for _, l in ipairs(guest.news or {}) do gg:text(24, y, kit.short(l, 54), { font = small }); y = y + 28 end
+  back_button(gg)
+end
+
 local HELP = {
   'Reading feeds it. A minute in any book is a crumb in the jar, and a finished book is 50.',
   'Crumbs buy treats, hats and things for the room. Three wishes a day pay a few more.',
@@ -376,7 +606,8 @@ local HELP = {
   'Your finished books fill the bookcase, and the window follows the time of day and the winter.',
   'Two hours together bring an ink octopus egg. A finished book brings a shelf dragon egg.',
   'More, then Use as sleep screen, tucks it into bed when the reader sleeps.',
-  'Tap things in the room. It only sees reading times and titles, and nothing leaves the reader.',
+  'Every finished book leaves a keepsake, and reading sends postcards. My year, in Keepsakes, makes a page to share.',
+  'Tap things in the room. It only sees reading times and titles, and nothing leaves the reader unless you share a code.',
 }
 local function draw_help(gg)
   header(gg, 'How it works', nil)
@@ -393,8 +624,10 @@ function on_draw(c, gg)
   local ok, e = pcall(function()
     gg:clear(0)
     if not view then return end
-    if screen ~= 'home' and screen ~= 'decorate' and screen ~= 'family' then X.free() end
-    local f = ({ diary = draw_diary, awards = draw_awards, family = draw_family, help = draw_help, decorate = draw_decorate })[screen] or draw_home
+    if screen ~= 'home' and screen ~= 'decorate' and screen ~= 'family' and screen ~= 'year' and screen ~= 'guest' then X.free() end
+    if screen ~= 'visit' then free_qr() end
+    local f = ({ diary = draw_diary, awards = draw_awards, family = draw_family, help = draw_help, decorate = draw_decorate,
+                   keep = draw_keep, year = draw_year, cards = draw_cards, visit = draw_visit, guest = draw_guest })[screen] or draw_home
     f(gg)
     if kit.modal() then kit.draw_modal(gg) end
     if ERR then gg:text(12, H - 30, kit.short('ERR ' .. ERR, 48), { font = kit.font('small') }) end
@@ -421,6 +654,8 @@ end
 local function more()
   local lock = is_lock()
   kit.show({ title = 'More', rows = {
+    { { 'Diary', function() kit.close(); screen = 'diary' end }, { 'Family', function() kit.close(); screen = 'family' end } },
+    { { 'Visits', function() kit.close(); screen = 'visit' end } },
     { { 'Rename', function() kit.close(); rename() end } },
     { { lock and 'Stop using as sleep screen' or 'Use as sleep screen', function()
         kit.close()
@@ -429,6 +664,29 @@ local function more()
       end } },
     { { 'How it works', function() kit.close(); screen = 'help' end } },
     { { 'Close', kit.close } } }, cancel = kit.close })
+end
+
+local type_code
+type_code = function()
+  pcall(function()
+    ctx.input:text({ title = "Your friend's code", text = '', max_bytes = 40 }, function(c, text)
+      if text and text:match('%S') then
+        local mine = my_code()
+        local v, new, first = E.decode(text, R.SLOT.hat.items), nil, nil
+        if v and v.code ~= mine then v, new, first = E.visit(ex, text, data.today, R.SLOT.hat.items) else v = nil end
+        if v then
+          local h = home()
+          v.news = {}
+          if first then h.crumbs = h.crumbs + 20; v.news[1] = v.name .. ' brought 20 crumbs.' else v.news[1] = 'They have already had a visit today, and stay for tea.' end
+          if new and v.keep then v.news[#v.news + 1] = 'It left you a present: ' .. E.THING[v.keep][2]:lower() .. '.' end
+          if v.books > 0 then v.news[#v.news + 1] = 'It has finished ' .. v.books .. (v.books == 1 and ' book' or ' books') .. ' with your friend.' end
+          guest, screen = v, 'guest'
+          save()
+        else kit.show({ title = 'That code did not work', lines = { 'It looks like PIP-ABCDE-12345. Check each letter and try again.' }, rows = { { { 'Try again', function() kit.close(); type_code() end }, { 'Close', kit.close } } }, cancel = kit.close }) end
+      end
+      kit.refresh()
+    end)
+  end)
 end
 
 local function give(k)
@@ -513,7 +771,7 @@ local function tap_room(x, y)
   if not st().hatched or view.hunger == 'hiding' or sleeping() then return end
   pose, msg = nil, nil
   if inside(x, y, 0, 0, 138, 172) then say(V.WINDOW)
-  elseif inside(x, y, 350, 0, 130, 230) then say(V.SHELF)
+  elseif inside(x, y, 350, 0, 130, 230) then screen, at = 'keep', 1
   else
     local k = x < 138 and h.on.left or x >= 350 and h.on.right or h.on.wall
     if k == 'none' then say(V.EMPTY) else say({ V.THINGS[k] or V.ROOM[1] }) end
@@ -556,7 +814,41 @@ local function tap(x, y)
     if y >= BTN_Y then screen = x < 240 and 'awards' or 'home' end
     return
   end
+  if screen == 'keep' or screen == 'cards' then
+    if y < 60 and x >= W - 124 then at = math.max(1, at + ((x < W - 66) == (screen == 'cards') and 1 or -1)); return end
+  end
+  if screen == 'keep' then
+    if y >= BTN_Y then
+      if x < 163 then screen = 'home' elseif x < 318 then screen, msg = 'year', nil else screen = 'visit' end
+      return
+    end
+    for k = 1, PER do
+      local e = ex.keep[#ex.keep - (at - 1) * PER - k + 1]
+      if e and inside(x, y, keep_rect(k)) then
+        kit.show({ title = E.THING[e.key][2], lines = { 'From ' .. e.title .. (e.author ~= '' and (', by ' .. e.author) or '') .. '.' .. (e.day and (' ' .. P.label(e.day) .. '.') or '') }, rows = { { { 'Close', kit.close } } }, cancel = kit.close })
+        return
+      end
+    end
+    return
+  end
+  if screen == 'year' then
+    if y >= BTN_Y then if x < 163 or x >= 318 then screen, msg = 'keep', nil else save_year() end end
+    return
+  end
+  if screen == 'cards' then
+    if y >= BTN_Y then
+      if x < 163 then screen = 'home'
+      elseif #ex.cards > 0 then
+        local h = home()
+        h.lockcard = not h.lockcard; save()
+        if h.lockcard and not is_lock() then pcall(function() ctx.lockscreen:set_default() end) end
+      end
+    end
+    return
+  end
+  if screen == 'visit' and inside(x, y, 14, 282, W - 28, 52) and st().hatched then type_code(); return end
   if screen ~= 'home' then
+    if y >= BTN_Y and screen == 'guest' then screen = 'visit'; return end
     if y >= BTN_Y then screen = screen == 'awards' and 'family' or 'home' end
     return
   end
@@ -565,7 +857,7 @@ local function tap(x, y)
     for k = 1, 5 do
       if x >= BX[k][1] and x < BX[k][1] + BX[k][2] then
         if k == 1 then treat() elseif k == 5 then more()
-        else screen = ({ [2] = 'decorate', [3] = 'diary', [4] = 'family' })[k]; try = nil; pose = nil end
+        else screen = ({ [2] = 'decorate', [3] = 'keep', [4] = 'cards' })[k]; try = nil; pose = nil; at = 1 end
         return
       end
     end
@@ -585,6 +877,8 @@ function on_input(c, ev)
       if kit.modal() then if kit.modal().cancel then kit.modal().cancel() end
       elseif try then try = nil
       elseif screen == 'awards' then screen = 'family'
+      elseif screen == 'year' then screen, msg = 'keep', nil
+      elseif screen == 'guest' then screen = 'visit'
       elseif screen ~= 'home' then screen = 'home'
       else handled = false end
     else handled = ev.type == 'pointer' end
@@ -607,10 +901,10 @@ function on_resume(c)
   kit.refresh()
 end
 
-function on_leave(c) X.free() end
+function on_leave(c) X.free(); free_qr() end
 
 if rawget(_G, '__TEST') then
-  __TEST.api = { P = P, L = L, R = R, X = X, go = function(s) screen = s end, msg = function() return msg end, state = function() return ctx.state.bw end,
+  __TEST.api = { E = E, ex = function() return ex end, code = my_code, P = P, L = L, R = R, X = X, go = function(s) screen = s end, msg = function() return msg end, state = function() return ctx.state.bw end,
                  home = function() return ctx.state.home end, view = function() return view end, line = function() return line end,
                  pose = function() return current_pose() end, screen = function() return screen end, refresh = refresh_data }
 end

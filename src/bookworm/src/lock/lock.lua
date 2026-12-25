@@ -29,6 +29,22 @@ local function draw(gg)
   RM.update(ctx.state.home, data)
   pcall(RM.grant, ctx.state.home, data)
   pcall(function() ctx:save_state() end)
+  -- the last postcard instead, when asked for
+  local e = EX.load()
+  pcall(function() if not e.fresh then EX.update(e, data, s.name, P.species_of(s), P.day_of, ctx.reader) end end)
+  local card = ctx.state.home.lockcard and e.cards[#e.cards]
+  if card then
+    local F = ctx.fonts or {}
+    gg:clear(0)
+    EX.scene(gg, card.place, 20, 100, 440, card.kind)
+    center(gg, 424, 'Greetings from', F.small)
+    local place = EX.PLACE[card.place][2]:gsub('^%l', string.upper)
+    center(gg, 448, place, F.large or F.medium)
+    for i, l in ipairs(wrap(EX.PLACE[card.place][3], F.medium, 400)) do center(gg, 500 + (i - 1) * 32, l, F.medium) end
+    center(gg, 640, card.from .. (card.day and (', ' .. P.label(card.day)) or ''), F.medium)
+    if view.reading then center(gg, 750, 'read ' .. ((view.today_sec or 0) // 60) .. ' min today, streak ' .. (view.streak or 0), F.small) end
+    return
+  end
   local V, F, k = L.voice(P.species_of(s)), ctx.fonts or {}, P.species_of(s)
   local b = view.book
   local f = { title = b and L.short(b.title, 34) or nil, page = b and b.page }

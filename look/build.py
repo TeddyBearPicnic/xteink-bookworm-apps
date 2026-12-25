@@ -24,7 +24,7 @@ APPS = {
     'litclock': (None, '1.2.2', []),
     'wordclock': (None, '1.2.2', []),
     'mylibrary': (None, '2.4.0', [['Nothing here', 'look', 330]]),
-    'bookworm': (None, '2.1.2', []),
+    'bookworm': (None, '2.2.0', []),
 }
 
 
