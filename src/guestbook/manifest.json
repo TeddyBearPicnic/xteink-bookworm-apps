@@ -1,0 +1,10 @@
+{
+  "app_id": "guestbook",
+  "display_name": "Guest Book",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Visitors draw, sign and leave a line",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

@@ -1,0 +1,10 @@
+{
+  "app_id": "letterdesk",
+  "display_name": "Letter Desk",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Write a letter, seal it, and open it on the day you chose",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

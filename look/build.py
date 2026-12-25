@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 # app: (title whose place gets the icon, version, [[start of a text, picture, y], ...])
 APPS = {
     'anki': ('Anki', '1.5.0', [['Done for now!', 'cards', 430]]),
-    'inkhome': (None, '1.3.2', []),
+    'inkhome': (None, '1.3.3', []),
     'tbr': (None, '1.2.2', [['No books on the wishlist', 'tbr', 330], ['Nothing planned yet', 'tbr', 330], ['No finished books', 'tbr', 330]]),
     'hlreview': ('Highlight Review', '1.3.2', [['No highlights yet', 'quote', 520], ['All done for today', 'quote', 420], ['Today: ', 'quote', 100]]),
     'dict': ('Dictionary', '1.3.0', [['No words yet', 'look', 330], ['Nothing to review now', 'look', 330], ['Tap the box and type', 'look', 330]]),
@@ -25,6 +25,16 @@ APPS = {
     'wordclock': (None, '1.2.2', []),
     'mylibrary': (None, '2.4.0', [['Nothing here', 'look', 330]]),
     'bookworm': (None, '2.2.0', []),
+    'comicmaker': (None, '1.0.0', []),
+    'sketchprompts': (None, '1.0.0', []),
+    'patternreader': (None, '1.0.0', []),
+    'songbook': (None, '1.0.0', []),
+    'phrasebook': (None, '1.0.0', []),
+    'plantdiary': (None, '1.0.0', []),
+    'pantry': (None, '1.0.0', []),
+    'guestbook': (None, '1.0.0', []),
+    'housemanual': (None, '1.0.0', []),
+    'letterdesk': (None, '1.0.0', []),
 }
 
 

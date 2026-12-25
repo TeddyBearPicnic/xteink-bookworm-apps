@@ -1,6 +1,6 @@
 # Third-party content
 
-## The apps: `src/` (all but `mylibrary`) and `tools/gamekit/`
+## The apps: `src/` (all but `mylibrary` and the ten new apps below) and `tools/gamekit/`
 
 From [touch-licorice-apps](https://github.com/omer-faruq-xteink/touch-licorice-apps) by omer-faruq,
 MIT License, Copyright (c) 2026 Omer Faruk Inel (see `LICENSE`).
@@ -9,6 +9,13 @@ Changed here in December 2026: every app has new icons and the shared look (`loo
 its `index.lua`; Anki, Dictionary, Highlight Review, Wikipedia, Reading Home and Timekeeper have changes
 in their own code; Bookworm is rebuilt with new pictures. Calendar also has today's date marked and free
 days named in its week view. TBR Planner is changed only by the icon and the look.
+
+## The ten new apps
+
+Comic Maker, Sketch Prompts, Pattern Reader, Songbook, Pocket Phrasebook, Plant Diary, Pantry, Guest Book,
+House Manual and Letter Desk were made for this repo (MIT), on omer-faruq's `kit.lua`. Their pictures and the
+two example patterns are original; the example songs (Amazing Grace, Scarborough Fair, Auld Lang Syne) are in
+the public domain.
 
 ## Text and pictures from the web
 

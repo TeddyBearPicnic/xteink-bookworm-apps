@@ -1,0 +1,10 @@
+{
+  "app_id": "patternreader",
+  "display_name": "Pattern Reader",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Knitting and crochet patterns one row at a time, with counters and what the short forms mean",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

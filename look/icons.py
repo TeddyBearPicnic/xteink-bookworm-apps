@@ -82,8 +82,42 @@ def wikipedia(i):                                        # an encyclopedia: a gl
 def wordclock(i):
     i.box(13, 13, 70, 70, 9); i.box(18, 37, 60, 22, 4, 0); i.text('TEN', 48, 48, 20, 1); i.text('IT IS', 48, 26, 15); i.text("O'CLOCK", 48, 70, 11.5)
 
+def comicmaker(i):                                       # two panels and somebody shouting
+    i.box(13, 13, 42, 33, 4); i.box(59, 13, 24, 33, 4); i.box(13, 50, 70, 33, 4)
+    i.el(34, 27, 13, 9, 0); i.poly([(28, 32), (24, 42), (37, 34)], 0); i.line([(71, 21), (71, 32)], 0, 5); i.el(71, 39, 2.8, v=0)
+    i.el(48, 65, 12, v=0); i.el(43.5, 62, 2.2); i.el(52.5, 62, 2.2); i.el(48, 70, 3.4, 3)
+def sketchprompts(i):                                    # a pencil and what it drew
+    i.turned(45, 56, 40, lambda: (i.box(-9, -30, 18, 12, 4), i.box(-9, -15, 18, 34), i.poly([(-9, 22), (9, 22), (0, 38)]), i.poly([(-3.4, 32), (3.4, 32), (0, 38)], 0)))
+    i.line([(18, 80), (32, 74), (44, 82), (58, 74), (72, 82), (80, 76)], 1, 5)
+def patternreader(i):                                    # a ball of yarn on two needles
+    for k in (-1, 1): i.line([(48 - k * 32, 82), (48 + k * 30, 18)], 1, 5); i.el(48 + k * 30, 17, 5.5)
+    i.el(48, 54, 29, v=0); i.el(48, 54, 26)
+    for d in (-11, 0, 11): i.turned(-35, 48, 54, lambda: i.line([(-23 + abs(d) * .35, d - 3), (0, d + 3), (23 - abs(d) * .35, d - 3)], 0, 3.4))
+def songbook(i):                                         # two notes over an open book
+    i.book(48, 60, 34, 22); i.line([(38, 44), (38, 18), (62, 13), (62, 39)], 1, 5); i.poly([(38, 17), (62, 12), (62, 21), (38, 26)])
+    i.el(32, 45, 8.5, 6.5); i.el(56, 40, 8.5, 6.5)
+def phrasebook(i):                                       # two people talking
+    i.box(12, 15, 50, 34, 10); i.poly([(22, 44), (20, 60), (38, 46)]); i.box(32, 40, 54, 40, 12, 0); i.box(35, 43, 48, 33, 10); i.poly([(62, 72), (74, 86), (76, 70)])
+    i.text('?', 28, 32, 26); i.text('!', 59, 59, 27)
+def plantdiary(i):
+    i.poly([(29, 58), (67, 58), (62, 83), (34, 83)]); i.box(25, 53, 46, 10, 2); i.line([(27, 64.5), (69, 64.5)], 0, 2.5); i.line([(48, 54), (48, 34)], 1, 4.5)
+    for a, x, y, r in ((-48, 32, 35, 19), (48, 64, 35, 19), (0, 48, 24, 16)): i.turned(a, x, y, lambda: (i.el(0, 0, 9.5, r, 0), i.el(0, 0, 8, r - 2), i.line([(0, r - 5), (0, -r + 9)], 0, 2.4)))
+def pantry(i):                                           # two jars on a shelf
+    for x, w in ((16, 28), (52, 28)): i.box(x + 3, 21, w - 6, 9, 2.5); i.box(x, 33, w, 37, 6)
+    i.box(20, 43, 20, 15, 2, 0); i.el(60, 45, 4, v=0); i.el(71, 48, 4, v=0); i.el(63, 57, 4, v=0); i.el(73, 60, 4, v=0); i.box(11, 74, 74, 7, 2)
+def guestbook(i):
+    i.book(46, 36, 34, 40); i.line([(20, 57), (25, 50), (28, 60), (33, 52), (38, 58)], 0, 3.4)
+    i.turned(38, 68, 34, lambda: (i.box(-8, -26, 16, 50, 4, 0), i.poly([(-8, 22), (8, 22), (0, 40)], 0), i.box(-5, -23, 10, 40, 3), i.poly([(-5, 20), (5, 20), (0, 33)])))
+def housemanual(i):                                      # a house with a question in it
+    i.poly([(48, 12), (86, 46), (75, 46), (75, 82), (21, 82), (21, 46), (10, 46)]); i.poly([(48, 12), (86, 46), (75, 46), (75, 82), (21, 82), (21, 46), (10, 46)], 1, 3); i.text('?', 48, 56, 42)
+def letterdesk(i):                                       # a sealed envelope
+    i.box(11, 23, 74, 51, 6); i.line([(13, 27), (48, 54), (83, 27)], 0, 4); i.el(48, 54, 14, v=0); i.el(48, 54, 11)
+    i.poly([(48, 61.5), (40.5, 53), (41, 49), (45, 48), (48, 51), (51, 48), (55, 49), (55.5, 53)], 0)
+
 
 if __name__ == '__main__':
     for name, fn in dict(anki=anki, calendar=calendar, dict=dict_, hlreview=hlreview, inkhome=inkhome, litclock=litclock, mylibrary=mylibrary, notebook=notebook,
-                         notes=notes, tbr=tbr, timekeeper=timekeeper, wikipedia=wikipedia, wordclock=wordclock).items():
+                         notes=notes, tbr=tbr, timekeeper=timekeeper, wikipedia=wikipedia, wordclock=wordclock,
+                         comicmaker=comicmaker, sketchprompts=sketchprompts, patternreader=patternreader, songbook=songbook, phrasebook=phrasebook, plantdiary=plantdiary,
+                         pantry=pantry, guestbook=guestbook, housemanual=housemanual, letterdesk=letterdesk).items():
         i = I(); fn(i); i.save(name)

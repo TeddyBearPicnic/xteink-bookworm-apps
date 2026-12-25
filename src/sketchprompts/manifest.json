@@ -1,0 +1,10 @@
+{
+  "app_id": "sketchprompts",
+  "display_name": "Sketch Prompts",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Something to draw: odd ideas, things around you, and poses made up on the spot, with a timer and a page of the days you drew",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

@@ -1,0 +1,10 @@
+{
+  "app_id": "plantdiary",
+  "display_name": "Plant Diary",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Your plants, their portraits, when to water them and what happened to them",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

@@ -1,0 +1,10 @@
+{
+  "app_id": "phrasebook",
+  "display_name": "Pocket Phrasebook",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Travel phrases in French, Spanish, Italian, German and Portuguese, shown big, with no Wi-Fi",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

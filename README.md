@@ -1,6 +1,6 @@
 # Bookworm & friends: a cosy look for the Xteink X4 Pro
 
-Fourteen apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmware), restyled to look like one set and to be quick to use on e-ink. A small bookworm lives in most of them.
+Twenty-four apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmware), restyled to look like one set and to be quick to use on e-ink. A small bookworm lives in most of them.
 
 ![Bookworm](docs/bookworm.png)
 ![My Library and Reading Home](docs/library-home.png)
@@ -8,7 +8,7 @@ Fourteen apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmware),
 ![Wikipedia, Calendar, Timekeeper, TBR Planner](docs/tools.png)
 ![Notebook, Highlight Review, Literary Clock, Word Clock](docs/notes-clocks.png)
 
-**Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library. If you like the apps, star the original.
+**Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library and ten small apps for making and home. If you like the apps, star the original.
 
 > **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and have been installed and tried on a real X4 Pro, but this version is still new. If something looks off, please open an issue with a photo.
 
@@ -35,6 +35,21 @@ These use the same app IDs as the originals, so each one installs over the origi
 | **Wikipedia** | Tappable links with Back, pictures (tap for full screen), quick facts, a contents list, word meanings (hold a word), and Save for later (hold a link) to read without Wi-Fi |
 | **Reading Home** | Picture buttons and clear, matching icons |
 | **TBR Planner, Calendar, Timekeeper, Notebook, Notes, Literary Clock, Word Clock** | The shared look: clear tabs, settings with their values on the right, friendlier empty pages |
+
+Ten new ones, for making things and for the house. They work without Wi-Fi:
+
+| App | What it does |
+|---|---|
+| **Comic Maker** | Draw a four-panel comic with your finger, with speech bubbles and stamps, or an eight-page zine that prints on one sheet and folds into a little book |
+| **Sketch Prompts** | Something to draw: an idea, an object, or a jointed figure in a pose, with a timer |
+| **Pattern Reader** | Knitting and crochet patterns one row at a time, with two counters and the abbreviations spelled out |
+| **Songbook** | Words with chords over them (ChordPro `.cho` files), moved to any key, with guitar shapes |
+| **Pocket Phrasebook** | 53 phrases in French, Spanish, Italian, German and Portuguese, shown big. **Not checked by native speakers:** don't rely on it alone for an allergy |
+| **Plant Diary** | Watering days and notes; each plant has a portrait that droops when it is thirsty |
+| **Pantry** | What is in the freezer, fridge and cupboard, what to use up, and a shopping list |
+| **Guest Book** | Visitors draw, sign and leave a line |
+| **House Manual** | The Wi-Fi as a code to scan, and pages for the bins, the heating and the rest |
+| **Letter Desk** | Write a letter and seal it until a day you choose |
 
 ### Fill My Library with your books
 

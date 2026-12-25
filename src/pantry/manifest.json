@@ -1,0 +1,10 @@
+{
+  "app_id": "pantry",
+  "display_name": "Pantry",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "What is in the freezer, the fridge and the cupboard, how much, and since when",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

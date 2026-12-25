@@ -1,0 +1,10 @@
+{
+  "app_id": "housemanual",
+  "display_name": "House Manual",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "How this house works, for guests and sitters: the Wi-Fi as a code to scan, and a page for everything else",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

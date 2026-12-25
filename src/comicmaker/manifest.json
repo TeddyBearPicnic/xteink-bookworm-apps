@@ -1,0 +1,10 @@
+{
+  "app_id": "comicmaker",
+  "display_name": "Comic Maker",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Draw four-panel comics and little fold-up zines with your finger, with speech bubbles and stamps, then print them",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

@@ -1,0 +1,10 @@
+{
+  "app_id": "songbook",
+  "display_name": "Songbook",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Words with chords over them, big enough for a music stand: change the key, turn pages, see guitar shapes",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}
