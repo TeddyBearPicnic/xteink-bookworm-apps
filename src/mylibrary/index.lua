@@ -79,7 +79,8 @@ local function bar(gg, x, y, w, h, frac)
   if fw > 0 then gg:rect(x + 2, y + 2, fw, h - 4, { fill = true }) end
 end
 local function hours(words)
-  local m = math.floor((tonumber(words) or 0) / WPM + 0.5)
+  if (tonumber(words) or 0) <= 0 then return '-' end
+  local m = math.floor(tonumber(words) / WPM + 0.5)
   if m < 60 then return m .. ' min' end
   local h = m / 60
   if h < 10 then return (string.format('%.1f h', h):gsub('%.0 h', ' h')) end
@@ -134,6 +135,7 @@ local SET = { goal = 24, lock = 0, best = 0 }
 local R = {}            -- book index -> { pct, sec, fin, first, last, id }
 local SUM = nil         -- ctx.reader:summary()
 local TODAY = 0
+local AUTO = false       -- the books come from the reader itself
 
 local MOODS = { 'cozy', 'funny', 'sad', 'mind-bending', 'tense', 'learn' }
 local MOOD_LABEL = { cozy = 'Cozy', funny = 'Funny', sad = 'Sad', ['mind-bending'] = 'Mind-bend', tense = 'Tense', learn = 'Learn' }
@@ -153,6 +155,24 @@ local function load_books()
       BY_TITLE[b.t] = #BOOKS
       BY_NORM[norm(b.t)] = #BOOKS
       AUTHORS[b.a] = (AUTHORS[b.a] or 0) + 1
+    end
+  end
+  -- no list made on a computer: the books this reader has opened
+  AUTO = #BOOKS == 0
+  if AUTO and ctx.reader then
+    pcall(function() ctx.budget:extend() end)
+    local seen = try(function() return ctx.reader:all_books() end) or {}
+    if type(seen) ~= 'table' or #seen == 0 then seen = try(function() return ctx.reader:books() end) or {} end
+    for _, x in ipairs(seen) do
+      local t = type(x) == 'table' and tostring(x.title or ''):gsub('[\t\n]', ' ') or ''
+      if t ~= '' and not BY_TITLE[t] and #BOOKS < 300 then
+        local a = tostring(x.author or ''):gsub('[\t\n]', ' ')
+        if a == '' then a = 'Unknown author' end
+        BOOKS[#BOOKS + 1] = { id = tostring(x.id or #BOOKS + 1), t = t, a = a, s = '', g = {}, m = {}, w = 0, ch = 0, b = '', auto = true }
+        BY_TITLE[t] = #BOOKS
+        BY_NORM[norm(t)] = #BOOKS
+        AUTHORS[a] = (AUTHORS[a] or 0) + 1
+      end
     end
   end
   for _, l in ipairs(lines(rd('authors.tsv'))) do local f = split(l, '\t'); BIO[f[1]] = f[2] end
@@ -247,6 +267,13 @@ local function load_reader()
       end
     end
   end
+  -- a book's length from how long its read part took (about: at 250 words a minute)
+  if AUTO then
+    for i, r in pairs(R) do
+      local p = r.fin and 100 or r.pct or 0
+      if p >= 5 and (r.sec or 0) >= 600 then BOOKS[i].w = math.floor(r.sec / 60 * WPM * 100 / p) end
+    end
+  end
   SUM = try(function() return RD:summary() end)
   -- the reader fills in what you haven't set: started books are reading, finished ones read
   local changed = false
@@ -284,9 +311,41 @@ local function cover(name)
   if im then IMG_N = IMG_N + 1 end
   return im
 end
-local function draw_cover(gg, b, x, y, small)
+-- without a picture: a plain cover with the title on it
+local function plain_cover(gg, b, x, y, w, h)
+  gg:rect(x, y, w, h, { line_width = 2, radius = 4 })
+  if w < 100 then
+    local c = b.t:gsub('^The ', ''):match('[%z\1-\127\194-\244][\128-\191]*') or '?'
+    text(gg, x + (w - width(font('large'), c)) // 2, y + h // 2 - 18, c, 'large')
+    return
+  end
+  gg:rect(x + 8, y + 8, w - 16, h - 16, { line_width = 1 })
+  local ty = y + 26
+  for _, l in ipairs(wrap('small', b.t, w - 32, 5)) do text(gg, x + (w - width(font('small'), l)) // 2, ty, l); ty = ty + 24 end
+  gg:line(x + w // 2 - 20, ty + 8, x + w // 2 + 20, ty + 8, { line_width = 2 })
+  local a = fit('small', b.a, w - 28)
+  text(gg, x + (w - width(font('small'), a)) // 2, y + h - 40, a)
+end
+-- the reader's own cover of a book: slow (0.7 s), so only for one book on a page
+local function reader_cover(b)
+  local name = 'r:' .. b.id
+  if IMG[name] ~= nil then return IMG[name] or nil end
+  if IMG_N >= 8 then release_all() end
+  local im = ctx.reader and try(function() return ctx.reader:cover(b.id) end) or nil
+  IMG[name] = im or false
+  if im then IMG_N = IMG_N + 1 end
+  return im
+end
+local function draw_cover(gg, b, x, y, small, one)
+  if b.auto then
+    local im = one and reader_cover(b)
+    local iw, ih = im and tonumber(im.width) or 150, im and tonumber(im.height) or 225
+    local k = math.min(150 / iw, 225 / ih)
+    if not (im and pcall(function() gg:image(im, x, y, { w = math.floor(iw * k), h = math.floor(ih * k) }) end)) then plain_cover(gg, b, x, y, small and 48 or 150, small and 72 or 225) end
+    return
+  end
   local im = cover((small and 'cs_' or 'cl_') .. b.id .. '.jpg')
-  if im then pcall(function() gg:image(im, x, y) end) else gg:rect(x, y, small and 48 or 150, small and 72 or 225) end
+  if im then pcall(function() gg:image(im, x, y) end) else plain_cover(gg, b, x, y, small and 48 or 150, small and 72 or 225) end
 end
 
 ------------------------------------------------------------------ state
@@ -398,6 +457,7 @@ local function book_line2(i)
   local parts = { b.a }
   if b.s ~= '' then parts[#parts + 1] = b.s .. ' ' .. (b.n or '') end
   if st == 'read' then if U[b.t] and (U[b.t].r or 0) > 0 then parts[#parts + 1] = stars(U[b.t].r) end
+  elseif b.w <= 0 then
   elseif p and p > 0 then parts[#parts + 1] = hours(left_words(i)) .. ' left'
   else parts[#parts + 1] = hours(b.w) end
   return table.concat(parts, ' · ')
@@ -420,6 +480,12 @@ local function draw_shelf(gg)
     hit(x, 58, cw - 4, 42, c[2])
   end
   local list = shelf_list()
+  if #BOOKS == 0 then
+    local y = LIST_TOP + 20
+    text(gg, 20, y, 'No books yet', 'medium'); y = y + 40
+    for _, l in ipairs(wrap('small', 'Open a book on this reader and it appears here, with its cover and how far you are. To see every book at once, with moods and chapters, make a list on a computer: github.com/TeddyBearPicnic/xteink-bookworm-apps', W - 40, 9)) do text(gg, 20, y, l); y = y + 24 end
+    return
+  end
   if #list == 0 then text(gg, 20, LIST_TOP + 20, 'Nothing here. Tap a framed chip to clear it.', 'medium'); return end
   local wall = SET.shelf ~= 'list'                  -- a wall of six covers, or the list
   local bx = (W - 150) // 2
@@ -510,6 +576,7 @@ local function pace()
 end
 local function days_for(words)
   local p = pace()
+  if (words or 0) <= 0 then return nil end
   if p < 2 then return nil end
   return math.max(1, math.ceil(words / WPM / p))
 end
@@ -519,22 +586,22 @@ local function reading_cells(b, u)
   local sec = r and r.sec or 0
   if u.st == 'read' or p == 100 then
     local took = u.s0 and u.s1 and u.s1 >= u.s0 and (u.s1 - u.s0 + 1) or nil
-    return { { u.s1 and short_date(u.s1) or '-', 'finished' }, took and { took, took == 1 and 'day' or 'days' } or { b.ch, b.ch == 1 and 'chapter' or 'chapters' },
-             { sec >= 60 and fmt_min(sec / 60) or hours(b.w), 'reading' }, { math.floor(b.w / 275), 'pages' } }
+    return { { u.s1 and short_date(u.s1) or '-', 'finished' }, took and { took, took == 1 and 'day' or 'days' } or { b.ch > 0 and b.ch or '-', b.ch == 1 and 'chapter' or 'chapters' },
+             { sec >= 60 and fmt_min(sec / 60) or hours(b.w), 'reading' }, { b.w > 0 and math.floor(b.w / 275) or '-', b.auto and 'pages, about' or 'pages' } }
   elseif p and p > 0 or u.st == 'reading' then
     local left = left_words(sel)
     local d = days_for(left)
     return { { (p or 0) .. '%', 'read' }, { hours(left), 'left' }, { u.s0 and short_date(u.s0) or '-', 'started' }, { d and short_date(TODAY + d) or '-', 'done by about' } }
   end
   local d = days_for(b.w)
-  return { { hours(b.w), 'to read' }, { math.floor(b.w / 275), 'pages' }, { b.ch, b.ch == 1 and 'chapter' or 'chapters' }, { d and plural(d, 'day', 'days') or '-', 'at your pace' } }
+  return { { hours(b.w), 'to read' }, { b.w > 0 and math.floor(b.w / 275) or '-', b.auto and 'pages, about' or 'pages' }, { b.ch > 0 and b.ch or '-', b.ch == 1 and 'chapter' or 'chapters' }, { d and plural(d, 'day', 'days') or '-', 'at your pace' } }
 end
 
 local function draw_book(gg)
   local b = BOOKS[sel]
   if not b then go_back(); return end
   local u = U[b.t] or { r = 0, rev = '' }
-  draw_cover(gg, b, 12, 62, false)
+  draw_cover(gg, b, 12, 62, false, true)
   local x, w, y = 176, W - 186, 62
   for _, l in ipairs(wrap('medium', b.t, w, 3)) do text(gg, x, y, l, 'medium'); y = y + 28 end
   y = y + 4
@@ -549,7 +616,7 @@ local function draw_book(gg)
   local tags = {}
   for _, t in ipairs(b.g) do tags[#tags + 1] = t end
   for _, m in ipairs(MOODS) do if b.m[m] then tags[#tags + 1] = MOOD_LABEL[m] end end
-  text(gg, x, y, fit('small', #tags > 0 and table.concat(tags, ' · ') or ('about ' .. hours(b.w)), w)); y = y + 26
+  text(gg, x, y, fit('small', #tags > 0 and table.concat(tags, ' · ') or b.w > 0 and ('about ' .. hours(b.w)) or '', w)); y = y + 26
   local p = pct(sel)
   if p then
     bar(gg, x, y + 4, w - 70, 14, p / 100); text(gg, x + w - 62, y, p .. '%'); y = y + 24
@@ -572,7 +639,7 @@ local function draw_book(gg)
   -- blurb and review
   local by = math.max(296, sy + 46)
   local rev_lines = (u.rev or '') ~= '' and wrap('small', 'Your review: ' .. u.rev, W - 28, 3) or {}
-  local blurb = b.b ~= '' and b.b or 'No description in Calibre for this one.'
+  local blurb = b.b ~= '' and b.b or 'No description for this one.'
   local room = math.max(2, (446 - by) // 24 - #rev_lines)
   for _, l in ipairs(wrap('small', blurb, W - 28, room)) do text(gg, 14, by, l); by = by + 24 end
   for _, l in ipairs(rev_lines) do text(gg, 14, by, l); by = by + 24 end
@@ -611,6 +678,10 @@ local function draw_chapters(gg)
   local ch = {}
   for _, l in ipairs(lines(rd('ch_' .. b.id .. '.txt'))) do local f = split(l, '\t'); ch[#ch + 1] = { f[1], tonumber(f[2]) or 0 } end
   text(gg, 14, 60, fit('medium', b.t, W - 28), 'medium')
+  if #ch == 0 then
+    for k, l in ipairs(wrap('small', 'The chapters of this book are not known here. The list made on a computer adds them.', W - 28, 3)) do text(gg, 14, 96 + (k - 1) * 24, l) end
+    return
+  end
   text(gg, 14, 90, 'Minutes per chapter. * = under 15 min, good for bedtime.')
   local per = 15
   pager(gg, H - 92, #ch, per, 'chapters')
@@ -768,14 +839,18 @@ local function draw_pick(gg)
   end
   if not picked then new_pick() end
   local _, from_want = pick_candidates()
-  if not picked then text(gg, 20, 220, 'Nothing unread matches. Try another mood.', 'medium'); return end
+  if not picked then
+    text(gg, 20, 220, AUTO and 'Nothing to pick from yet.' or 'Nothing unread matches. Try another mood.', 'medium')
+    if AUTO then for k, l in ipairs(wrap('small', 'Mark books on your shelf Want to read, and this page chooses one for you.', W - 40, 3)) do text(gg, 20, 224 + k * 28, l) end end
+    return
+  end
   local b = BOOKS[picked]
   text(gg, 14, 202, from_want and 'From your want-to-read list:' or 'Something you have not started:')
-  draw_cover(gg, b, 14, 232, false)
+  draw_cover(gg, b, 14, 232, false, true)
   local y = 232
   for _, l in ipairs(wrap('medium', b.t, W - 190, 4)) do text(gg, 178, y, l, 'medium'); y = y + 28 end
   text(gg, 178, y + 4, fit('small', b.a, W - 190)); y = y + 30
-  text(gg, 178, y, 'about ' .. hours(b.w)); y = y + 26
+  text(gg, 178, y, b.w > 0 and 'about ' .. hours(b.w) or ''); y = y + 26
   local ms = {}
   for _, m in ipairs(MOODS) do if b.m[m] then ms[#ms + 1] = MOOD_LABEL[m] end end
   text(gg, 178, y, fit('small', table.concat(ms, ', '), W - 190))

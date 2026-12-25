@@ -16,10 +16,10 @@ Fourteen apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmware),
 
 No custom firmware. It takes a few minutes.
 
-1. Download the apps you want from [`packages`](packages) (open one, then **Download raw file**), or use **Code > Download ZIP** for everything.
-2. Connect the reader in USB mode and copy the `.xtapp` files into any folder on it, such as `Books`.
+1. Download the zip from the [latest release](https://github.com/TeddyBearPicnic/xteink-bookworm-apps/releases/latest): it has every app. Or take single ones from [`packages`](packages).
+2. Connect the reader in USB mode and copy the `.xtapp` files to the top of its card, not inside a folder.
 3. **For Bookworm**, also copy the `XTApps` folder inside [`card`](card) onto the reader's card, merging it with the one there. Those are its pictures.
-4. On the reader, open **All Files** with the **All** filter, tap a package, then **Install**.
+4. On the reader, open **Files** (called **All Files** on some versions) with the **All** filter, tap a package, then **Install**.
 
 These use the same app IDs as the originals, so each one installs over the original and keeps your data. **Don't uninstall first:** that deletes the app's files. An update from Xteink's app store may bring the original look back; just install the package again.
 
@@ -38,7 +38,7 @@ These use the same app IDs as the originals, so each one installs over the origi
 
 ### Fill My Library with your books
 
-My Library needs a list of your books, made on a computer from your EPUBs:
+My Library fills itself with the books you've opened on the reader. To see every book at once, with its cover, description, chapters and series, make a list on a computer from your EPUBs:
 
 ```
 pip install pillow
