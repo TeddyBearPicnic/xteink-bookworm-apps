@@ -18,7 +18,7 @@ Fifty-three apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmwar
 
 No custom firmware. It takes a few minutes.
 
-1. Download the zip from the [latest release](https://github.com/TeddyBearPicnic/xteink-bookworm-apps/releases/latest): it has every app. Or take single ones from [`packages`](packages).
+1. Download from the [latest release](https://github.com/TeddyBearPicnic/xteink-bookworm-apps/releases/latest): one zip has the main fourteen apps, the other the thirty-nine small ones. Or take single ones from [`packages`](packages).
 2. Connect the reader in USB mode and copy the `.xtapp` files to the top of its card, not inside a folder.
 3. **For Bookworm**, also copy the `XTApps` folder inside [`card`](card) onto the reader's card, merging it with the one there. Those are its pictures.
 4. On the reader, open **Files** (called **All Files** on some versions) with the **All** filter, tap a package, then **Install**.
