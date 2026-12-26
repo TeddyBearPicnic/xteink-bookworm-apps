@@ -1,0 +1,10 @@
+{
+  "app_id": "patterntile",
+  "display_name": "Pattern Tile",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Draw one square and see it repeat as wallpaper or cloth",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

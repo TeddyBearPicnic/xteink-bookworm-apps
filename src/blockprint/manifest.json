@@ -1,0 +1,10 @@
+{
+  "app_id": "blockprint",
+  "display_name": "Block Print",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Draw in white on black and print it mirrored, ready to carve",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

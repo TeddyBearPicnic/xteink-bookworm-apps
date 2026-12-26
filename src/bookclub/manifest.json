@@ -1,0 +1,10 @@
+{
+  "app_id": "bookclub",
+  "display_name": "Book Club Kit",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "The next meeting, whose pick it is, questions to ask, and ratings",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

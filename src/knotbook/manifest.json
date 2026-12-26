@@ -1,0 +1,10 @@
+{
+  "app_id": "knotbook",
+  "display_name": "Knot Book",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Useful knots, one step on each screen",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

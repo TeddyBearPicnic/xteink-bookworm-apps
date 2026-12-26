@@ -1,0 +1,10 @@
+{
+  "app_id": "worrybox",
+  "display_name": "Worry Box",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Put a worry away at night; the lid opens in the morning",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

@@ -1,0 +1,10 @@
+{
+  "app_id": "quiltplanner",
+  "display_name": "Quilt Planner",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Arrange blocks and see how much fabric you need",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

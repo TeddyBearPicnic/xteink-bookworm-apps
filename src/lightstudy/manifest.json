@@ -1,0 +1,10 @@
+{
+  "app_id": "lightstudy",
+  "display_name": "Light Study",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Move the light around simple shapes and see the shadows",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

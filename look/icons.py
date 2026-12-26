@@ -116,8 +116,12 @@ def letterdesk(i):                                       # a sealed envelope
 
 
 if __name__ == '__main__':
+    import glob, runpy, sys                              # the newer apps' icons: one file each, python look/icons.py [app ...]
+    more = {os.path.basename(f)[:-3]: f for f in sorted(glob.glob(f'{ROOT}/look/icon_parts/*.py'))}
+    for name, f in more.items():
+        if not sys.argv[1:] or name in sys.argv[1:]: i = I(); runpy.run_path(f)['draw'](i); i.save(name)
     for name, fn in dict(anki=anki, calendar=calendar, dict=dict_, hlreview=hlreview, inkhome=inkhome, litclock=litclock, mylibrary=mylibrary, notebook=notebook,
                          notes=notes, tbr=tbr, timekeeper=timekeeper, wikipedia=wikipedia, wordclock=wordclock,
                          comicmaker=comicmaker, sketchprompts=sketchprompts, patternreader=patternreader, songbook=songbook, phrasebook=phrasebook, plantdiary=plantdiary,
                          pantry=pantry, guestbook=guestbook, housemanual=housemanual, letterdesk=letterdesk).items():
-        i = I(); fn(i); i.save(name)
+        if not sys.argv[1:] or name in sys.argv[1:]: i = I(); fn(i); i.save(name)

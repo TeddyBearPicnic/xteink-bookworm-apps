@@ -1,0 +1,10 @@
+{
+  "app_id": "buddyread",
+  "display_name": "Buddy Read",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Read a book with a friend: notes by chapter stay sealed until you get there",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

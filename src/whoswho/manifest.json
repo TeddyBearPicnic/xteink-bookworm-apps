@@ -1,0 +1,10 @@
+{
+  "app_id": "whoswho",
+  "display_name": "Who's Who",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "The people in your book, how they are connected, and the family tree",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

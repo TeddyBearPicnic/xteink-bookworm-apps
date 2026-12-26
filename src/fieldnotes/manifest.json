@@ -1,0 +1,10 @@
+{
+  "app_id": "fieldnotes",
+  "display_name": "Field Notes",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "A nature journal: sketch it, place it, and see when it comes back",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

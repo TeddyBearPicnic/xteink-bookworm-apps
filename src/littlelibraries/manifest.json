@@ -1,0 +1,10 @@
+{
+  "app_id": "littlelibraries",
+  "display_name": "Little Libraries",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "The free book boxes near you, and what you took and left",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

@@ -1,0 +1,10 @@
+{
+  "app_id": "stitchchart",
+  "display_name": "Stitch Chart",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Draw a cross-stitch chart, then follow it row by row",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

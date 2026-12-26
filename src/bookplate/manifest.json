@@ -1,0 +1,10 @@
+{
+  "app_id": "bookplate",
+  "display_name": "Bookplate Maker",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Design an Ex Libris label and print a sheet of them",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

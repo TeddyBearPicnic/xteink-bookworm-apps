@@ -1,0 +1,10 @@
+{
+  "app_id": "foldit",
+  "display_name": "Fold It",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Origami, one fold on each screen",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

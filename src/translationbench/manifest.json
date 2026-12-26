@@ -1,0 +1,10 @@
+{
+  "app_id": "translationbench",
+  "display_name": "Translation Bench",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "The original line on top, your translation underneath",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

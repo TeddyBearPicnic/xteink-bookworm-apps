@@ -1,0 +1,10 @@
+{
+  "app_id": "wordmagnets",
+  "display_name": "Word Magnets",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Push word tiles around to make a poem",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

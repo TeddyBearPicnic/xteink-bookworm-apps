@@ -1,0 +1,10 @@
+{
+  "app_id": "lendinglibrary",
+  "display_name": "Lending Library",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "The books you have lent out, with due slips and polite reminders",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

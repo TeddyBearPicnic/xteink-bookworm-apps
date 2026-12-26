@@ -1,0 +1,10 @@
+{
+  "app_id": "lettering",
+  "display_name": "Lettering Practice",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Trace alphabets in several hands and print practice sheets",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

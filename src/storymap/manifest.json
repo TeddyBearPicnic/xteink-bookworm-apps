@@ -1,0 +1,10 @@
+{
+  "app_id": "storymap",
+  "display_name": "Story Map",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Draw the map of a book's world and pin what happened where",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

@@ -1,6 +1,6 @@
 # Bookworm & friends: a cosy look for the Xteink X4 Pro
 
-Twenty-four apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmware), restyled to look like one set and to be quick to use on e-ink. A small bookworm lives in most of them.
+Fifty-three apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmware), restyled to look like one set and to be quick to use on e-ink. A small bookworm lives in most of them.
 
 ![Bookworm](docs/bookworm.png)
 ![My Library and Reading Home](docs/library-home.png)
@@ -9,9 +9,9 @@ Twenty-four apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmwar
 ![The ten new apps](docs/ten-new.png)
 ![Notebook, Highlight Review, Literary Clock, Word Clock](docs/notes-clocks.png)
 
-**Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library and ten small apps for making and home. If you like the apps, star the original.
+**Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library and thirty-nine small apps for reading, making and home. If you like the apps, star the original.
 
-> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** Bookworm 2.2, My Library filling itself, and the ten new apps. If something looks off, please open an issue with a photo.
+> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** Bookworm 2.2, My Library filling itself, and all thirty-nine small apps. If something looks off, please open an issue with a photo.
 
 ## Install
 
@@ -51,6 +51,42 @@ Ten new ones, for making things and for the house. They work without Wi-Fi:
 | **Guest Book** | Visitors draw, sign and leave a line |
 | **House Manual** | The Wi-Fi as a code to scan, and pages for the bins, the heating and the rest |
 | **Letter Desk** | Write a letter and seal it until a day you choose |
+
+And twenty-nine more, also without Wi-Fi:
+
+| | App | What it does |
+|---|---|---|
+| For reading | **Buddy Read** | Read a book with a friend: notes by chapter stay sealed until you get there |
+| For reading | **Who's Who** | The people in your book, how they are connected, and the family tree |
+| For reading | **Lending Library** | The books you have lent out, with due slips and polite reminders |
+| For reading | **Bookplate Maker** | Design an Ex Libris label and print a sheet of them |
+| For reading | **Book Club Kit** | The next meeting, whose pick it is, questions to ask, and ratings |
+| For reading | **Story Map** | Draw the map of a book's world and pin what happened where |
+| For reading | **Read-Aloud** | Where you stopped, who was listening, and the voices you gave |
+| For reading | **Little Libraries** | The free book boxes near you, and what you took and left |
+| For reading | **Translation Bench** | The original line on top, your translation underneath |
+| For making | **Pattern Tile** | Draw one square and see it repeat as wallpaper or cloth |
+| For making | **Flipbook** | Draw frames, flip them with the buttons, print them to cut and staple |
+| For making | **Fold It** | Origami, one fold on each screen |
+| For making | **Lettering Practice** | Trace alphabets in several hands and print practice sheets |
+| For making | **Mandala** | Every stroke repeats around the circle; prints as a colouring page |
+| For making | **Block Print** | Draw in white on black and print it mirrored, ready to carve |
+| For making | **Light Study** | Move the light around simple shapes and see the shadows |
+| For making | **Perspective Grid** | Slide the vanishing points and sketch over the lines |
+| For making | **Stitch Chart** | Draw a cross-stitch chart, then follow it row by row |
+| For making | **Quilt Planner** | Arrange blocks and see how much fabric you need |
+| For making | **Word Magnets** | Push word tiles around to make a poem |
+| For home and life | **Field Notes** | A nature journal: sketch it, place it, and see when it comes back |
+| For home and life | **Worry Box** | Put a worry away at night; the lid opens in the morning |
+| For home and life | **Knot Book** | Useful knots, one step on each screen |
+| For home and life | **Sourdough** | Starter feedings, bake notes, and what to change next time |
+| For home and life | **Tea Cupboard** | Steeping times, tasting notes, and what is running low |
+| For home and life | **Mending Basket** | What is broken, the part it needs, and how you fixed it last time |
+| For home and life | **Dream Log** | Dreams written half asleep, and what keeps coming back |
+| For home and life | **Museum Notes** | A quick sketch, the label, and why you stopped |
+| For home and life | **Cloud Spotter** | Match the sky to a drawing and see the weather it often brings |
+
+Knot Book is not for climbing or lifting people. Its knots, and the folds in Fold It, were checked by geometry and by reasoning, not against a book. Cloud Spotter, Tea Cupboard and Sourdough give general guidance.
 
 ### Fill My Library with your books
 

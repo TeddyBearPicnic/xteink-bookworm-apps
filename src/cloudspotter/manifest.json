@@ -1,0 +1,10 @@
+{
+  "app_id": "cloudspotter",
+  "display_name": "Cloud Spotter",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Match the sky to a drawing and see the weather it often brings",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

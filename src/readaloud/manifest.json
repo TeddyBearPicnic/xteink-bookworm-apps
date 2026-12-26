@@ -1,0 +1,10 @@
+{
+  "app_id": "readaloud",
+  "display_name": "Read-Aloud",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Where you stopped, who was listening, and the voices you gave",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

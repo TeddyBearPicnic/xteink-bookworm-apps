@@ -1,0 +1,10 @@
+{
+  "app_id": "dreamlog",
+  "display_name": "Dream Log",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Dreams written half asleep, and what keeps coming back",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

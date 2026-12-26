@@ -1,0 +1,10 @@
+{
+  "app_id": "teacupboard",
+  "display_name": "Tea Cupboard",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Steeping times, tasting notes, and what is running low",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

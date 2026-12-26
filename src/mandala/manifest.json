@@ -1,0 +1,10 @@
+{
+  "app_id": "mandala",
+  "display_name": "Mandala",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Every stroke repeats around the circle; prints as a colouring page",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

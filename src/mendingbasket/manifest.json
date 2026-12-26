@@ -1,0 +1,10 @@
+{
+  "app_id": "mendingbasket",
+  "display_name": "Mending Basket",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "What is broken, the part it needs, and how you fixed it last time",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

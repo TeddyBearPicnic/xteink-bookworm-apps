@@ -1,0 +1,10 @@
+{
+  "app_id": "perspective",
+  "display_name": "Perspective Grid",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Slide the vanishing points and sketch over the lines",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

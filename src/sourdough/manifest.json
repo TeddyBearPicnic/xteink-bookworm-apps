@@ -1,0 +1,10 @@
+{
+  "app_id": "sourdough",
+  "display_name": "Sourdough",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Starter feedings, bake notes, and what to change next time",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

@@ -1,0 +1,10 @@
+{
+  "app_id": "flipbook",
+  "display_name": "Flipbook",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Draw frames, flip them with the buttons, print them to cut and staple",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

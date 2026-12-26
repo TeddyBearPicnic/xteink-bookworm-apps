@@ -1,0 +1,10 @@
+{
+  "app_id": "museumnotes",
+  "display_name": "Museum Notes",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "A quick sketch, the label, and why you stopped",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}
