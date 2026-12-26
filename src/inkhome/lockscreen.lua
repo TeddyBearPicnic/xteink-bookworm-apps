@@ -90,7 +90,8 @@ function kit.kv(s)
 end
 
 function kit.now_ms() local ok, t = pcall(function() return ctx.clock:millis() end); return ok and tonumber(t) or nil end
-function kit.refresh() pcall(function() ctx:invalidate() end) end
+-- __QUIET: set by the look while it hands on an event that cannot change anything (a finger going down)
+function kit.refresh() if not rawget(_G, '__QUIET') then pcall(function() ctx:invalidate() end) end end
 
 -- e-ink full refresh: API 0.8 had ctx.display:full_refresh(); API 2.9 only offers
 -- ctx:defer_full_refresh(n), which on the device (26102401) did not trigger one, and which by its

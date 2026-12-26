@@ -219,11 +219,11 @@ local function them() return book.friend ~= '' and book.friend or 'your friend' 
 
 function S.home(gg)
   U.head(gg, 'Buddy Read', #books == 0 and 'One book, two readers' or 'Notes that wait for you')
-  if #books == 0 then
+  if #books == 0 then U.mid(gg, function(gg)
     two_books(gg, 62, 170, 1)
     U.para(gg, 40, 350, W - 80, 'Read the same book as a friend. Each of you writes notes by chapter and sends them over, sealed.', 'medium')
     U.para(gg, 40, 484, W - 80, 'A note opens only when you say you have read that far, so nobody gives the story away.', 'medium')
-  end
+  end) end
   local a, b = U.pager(gg, 'home', #books, 4, 678)
   for i = a, b do
     local q, y = books[i], 84 + (i - a) * 146

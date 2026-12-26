@@ -6,12 +6,13 @@ Fifty-three apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmwar
 ![My Library and Reading Home](docs/library-home.png)
 ![Anki, Dictionary, Highlight Review](docs/study.png)
 ![Wikipedia, Calendar, Timekeeper, TBR Planner](docs/tools.png)
-![The ten new apps](docs/ten-new.png)
+![Ten of the small apps](docs/ten-new.png)
+![The other twenty-nine small apps](docs/more-apps.png)
 ![Notebook, Highlight Review, Literary Clock, Word Clock](docs/notes-clocks.png)
 
 **Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library and thirty-nine small apps for reading, making and home. If you like the apps, star the original.
 
-> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** Bookworm 2.2, My Library filling itself, and all thirty-nine small apps. If something looks off, please open an issue with a photo.
+> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** version 1.3's faster redrawing and smoother drawing, Bookworm 2.2, My Library filling itself, and all thirty-nine small apps. If something looks off, please open an issue with a photo.
 
 ## Install
 
@@ -37,7 +38,7 @@ These use the same app IDs as the originals, so each one installs over the origi
 | **Reading Home** | Picture buttons and clear, matching icons |
 | **TBR Planner, Calendar, Timekeeper, Notebook, Notes, Literary Clock, Word Clock** | The shared look: clear tabs, settings with their values on the right, friendlier empty pages |
 
-Ten new ones, for making things and for the house. They work without Wi-Fi:
+Ten small ones, for making things and for the house. They work without Wi-Fi:
 
 | App | What it does |
 |---|---|

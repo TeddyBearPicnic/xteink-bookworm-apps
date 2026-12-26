@@ -150,11 +150,11 @@ local function add()
 end
 function S.home(gg)
   U.head(gg, 'Translation Bench', #texts == 0 and 'The original on top, yours underneath' or U.n(#texts, 'text') .. ' on the bench')
-  if #texts == 0 then
+  if #texts == 0 then U.mid(gg, function(gg)
     sheet(gg, 124, 120, 1.05)
     U.para(gg, 44, 400, W - 88, 'A poem, a song you love, a page of a letter. Take it line by line and find your own words for it. There is no hurry, and there is always another way to say it.', 'medium')
     U.btn(gg, 60, 590, W - 120, 60, 'Try a poem by Victor Hugo', function() new_text(EXAMPLE.title, EXAMPLE.by, EXAMPLE.text) end)
-  end
+  end) end
   local a, b = U.pager(gg, 'home', #texts, 5, 684)
   for i = a, b do
     local t, y = texts[i], 80 + (i - a) * 118

@@ -30,7 +30,7 @@ local measure_cache = {}
 
 local function short(s, n) s = tostring(s); if #s > n then return s:sub(1, n - 1) .. '~' end return s end
 local function note(s) status = tostring(s or '') end
-local function refresh() pcall(function() ctx:invalidate() end) end
+local function refresh() if not rawget(_G, '__QUIET') then pcall(function() ctx:invalidate() end) end end
 
 -- A side button arrives as more than one key event on API 2.9 (press and release, or a repeat),
 -- which turned one press into two pages. Ignore release events and the same key again within

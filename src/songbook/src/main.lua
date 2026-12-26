@@ -120,6 +120,16 @@ function S.home(gg)
     if it.sample then U.right(gg, W - 20, y + 14, 'example') end
     gg:line(12, y + 60, W - 12, y + 60); U.hit(0, y, W, 62, function() open(it) end)
   end
+  if #list <= 5 then                                             -- a line of music while the book is thin
+    local d = U.pen(gg, 0, 460, 1)
+    for k = 0, 4 do d.line({ 0, 60 + k * 24, 480, 60 + k * 24 }, 2) end
+    for _, q in ipairs({ { 96, 144, 1 }, { 170, 120, 1 }, { 236, 96, 1 }, { 322, 108 }, { 396, 72 } }) do
+      gg:polygon({ q[1] - 17, 460 + q[2] + 4, q[1] - 10, 460 + q[2] - 8, q[1] + 6, 460 + q[2] - 13, q[1] + 16, 460 + q[2] - 5, q[1] + 10, 460 + q[2] + 8, q[1] - 6, 460 + q[2] + 13 }, { fill = true })
+      if q[1] < 300 then d.fill(q[1] + 12, q[2] - 84, 4, 84) end
+    end
+    d.poly({ 108, 60, 252, 12, 252, 28, 108, 76 })
+    d.fill(334, 34, 4, 74); d.fill(408, -2, 4, 74); d.poly({ 334, 34, 412, -2, 412, 14, 334, 50 })
+  end
   U.bar(gg, { { '+ Write one', function()
     U.ask('Name of the song', '', function(n)
       n = U.safe(n)

@@ -7,6 +7,7 @@ do
   local CFG = __SKIN__
   local G, P, live, inner = nil, nil, {}, on_draw
   local want = {}
+  __ICON = CFG.title
   local function pic(name, x, y)
     want[name] = true
     if live[name] == nil then
@@ -39,13 +40,13 @@ do
   local function width(f, s) local ok, w = pcall(function() return f:measure(s) end); return ok and tonumber(w) or nil end
   local function with(o, k, v) local c = {}; for a, b in pairs(o or {}) do c[a] = b end; c[k] = v; return c end
   rawset(P, 'rect', function(_, x, y, w, h, o)
-    if type(w) == 'number' and type(h) == 'number' and not (o and (o.fill or o.radius and not ((o.line_width or 1) >= 3 and h <= 56 and w <= 240))) and w >= 34 and h >= 26 and w < 476 then
+    if type(w) == 'number' and type(h) == 'number' and not (o and (o.fill or o.radius and not (not CFG.own and (o.line_width or 1) >= 3 and h <= 56 and w <= 240))) and w >= 34 and h >= 26 and w < 476 then
       local lw = o and o.line_width or 1
       local r = o and o.radius or math.floor(math.min(12, h / 4))
       G:rect(x, y, w, h, with(o, 'radius', r))
       if lw == 2 and h >= 44 and h <= 78 and w > 40 then G:line(math.floor(x) + 12, math.floor(y + h) - 5, math.floor(x + w) - 12, math.floor(y + h) - 5) end
       nb = nb + 1
-      boxes[nb] = { x = x, y = y, w = w, h = h, r = r, on = lw >= 3 and h <= 56 and w <= 240 }
+      boxes[nb] = { x = x, y = y, w = w, h = h, r = r, on = CFG.own and lw == 4 and h <= 92 and not (o and o.radius) or not CFG.own and lw >= 3 and h <= 56 and w <= 240 }
       if lw >= 3 and h > 60 and w <= 80 then         -- today in a month: its number in white on black
         for k = nn, 1, -1 do
           local t = nums[k]
@@ -66,8 +67,8 @@ do
   end)
   rawset(P, 'text', function(_, x, y, s, o)
     if CFG.title and s == CFG.title and type(y) == 'number' and y < 30 and x < 30 then
-      pic('icon', 12, y - 4)
-      x = 58
+      pic('icon', 12, CFG.own and y - 1 or y - 4)
+      x = CFG.own and 60 or 58
     end
     if type(s) ~= 'string' or type(x) ~= 'number' or type(y) ~= 'number' then return G:text(x, y, s, o or {}) end
     for _, e in ipairs(CFG.empty or {}) do
@@ -125,6 +126,26 @@ do
     local r = inner(c, P)
     drop(false)
     return r
+  end
+  -- fewer redraws: a finger going down or moving, or a key coming up, changes nothing in most apps
+  local input, held = rawget(_G, 'on_input'), false
+  if input and not CFG.own then
+    function on_input(c, ev)
+      local q = false
+      if type(ev) == 'table' then
+        local ph = ev.phase
+        if ev.type == 'pointer' then
+          if ph == 'down' then q, held = true, false
+          elseif ph == 'move' then q = not CFG.live
+          elseif ph == 'hold' then q = held and not CFG.live; held = true end
+        elseif ev.type == 'key' then q = ev.key == 'back' and (ph == 'down' or ph == 'press') or ev.key ~= 'back' and (ph == 'up' or ph == 'release') end
+      end
+      __QUIET = q or nil
+      local r = table.pack(pcall(input, c, ev))
+      __QUIET = nil
+      if not r[1] then error(r[2], 0) end
+      return table.unpack(r, 2, r.n)
+    end
   end
   local leave = rawget(_G, 'on_leave')
   function on_leave(c) drop(true); if leave then return leave(c) end end

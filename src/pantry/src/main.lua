@@ -74,7 +74,18 @@ function S.home(gg)
     U.btn(gg, 12 + (k - 1) * 154, 76, 148, 50, p[2] .. (n > 0 and (' ' .. n) or ''), function() place = p[1]; U.page.home = 1; save() end, { on = place == p[1], font = 'small' })
   end
   local l = shown()
-  if #l == 0 then U.para(gg, 40, 200, W - 80, 'Nothing in the ' .. name(place):lower() .. '. Tap + Add and write something like "2 lasagne".', 'medium') end
+  if #l == 0 then U.mid(gg, function(gg)
+    local d = U.pen(gg, 130, 150, 1)
+    if place == 'freezer' or place == 'fridge' then
+      d.box(0, 0, 220, 270, 5, 16); d.line({ 0, 92, 220, 92 }, 4); d.fill(22, 30, 9, 40, 4); d.fill(22, 116, 9, 74, 4); d.fill(20, 270, 24, 10); d.fill(176, 270, 24, 10)
+      if place == 'freezer' then for k = 0, 2 do local a = k * math.pi / 3; local c, s = math.cos(a) * 30, math.sin(a) * 30; d.line({ 124 - c, 46 - s, 124 + c, 46 + s }, 4) end
+      else d.box(92, 136, 34, 66, 3, 4); d.line({ 92, 156, 126, 156 }, 3); d.disc(158, 184, 18, 3); d.line({ 158, 166, 164, 156 }, 3); d.box(82, 202, 112, 8, 3) end
+    else
+      d.box(0, 0, 220, 270, 5, 4); d.line({ 0, 132, 220, 132 }, 5)
+      for i, h in ipairs({ 70, 52, 84 }) do local x = 22 + (i - 1) * 62; d.box(x, 130 - h, 48, h, 3, 8); d.fill(x + 6, 122 - h, 36, 9, 2); d.box(x + 9, 130 - h * 0.62, 30, 20, 2) end
+      d.box(24, 190, 40, 74, 3, 3); d.ring(44, 226, 11, 3); d.box(84, 212, 52, 52, 3, 8); d.line({ 84, 228, 136, 228 }, 2); d.poly({ 158, 264, 202, 264, 196, 206, 164, 206 }); d.fill(170, 196, 20, 10, 2)
+    end
+    U.para(gg, 40, 470, W - 80, 'Nothing in the ' .. name(place):lower() .. '. Tap + Add and write something like "2 lasagne".', 'medium') end, 136) end
   local a, b = U.pager(gg, 'home', #l, 8, 684)
   for k = a, b do
     local i, y = l[k], 138 + (k - a) * 67

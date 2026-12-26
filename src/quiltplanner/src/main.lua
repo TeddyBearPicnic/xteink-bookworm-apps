@@ -192,12 +192,12 @@ local S = {}
 local SHOW = { block = 'sawtooth', u = 16, cols = 3, rows = 2, map = { 1, 2, 3 }, cloth = { 8, 1, 4, 2 }, plain = 0, border = 12, bfab = 3, binding = 0, rule = 'same', hand = '' }
 function S.home(gg)
   U.head(gg, 'Quilt Planner', #list == 0 and 'From a block to a shopping list' or U.n(#list, 'quilt'))
-  if #list == 0 then
+  if #list == 0 then U.mid(gg, function(gg)
     gg:line(0, 112, W, 124, { line_width = 3 })          -- a quilt on the washing line
     draw_quilt(gg, SHOW, 60, 122, W - 120, 270)
     for _, x in ipairs({ 110, 240, 366 }) do gg:rect(x, 104, 12, 30, { fill = true, color = 0 }); gg:rect(x, 104, 12, 30, { line_width = 2, radius = 3 }) end
     U.para(gg, 36, 440, W - 72, 'Pick an old block, choose your cloth and how many blocks you want. The sums are done for you: the finished size, what to buy and what to cut.', 'medium')
-  end
+  end) end
   local a, b = U.pager(gg, 'home', #list, 5, 672)
   for i = a, b do
     local k, y = list[i], 78 + (i - a) * 118

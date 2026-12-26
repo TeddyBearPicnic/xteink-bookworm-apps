@@ -1258,7 +1258,7 @@ function on_draw(c, gg)
   if not ok then pcall(function() gg:text(6, H - 60, 'draw ERR ' .. tostring(e):sub(1, 40)) end) end
 end
 
-local function refresh() pcall(function() ctx:invalidate() end) end
+local function refresh() if not rawget(_G, '__QUIET') then pcall(function() ctx:invalidate() end) end end
 
 local function turn(d)
   local key = ({ shelf = 'shelf', list = 'list', chapters = 'chapters', year = 'year', badges = 'badges', authors = 'authors' })[view]

@@ -106,9 +106,12 @@ function S.home(gg)
   gg:rect(12, 76, W - 24, 430, { line_width = 3, radius = 14 })
   if cur.pose then draw_pose(gg, cur.pose, W // 2, 304, 1.44); U.center(gg, 0, W, 474, up(cur.pose[1]))
   else
-    local n = U.para(nil, 0, 0, W - 90, cur[1], 'large')
-    local y = 270 - (n + (cur[2] and 60 or 0)) // 2
-    y = U.para(gg, 45, y, W - 90, cur[1], 'large')
+    local d = U.pen(gg, 392, 428, 1)                               -- a pencil, and the line it has begun
+    d.line({ -346, 58, -290, 50, -240, 60, -180, 50, -110, 60, -50, 52, 0, 60 }, 3)
+    d.poly({ 0, 60, 6, 40, 20, 54 }); d.white({ 8, 38, 46, 0, 60, 14, 22, 52 }, 3); d.line({ 40, 6, 54, 20 }, 3)
+    local f, rows, lh = U.big(cur[1], W - 90, 230, { 52, 46, 40 })
+    local y = 250 - (#rows * lh + (cur[2] and 60 or 0)) // 2
+    for _, l in ipairs(rows) do U.text(gg, 45, y, l, f); y = y + lh end
     if cur[2] then gg:line(45, y + 12, 145, y + 12, { line_width = 3 }); U.para(gg, 45, y + 30, W - 90, cur[2], 'medium') end
   end
   local t = ends and math.max(0, ends - ms()) or left

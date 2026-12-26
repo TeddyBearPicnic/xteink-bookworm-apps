@@ -1,32 +1,9 @@
 -- Lines drawn with a finger (MIT): fewer points for the same line, lines cut at the edge of a window, and
 -- a pad that remembers its last changes. A stroke is { w = 4, x1, y1, x2, y2, ... } in whole numbers.
-local K = {}
+local U = require('ui')
+local K = { simplify = U.simplify, rub = U.rub }
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 
--- leave out the points that lie within tol of the line between their neighbours
-function K.simplify(p, tol)
-  local n = #p // 2
-  if n < 3 then return p end
-  local keep, todo = { [1] = true, [n] = true }, { 1, n }
-  while #todo > 0 do
-    local b, a = table.remove(todo), table.remove(todo)
-    local ax, ay = p[a * 2 - 1], p[a * 2]
-    local dx, dy = p[b * 2 - 1] - ax, p[b * 2] - ay
-    local l = dx * dx + dy * dy
-    local far, at = tol * tol, nil
-    for i = a + 1, b - 1 do
-      local ux, uy = p[i * 2 - 1] - ax, p[i * 2] - ay
-      local t = l > 0 and max(0, min(1, (ux * dx + uy * dy) / l)) or 0
-      ux, uy = ux - t * dx, uy - t * dy
-      local d = ux * ux + uy * uy
-      if d > far then far, at = d, i end
-    end
-    if at then keep[at] = true; todo[#todo + 1] = a; todo[#todo + 1] = at; todo[#todo + 1] = at; todo[#todo + 1] = b end
-  end
-  local o = { w = p.w }
-  for i = 1, n do if keep[i] then o[#o + 1] = p[i * 2 - 1]; o[#o + 1] = p[i * 2] end end
-  return o
-end
 -- the parts of a line inside a window
 function K.clip(p, x0, y0, x1, y1)
   local runs, run = {}, nil
@@ -92,39 +69,9 @@ function K.input(pad, ev)
   end
   if ph == 'up' then
     if pad.rub then if pad.rub[1] then pad.changed() else table.remove(pad.past) end
-    else K.remember(pad); pad.strokes[#pad.strokes + 1] = K.simplify(pad.live, 1.1); pad.changed() end
+    else K.remember(pad); pad.strokes[#pad.strokes + 1] = U.smooth(pad.live, 1.1); U.inked = true; pad.changed() end
     pad.live, pad.rub = nil, nil
   end
   return true
-end
--- rub out near (x, y): same(px, py) gives where a point of a line shows; r: how wide the eraser is
-function K.rub(pad, x, y, r, same)
-  local out, hit = {}, false
-  for _, st in ipairs(pad.strokes) do
-    local rr = (r + st.w / 2) ^ 2
-    local function near(px, py) if same then px, py = same(px, py) end; return (px - x) ^ 2 + (py - y) ^ 2 <= rr end
-    if #st == 2 then if near(st[1], st[2]) then hit = true else out[#out + 1] = st end
-    else
-      local piece, cut = { w = st.w, st[1], st[2] }, false
-      local parts = {}
-      for i = 1, #st - 3, 2 do
-        local ax, ay, bx, by = st[i], st[i + 1], st[i + 2], st[i + 3]
-        local n = max(1, floor(max(abs(bx - ax), abs(by - ay)) / 7 + 0.5))
-        for k = 0, n - 1 do
-          local x1, y1 = floor(ax + (bx - ax) * k / n + 0.5), floor(ay + (by - ay) * k / n + 0.5)
-          local x2, y2 = floor(ax + (bx - ax) * (k + 1) / n + 0.5), floor(ay + (by - ay) * (k + 1) / n + 0.5)
-          if near((x1 + x2) / 2, (y1 + y2) / 2) then
-            cut = true
-            if #piece >= 4 then parts[#parts + 1] = piece end
-            piece = { w = st.w, x2, y2 }
-          else piece[#piece + 1] = x2; piece[#piece + 1] = y2 end
-        end
-      end
-      if #piece >= 4 then parts[#parts + 1] = piece end
-      if cut then hit = true; for _, q in ipairs(parts) do out[#out + 1] = K.simplify(q, 0.6) end else out[#out + 1] = st end
-    end
-  end
-  if hit then pad.strokes = out end
-  return hit
 end
 return K

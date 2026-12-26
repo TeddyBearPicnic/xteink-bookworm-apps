@@ -260,7 +260,7 @@ function on_draw(c, gg)
   if not ok then pcall(function() G:text(6, H - 60, short('draw ERR ' .. tostring(e), 46)) end) end   -- this frame only
 end
 
-local function refresh() pcall(function() ctx:invalidate() end) end
+local function refresh() if not rawget(_G, '__QUIET') then pcall(function() ctx:invalidate() end) end end
 
 ------------------------------------------------------------------ actions
 

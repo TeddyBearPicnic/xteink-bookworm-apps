@@ -67,10 +67,14 @@ function S.home(gg)
   local n = 0
   for _, p in ipairs(plants) do if due(p) <= 0 then n = n + 1 end end
   U.head(gg, 'Plant Diary', #plants == 0 and 'Nobody lives here yet' or n == 0 and 'Everyone is fine today' or U.n(n, 'plant') .. (n == 1 and ' is' or ' are') .. ' thirsty')
-  if #plants == 0 then
-    for i, k in ipairs({ 'split', 'cactus', 'flower' }) do portrait(gg, k, 6 + (i - 1) * 154, 120, 1) end
-    U.para(gg, 40, 340, W - 80, 'Add your plants. Each gets a portrait, and it droops when you forget the water.', 'medium')
-  end
+  if #plants == 0 then U.mid(gg, function(gg)
+    -- a window, and the three on its sill
+    gg:rect(20, 90, 440, 242, { line_width = 4, radius = 2 }); for _, x in ipairs({ 166, 313 }) do gg:line(x, 92, x, 328, { line_width = 3 }) end
+    gg:circle(424, 126, 17, { line_width = 3 }); gg:polyline({ 190, 122, 200, 114, 212, 118, 224, 108, 240, 114, 250, 122, 190, 122 }, { line_width = 2 })
+    for i, k in ipairs({ 'split', 'cactus', 'flower' }) do portrait(gg, k, 14 + (i - 1) * 146, 150, 1) end
+    gg:rect(6, 330, 468, 16, { line_width = 4, radius = 2 })
+    U.para(gg, 40, 384, W - 80, 'Add your plants. Each gets a portrait, and it droops when you forget the water.', 'medium')
+  end) end
   local l = sorted()
   local a, b = U.pager(gg, 'home', #l, 4, 684)
   for i = a, b do

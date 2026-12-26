@@ -97,7 +97,7 @@ local function open_book(b) book, map, pad, picked, pinning, tool, moving = b, l
 local function title_of(p) return p.name ~= '' and p.name or 'A place' end
 function S.home(gg)
   U.head(gg, 'Story Map', #books == 0 and 'Every story happens somewhere' or U.n(#books, 'map'))
-  if #books == 0 then
+  if #books == 0 then U.mid(gg, function(gg)
     local d = U.pen(gg, 60, 100, 1)
     d.white({ 0, 10, 90, 0, 180, 12, 270, 0, 360, 10, 354, 130, 360, 256, 270, 246, 180, 258, 90, 246, 0, 256, 6, 130 }, 4)
     for _, x in ipairs({ 90, 180, 270 }) do for i = 0, 7 do d.line({ x, 16 + i * 29, x, 28 + i * 29 }, 1) end end
@@ -105,7 +105,7 @@ function S.home(gg)
     for _, p in ipairs({ { 98, 208 }, { 112, 214 }, { 128, 212 }, { 74, 160 }, { 82, 146 }, { 96, 134 }, { 112, 126 }, { 130, 122 }, { 150, 120 }, { 170, 120 }, { 190, 118 }, { 210, 112 }, { 228, 104 }, { 242, 96 } }) do d.dot(p[1], p[2], 3) end
     U.para(gg, 40, 392, W - 80, 'Draw the lands of the book you are reading. Stamp the towns and mountains, and put a pin where something happened.', 'medium')
     U.para(gg, 40, 510, W - 80, 'Later you can walk the map in the order of the chapters.', 'medium')
-  end
+  end) end
   local a, b = U.pager(gg, 'home', #books, 3, 684)
   for i = a, b do
     local k, y = books[i], 78 + (i - a) * 200

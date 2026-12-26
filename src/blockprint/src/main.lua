@@ -212,14 +212,14 @@ end
 function S.home(gg)
   cur = nil
   U.head(gg, 'Block Print', #blocks == 0 and 'Cut in white, print in black' or U.n(#blocks, 'print') .. ' on the line')
-  if #blocks == 0 then
+  if #blocks == 0 then U.mid(gg, function(gg)
     gg:line(0, 110, W, 110, { line_width = 2 })
     local l = {}
     for _, q in ipairs(STAMP.leaf) do local t = { w = 11 }; for i = 1, #q, 2 do t[#t + 1] = q[i] * 9 // 2 + 40; t[#t + 1] = q[i + 1] * 9 // 2 + 35 end; l[#l + 1] = t end
     l[#l + 1] = { w = 6, 14, 14, 426, 14, 426, 426, 14, 426, 14, 14 }
     hang(gg, l, 'square', 110, 110, 260, 264)
     U.para(gg, 44, 420, W - 88, 'In a linocut you draw the light. Take a black block, cut away what should stay white, and see it printed. Then trace it on a real block, already mirrored.', 'medium')
-  end
+  end) end
   local a, b = U.pager(gg, 'home', #blocks, 4, 684)
   for i = a, b do
     local q, k = blocks[i], i - a
@@ -311,7 +311,7 @@ U.run(S, {
     if not live then return false end
     x, y = math.max(0, math.min(z[1] - 1, x)), math.max(0, math.min(z[2] - 1, y))
     if math.abs(x - live[#live - 1]) + math.abs(y - live[#live]) >= 4 then live[#live + 1] = x; live[#live + 1] = y end
-    if ev.phase == 'up' then cuts[#cuts + 1] = thin_out(live); live, redo = nil, {}; changed()
+    if ev.phase == 'up' then local w, op = live.w, live.op; local z = U.smooth(live, 0.9); z.w, z.op = w, op; cuts[#cuts + 1] = z; U.inked = true; live, redo = nil, {}; changed()
     elseif math.abs(x - shown[1]) + math.abs(y - shown[2]) >= 28 then shown = { x, y }
     else hush = true end
     return true

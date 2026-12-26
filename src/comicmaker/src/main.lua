@@ -131,11 +131,19 @@ end
 local S = {}
 function S.home(gg)
   U.head(gg, 'Comic Maker', #works == 0 and 'Draw a comic, or a little book to fold' or U.n(#works, 'thing') .. ' made')
-  if #works == 0 then
-    local x = 60
-    for i, k in ipairs({ 'happy', 'shocked', 'cat' }) do gg:rect(x + (i - 1) * 124, 130, 112, 112, { line_width = 3, radius = 1 }); STAMP[k](U.pen(gg, x + (i - 1) * 124 + 16, 146, 1)) end
-    U.para(gg, 40, 280, W - 80, 'Draw with your finger. Add speech bubbles and stamps. Then print it from a computer, or share it as a picture.', 'medium')
-  end
+  if #works == 0 then U.mid(gg, function(gg)
+    for i, k in ipairs({ { 'happy', 'Hello!' }, { 'cat', 'No.' }, { 'shocked', 'Oh.' }, { 'cat', 'Dinner?' } }) do
+      local x, y = 52 + ((i - 1) % 2) * 192, 100 + ((i - 1) // 2) * 192
+      gg:rect(x, y, 184, 184, { line_width = 4, radius = 1 })
+      STAMP[k[1]](U.pen(gg, x + (i % 2 == 1 and 18 or 68), y + 72, 1.2))
+      local tw = kit.width(kit.font('medium'), k[2]) + 26
+      local bx = i % 2 == 1 and x + 170 - tw or x + 14
+      gg:rect(bx, y + 14, tw, 40, { line_width = 3, radius = 18 }); U.text(gg, bx + 13, y + 22, k[2], 'medium')
+      local tx = i % 2 == 1 and bx + 22 or bx + tw - 22
+      gg:polygon({ tx - 7, y + 52, tx + 7, y + 52, tx + (i % 2 == 1 and -8 or 8), y + 68 }, { fill = true })
+    end
+    U.para(gg, 40, 508, W - 80, 'Draw with your finger. Add speech bubbles and stamps. Then print it from a computer, or share it as a picture.', 'medium')
+  end) end
   local a, b = U.pager(gg, 'home', #works, 5, 660)
   for i = a, b do
     local w, y = works[i], 78 + (i - a) * 114

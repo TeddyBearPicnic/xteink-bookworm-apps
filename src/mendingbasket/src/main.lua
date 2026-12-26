@@ -137,7 +137,7 @@ local function open(t) sel = t; U.go('item') end
 function S.home(gg)
   local w = waiting()
   local n = #w
-  U.head(gg, 'Mending Basket', n == 0 and (#items > 0 and 'The basket is empty. Everything is mended.' or 'For the things worth keeping') or U.n(n, 'thing') .. ' waiting')
+  U.head(gg, 'Mending Basket', n == 0 and (#items > 0 and 'The basket is empty. Everything is mended.' or 'For the things worth keeping') or n .. ' waiting')
   basket(gg, n == 0 and 90 or 40, w)
   if n == 0 then
     needle(gg, 156, 190)

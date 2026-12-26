@@ -46,10 +46,14 @@ function S.home(gg)
   for _, l in ipairs(letters) do o[#o + 1] = l end
   local rank = function(l) return ready(l) and 0 or l.state == 'draft' and 1 or l.state == 'sealed' and 2 or 3 end
   table.sort(o, function(a, b) local x, y = rank(a), rank(b); if x ~= y then return x < y end; if x == 2 and a.open ~= b.open then return a.open < b.open end; return a.id > b.id end)
-  if #o == 0 then
-    envelope(gg, { stamp = 'bird' }, 90, 130, 300, 190)
-    U.para(gg, 40, 360, W - 80, 'A letter to yourself in a year. To a friend, for their birthday. To whoever finds this reader.', 'medium')
-  end
+  if #o == 0 then U.mid(gg, function(gg)
+    envelope(gg, { stamp = 'bird' }, 60, 130, 300, 190)
+    for i, w in ipairs({ 120, 150, 90 }) do gg:line(100, 222 + i * 22, 100 + w, 222 + i * 22, { line_width = 2 }) end
+    local d = U.pen(gg, 336, 236, 1)                                   -- an ink bottle, and the pen that waits in it
+    d.line({ 52, 26, 86, -92 }, 9); d.poly({ 82, -90, 92, -88, 98, -124 }); d.box(20, 20, 62, 16, 4, 3); d.box(4, 34, 94, 76, 4, 12); d.fill(14, 62, 74, 38, 6)
+    gg:line(40, 347, 440, 347, { line_width = 4 })
+    U.para(gg, 40, 384, W - 80, 'A letter to yourself in a year. To a friend, for their birthday. To whoever finds this reader.', 'medium')
+  end) end
   local a, b = U.pager(gg, 'home', #o, 5, 678)
   for i = a, b do
     local l, y = o[i], 80 + (i - a) * 118

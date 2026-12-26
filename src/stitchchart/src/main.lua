@@ -294,11 +294,11 @@ local function hoop(gg, cx, cy)
 end
 function S.home(gg)
   U.head(gg, 'Stitch Chart', #list == 0 and 'Draw a chart, then stitch it row by row' or U.n(#list, 'chart'))
-  if #list == 0 then
+  if #list == 0 then U.mid(gg, function(gg)
     hoop(gg, W // 2, 262)
     U.para(gg, 36, 440, W - 72, 'Tap squares to fill them, name your threads, and let the reader keep your place while your hands are busy.', 'medium')
     U.btn(gg, 40, 590, W - 80, 60, 'Start from an example', function() U.go('examples') end)
-  end
+  end) end
   local a, b = U.pager(gg, 'home', #list, 5, 672)
   for i = a, b do
     local m, y = list[i], 78 + (i - a) * 118

@@ -97,10 +97,10 @@ end
 function S.home(gg)
   local t, l = totals()
   U.head(gg, 'Little Libraries', #boxes == 0 and 'The free book boxes near you' or #visits == 0 and U.n(#boxes, 'box', 'boxes') .. ' so far' or U.n(t, 'book') .. ' found, ' .. l .. ' given')
-  if #boxes == 0 then
+  if #boxes == 0 then U.mid(gg, function(gg)
     picture(gg, 'house', 116, 110, 1.55); ground(gg, 60, 389, 360)
     U.para(gg, 44, 430, W - 88, 'Somewhere on your walk there is a box of books that belongs to everybody. Write down where it is, what you found in it, and what you gave back.', 'medium')
-  end
+  end) end
   local a, b = U.pager(gg, 'home', #boxes, 4, 684)
   for i = a, b do
     local q, k = boxes[i], i - a

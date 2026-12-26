@@ -90,10 +90,10 @@ function S.home(gg)
   U.head(gg, 'Lending Library', #loans == 0 and 'Every book finds its way home' or n > 0 and U.n(n, 'book') .. ' past the date' or #o == 0 and 'Nothing on loan' or 'All in good time')
   U.btn(gg, 12, 76, 224, 48, 'Lent out  ' .. #out, function() side = 'out'; U.page.home = 1 end, { on = side == 'out', font = 'small' })
   U.btn(gg, 244, 76, 224, 48, 'Borrowed  ' .. #inn, function() side = 'in'; U.page.home = 1 end, { on = side == 'in', font = 'small' })
-  if #o == 0 then
+  if #o == 0 then U.mid(gg, function(gg)
     shelf(gg, 104, 180, side == 'out' and #loans == 0)
     U.para(gg, 40, 370, W - 80, side == 'in' and 'Nothing here is borrowed. When a friend lends you a book, write it down, and it will not live on your shelf for years by accident.' or #loans == 0 and 'There is a gap on the shelf and nobody remembers who has it. Write down a book when you lend it, and this app remembers.' or 'All your books are at home.', 'medium')
-  end
+  end, 136) end
   local a, b = U.pager(gg, 'home', #o, 4, 684)
   for i = a, b do
     local l, y = o[i], 136 + (i - a) * 136

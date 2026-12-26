@@ -63,6 +63,16 @@ function S.home(gg)
     U.text(gg, 28, y + 48, (it.sample and 'Example' or 'Yours') .. (s and (', at row ' .. s.row .. (s.day and (', ' .. U.ago(U.today() - s.day)) or '')) or ', not started'))
     U.hit(12, y, W - 24, 86, function() open(it) end)
   end
+  if #list <= 3 then                                             -- room for a ball of yarn and what it is becoming
+    local d = U.pen(gg, 60, 420, 1)
+    d.line({ 214, 236, 330, 10 }, 6); d.line({ 330, 236, 214, 10 }, 6); d.disc(330, 8, 9, 4); d.disc(214, 8, 9, 4)
+    d.disc(272, 168, 82, 5)
+    for _, o in ipairs({ -34, -12, 10, 32 }) do d.line({ 204, 150 + o, 250, 132 + o * 1.3, 306, 134 + o * 1.3, 342, 156 + o }, 3) end
+    d.line({ 232, 238, 180, 252, 150, 244 }, 4)
+    d.box(0, 60, 150, 190, 4, 2)
+    for r = 0, 8 do local q = {}; for k = 0, 9 do q[#q + 1] = 6 + k * 15.3; q[#q + 1] = 72 + r * 20 + (k % 2) * 9 end; d.line(q, 2) end
+    for k = 0, 9 do d.line({ 6 + k * 15, 250, 6 + k * 15, 268 }, 3) end
+  end
   U.bar(gg, { { '+ Write one', function()
     U.ask('Name of the pattern', '', function(n)
       n = U.safe(n)

@@ -162,9 +162,10 @@ end
 function S.home(gg)
   U.head(gg, 'Museum Notes', #visits == 0 and 'What made you stop?' or U.n(#visits, 'visit'))
   if #visits == 0 then
+    U.mid(gg, function(gg)
     museum(gg, 60, 120, 1.2)
     U.para(gg, 44, 400, W - 88, 'Take it along. At each work that stops you, make a quick sketch and note why. At home your own gallery is waiting.', 'medium')
-    U.btn(gg, 60, 570, W - 120, 76, 'Start a visit', new_visit, { on = true })
+    U.btn(gg, 60, 570, W - 120, 76, 'Start a visit', new_visit, { on = true }) end)
   else museum(gg, 340, 8, 0.4) end
   local a, b = U.pager(gg, 'home', #visits, 5, #visits > 0 and 684 or nil)
   for i = a, b do

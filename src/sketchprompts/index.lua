@@ -91,7 +91,8 @@ function kit.kv(s)
 end
 
 function kit.now_ms() local ok, t = pcall(function() return ctx.clock:millis() end); return ok and tonumber(t) or nil end
-function kit.refresh() pcall(function() ctx:invalidate() end) end
+-- __QUIET: set by the look while it hands on an event that cannot change anything (a finger going down)
+function kit.refresh() if not rawget(_G, '__QUIET') then pcall(function() ctx:invalidate() end) end end
 
 -- e-ink full refresh: API 0.8 had ctx.display:full_refresh(); API 2.9 only offers
 -- ctx:defer_full_refresh(n), which on the device (26102401) did not trigger one, and which by its
@@ -289,6 +290,7 @@ function U.back()
   if U.leave then U.leave(U.cur) end
   if not s then return false end
   U.cur, U.arg = s[1], s[2]
+  if U.inked then U.inked = nil; pcall(function() ctx:invalidate('full') end) end      -- clears what a drawing left in the e-ink
   return true
 end
 function U.home() stack = {}; U.cur, U.arg = 'home', nil end
@@ -316,9 +318,24 @@ function U.para(gg, x, y, w, s, f, max)
   end
   return y
 end
+-- the biggest letters that fit a box: the reader's own font when it can be any size, else its largest letters
+function U.big(s, w, h, sizes)
+  for _, px in ipairs(sizes) do
+    local f = U.try(function() return ctx.fonts:size(px) end)
+    local lh = f and tonumber(f.line_height) or 0
+    if lh > 32 then
+      local r = kit.wrap(s, px, w)
+      local ok = #r * (lh + 6) <= h
+      for _, l in ipairs(r) do if kit.width(kit.font(px), l) > w then ok = false end end
+      if ok then return px, r, lh + 6 end
+    end
+  end
+  return 'large', kit.wrap(s, 'large', w), 37
+end
 function U.head(gg, title, sub)
-  U.text(gg, 14, 10, U.fit(title, W - 28, 'large'), 'large')
-  if sub then U.text(gg, 14, 44, U.fit(sub, W - 28)) end
+  local x = title == rawget(_G, '__ICON') and 60 or 14             -- on the first screen the app's icon stands beside both lines
+  U.text(gg, 14, 10, U.fit(title, W - 14 - x, 'large'), 'large')
+  if sub then U.text(gg, x, 44, U.fit(sub, W - 14 - x)) end
 end
 -- opts: font, on (chosen), off (cannot be used now)
 function U.btn(gg, x, y, w, h, label, fn, o)
@@ -357,6 +374,34 @@ function U.menu(title, items)
   for _, i in ipairs(items) do rows[#rows + 1] = { { i[1], function() kit.close(); i[2]() end } } end
   rows[#rows + 1] = { { 'Close', kit.close } }
   kit.show({ title = title, rows = rows, cancel = kit.close })
+end
+
+-- a first page (a picture, a few words, a button) set in the middle of the room it has, whatever its height
+function U.mid(gg, fn, top, bottom)
+  local rec, lo, hi = {}, 9999, 0
+  local function seen(a, b) if a < lo then lo = a end; if b > hi then hi = b end end
+  local P = {}
+  function P:clear() end
+  function P:rect(x, y, w, h, o) rec[#rec + 1] = { 'rect', x, y, w, h, o }; seen(y, y + h) end
+  function P:circle(x, y, r, o) rec[#rec + 1] = { 'circle', x, y, r, o }; seen(y - r, y + r) end
+  function P:text(x, y, t, o) rec[#rec + 1] = { 'text', x, y, t, o }; seen(y, y + 26) end
+  function P:image(i, x, y, o) rec[#rec + 1] = { 'image', i, x, y, o }; seen(y, y + (o and o.h or 40)) end
+  function P:line(x, y, x2, y2, o) rec[#rec + 1] = { 'line', x, y, x2, y2, o }; seen(math.min(y, y2), math.max(y, y2)) end
+  local function many(k) return function(_, p, o) rec[#rec + 1] = { k, p, o }; for i = 2, #p, 2 do seen(p[i], p[i]) end end end
+  P.polyline, P.polygon = many('polyline'), many('polygon')
+  local n = #hits
+  fn(P)
+  top, bottom = top or 74, bottom or U.BAR_Y - 12
+  local d = math.floor(top + math.max(0, bottom - top - (hi - lo)) * 0.42 - lo)
+  for i = n + 1, #hits do hits[i][2] = hits[i][2] + d end
+  for _, c in ipairs(rec) do
+    local k = c[1]
+    if k == 'line' then gg:line(c[2], c[3] + d, c[4], c[5] + d, c[6] or {})
+    elseif k == 'image' then gg:image(c[2], c[3], c[4] + d, c[5])
+    elseif k == 'polyline' or k == 'polygon' then local q = {}; for i = 1, #c[2], 2 do q[i] = c[2][i]; q[i + 1] = c[2][i + 1] + d end; gg[k](gg, q, c[3] or {})
+    elseif k == 'rect' then gg:rect(c[2], c[3] + d, c[4], c[5], c[6] or {})
+    else gg[k](gg, c[2], c[3] + d, c[4], c[5] or {}) end
+  end
 end
 
 ------------------------------------------------------------------ typing
@@ -403,7 +448,7 @@ function U.draw_strokes(gg, list, x, y, s)
     local lw = math.max(1, math.floor(st.w * s + 0.5))
     if #st == 2 then gg:circle(x + math.floor(st[1] * s), y + math.floor(st[2] * s), math.max(1, math.ceil(lw / 2)), { fill = true })
     else
-      local skip = s < 0.4 and 4 or 2
+      local skip = s < 0.4 and #st > 160 and 4 or 2
       local p = {}
       for i = 1, #st, skip do
         p[#p + 1] = x + math.floor(st[i] * s); p[#p + 1] = y + math.floor(st[i + 1] * s)
@@ -414,29 +459,88 @@ function U.draw_strokes(gg, list, x, y, s)
     end
   end
 end
-local function near(px, py, x1, y1, x2, y2, r)
-  local dx, dy = x2 - x1, y2 - y1
-  local l = dx * dx + dy * dy
-  local t = l > 0 and math.max(0, math.min(1, ((px - x1) * dx + (py - y1) * dy) / l)) or 0
-  local qx, qy = x1 + t * dx - px, y1 + t * dy - py
-  return qx * qx + qy * qy <= r * r
-end
-local function erase(pad, x, y)
-  local out = {}
-  for _, st in ipairs(pad.strokes) do
-    local r, piece, cut = 14 + st.w / 2, { w = st.w }, false
-    if #st == 2 then cut = near(x, y, st[1], st[2], st[1], st[2], r); piece = { w = st.w }
-    else
-      for i = 1, #st, 2 do
-        local gone = near(x, y, st[i], st[i + 1], st[i + 2] or st[i], st[i + 3] or st[i + 1], r)
-        piece[#piece + 1] = st[i]; piece[#piece + 1] = st[i + 1]
-        if gone then cut = true; if #piece >= 4 then out[#out + 1] = piece end; piece = { w = st.w } end
-      end
+-- leave out the points that lie within tol of the line between their neighbours
+function U.simplify(p, tol)
+  local n = #p // 2
+  if n < 3 then return p end
+  local keep, todo = { [1] = true, [n] = true }, { 1, n }
+  while #todo > 0 do
+    local b, a = table.remove(todo), table.remove(todo)
+    local ax, ay = p[a * 2 - 1], p[a * 2]
+    local dx, dy = p[b * 2 - 1] - ax, p[b * 2] - ay
+    local l = dx * dx + dy * dy
+    local far, at = tol * tol, nil
+    for i = a + 1, b - 1 do
+      local ux, uy = p[i * 2 - 1] - ax, p[i * 2] - ay
+      local t = l > 0 and math.max(0, math.min(1, (ux * dx + uy * dy) / l)) or 0
+      ux, uy = ux - t * dx, uy - t * dy
+      local d = ux * ux + uy * uy
+      if d > far then far, at = d, i end
     end
-    if not cut then out[#out + 1] = st else pad.dirty = true; if #piece >= 4 then out[#out + 1] = piece end end
+    if at then keep[at] = true; todo[#todo + 1] = a; todo[#todo + 1] = at; todo[#todo + 1] = at; todo[#todo + 1] = b end
   end
-  pad.strokes = out
+  local o = { w = p.w }
+  for i = 1, n do if keep[i] then o[#o + 1] = p[i * 2 - 1]; o[#o + 1] = p[i * 2] end end
+  return o
 end
+-- a finger's line has corners where the reader looked too rarely: round them, but keep the sharp ones
+function U.smooth(p, tol)
+  local n = #p // 2
+  if n < 3 then return p end
+  local function at(i) i = math.max(1, math.min(n, i)); return p[i * 2 - 1], p[i * 2] end
+  local function sharp(i)                                        -- the finger turned here on purpose
+    if i <= 1 or i >= n then return true end
+    local ax, ay = at(i - 1); local bx, by = at(i); local cx, cy = at(i + 1)
+    local ux, uy, vx, vy = bx - ax, by - ay, cx - bx, cy - by
+    return ux * vx + uy * vy < 0.25 * math.sqrt((ux * ux + uy * uy) * (vx * vx + vy * vy))
+  end
+  local o = { w = p.w, p[1], p[2] }
+  for i = 1, n - 1 do
+    local x1, y1 = at(i); local x2, y2 = at(i + 1)
+    local x0, y0 = at(i - 1); local x3, y3 = at(i + 2)
+    if sharp(i) then x0, y0 = x1, y1 end
+    if sharp(i + 1) then x3, y3 = x2, y2 end
+    local d = math.max(math.abs(x2 - x1), math.abs(y2 - y1))
+    local k = math.max(1, math.min(10, d // 6))
+    for j = 1, k do
+      local t = j / k; local t2, t3 = t * t, t * t * t
+      local function c(a, b, e, f) return math.floor(0.5 * (2 * b + (e - a) * t + (2 * a - 5 * b + 4 * e - f) * t2 + (3 * b - a - 3 * e + f) * t3) + 0.5) end
+      o[#o + 1] = c(x0, x1, x2, x3); o[#o + 1] = c(y0, y1, y2, y3)
+    end
+  end
+  return U.simplify(o, tol or 0.8)
+end
+-- rub out near (x, y): same(px, py) gives where a point of a line shows; r: how wide the eraser is
+function U.rub(pad, x, y, r, same)
+  local out, hit = {}, false
+  for _, st in ipairs(pad.strokes) do
+    local rr = (r + st.w / 2) ^ 2
+    local function near(px, py) if same then px, py = same(px, py) end; return (px - x) ^ 2 + (py - y) ^ 2 <= rr end
+    if #st == 2 then if near(st[1], st[2]) then hit = true else out[#out + 1] = st end
+    else
+      local piece, cut = { w = st.w, st[1], st[2] }, false
+      local parts = {}
+      for i = 1, #st - 3, 2 do
+        local ax, ay, bx, by = st[i], st[i + 1], st[i + 2], st[i + 3]
+        local n = math.max(1, math.floor(math.max(math.abs(bx - ax), math.abs(by - ay)) / 7 + 0.5))
+        for k = 0, n - 1 do
+          local x1, y1 = math.floor(ax + (bx - ax) * k / n + 0.5), math.floor(ay + (by - ay) * k / n + 0.5)
+          local x2, y2 = math.floor(ax + (bx - ax) * (k + 1) / n + 0.5), math.floor(ay + (by - ay) * (k + 1) / n + 0.5)
+          if near((x1 + x2) / 2, (y1 + y2) / 2) then
+            cut = true
+            if #piece >= 4 then parts[#parts + 1] = piece end
+            piece = { w = st.w, x2, y2 }
+          else piece[#piece + 1] = x2; piece[#piece + 1] = y2 end
+        end
+      end
+      if #piece >= 4 then parts[#parts + 1] = piece end
+      if cut then hit = true; for _, q in ipairs(parts) do out[#out + 1] = U.simplify(q, 0.6) end else out[#out + 1] = st end
+    end
+  end
+  if hit then pad.strokes = out end
+  return hit
+end
+local function erase(pad, x, y) if U.rub(pad, x, y, 14) then pad.dirty = true end end
 function U.pad_undo(pad) if pad.before then pad.strokes, pad.before = pad.before, pad.strokes; if pad.changed then pad.changed() end end end
 local function copy(t) local o = {}; for i, v in ipairs(t) do o[i] = v end return o end
 -- true when the finger is drawing
@@ -459,7 +563,11 @@ function U.pad_input(pad, ev)
     end
   end
   if ph == 'up' then
-    if pad.live ~= 'erase' then pad.strokes[#pad.strokes + 1] = pad.live; pad.dirty = true end
+    U.inked = true
+    if pad.live ~= 'erase' then
+      local s = U.smooth(pad.live)
+      for i = 1, #s, 2 do s[i] = math.max(0, math.min(pad.w - 1, s[i])); s[i + 1] = math.max(0, math.min(pad.h - 1, s[i + 1])) end
+      pad.strokes[#pad.strokes + 1] = s; pad.dirty = true end
     pad.live = nil
     if pad.dirty then pad.before = pad.old; if pad.changed then pad.changed() end end
   end
@@ -555,40 +663,73 @@ function U.run(screens, o)
     if not ok then ERR = tostring(e) end
     if ERR then pcall(function() gg:text(10, H - 24, kit.short('ERR ' .. ERR, 56), { font = kit.font('small') }) end) end
   end
-  local function turn(d)
-    if o.turn and o.turn(d) then return end
+  local function turn(d)                                           -- says whether anything changed
+    if o.turn and o.turn(d) then return true end
     local t = U.turning
-    if t then U.page[t[1]] = math.max(1, math.min(t[2], (U.page[t[1]] or 1) + d)) end
+    if not t then return false end
+    local was = U.page[t[1]] or 1
+    U.page[t[1]] = math.max(1, math.min(t[2], was + d))
+    return U.page[t[1]] ~= was
   end
+  -- the button under the finger, or the nearest one when it lands just beside it
+  local function find(x, y)
+    for k = #hits, 1, -1 do
+      local h = hits[k]
+      if x >= h[1] and x < h[1] + h[3] and y >= h[2] and y < h[2] + h[4] then return h end
+    end
+    local best, far = nil, 14
+    for k = #hits, 1, -1 do
+      local h = hits[k]
+      local d = math.max(h[1] - x, x - h[1] - h[3] + 1, h[2] - y, y - h[2] - h[4] + 1)
+      if d < far and h[3] < 470 then best, far = h, d end
+    end
+    return best
+  end
+  local dx, dy, drawn = nil, nil, 0
   function on_input(_, ev)
     ERR = nil
-    local handled = true
+    local handled, redraw = true, false                          -- e-ink: a screen is drawn again only when something changed
     local ok, e = pcall(function()
       if type(ev) ~= 'table' then return end
       if ev.type == 'key' then
         if not kit.key_accepted(ev) then return end
         if ev.key == 'back' then
+          redraw = true
           if ed then done_edit(true)
           elseif kit.modal() then if kit.modal().cancel then kit.modal().cancel() end
           else handled = U.back() end
         elseif kit.modal() or ed then return
-        elseif ev.key == 'down' or ev.key == 'right' then turn(1)
-        elseif ev.key == 'up' or ev.key == 'left' then turn(-1) end
+        elseif ev.key == 'down' or ev.key == 'right' then redraw = turn(1)
+        elseif ev.key == 'up' or ev.key == 'left' then redraw = turn(-1) end
         return
       end
       if ev.type ~= 'pointer' then return end
-      if not kit.modal() and not ed and o.pointer and o.pointer(ev) then return end
-      if ev.phase ~= 'up' then return end
-      local x, y, ges = ev.x or 0, ev.y or 0, tostring(ev.gesture or 'tap')
-      if not ed and kit.modal() then kit.tap_modal(x, y); return end
-      if ges:sub(1, 5) == 'swipe' then if not ed then if ges:match('left') or ges:match('up') then turn(1) elseif ges:match('right') or ges:match('down') then turn(-1) end end; return end
-      for k = #hits, 1, -1 do
-        local h = hits[k]
-        if x >= h[1] and x < h[1] + h[3] and y >= h[2] and y < h[2] + h[4] then hits = {}; h[5](ges == 'long'); return end
+      local x, y, ph = ev.x or 0, ev.y or 0, ev.phase
+      if ph == 'down' then dx, dy = x, y end
+      if not kit.modal() and not ed and o.pointer then
+        local was = kit.modal()
+        if o.pointer(ev) then
+          redraw = true
+          if ph == 'move' or ph == 'hold' then                   -- while the finger draws: as often as the screen can follow
+            local t = kit.now_ms()
+            if t and t - drawn >= 0 and t - drawn < 70 then redraw = false else drawn = t or 0 end
+          end
+          return
+        end
+        redraw = kit.modal() ~= was
       end
+      if ph ~= 'up' then return end
+      local ges = tostring(ev.gesture or 'tap')
+      if not ed and kit.modal() then redraw = true; kit.tap_modal(x, y); return end
+      if ges:sub(1, 5) == 'swipe' and not (dx and math.abs(x - dx) <= 20 and math.abs(y - dy) <= 20) then      -- a swipe that hardly moved is a tap
+        if not ed then if ges:match('left') or ges:match('up') then redraw = turn(1) elseif ges:match('right') or ges:match('down') then redraw = turn(-1) end end
+        return
+      end
+      local h = find(x, y)
+      if h then redraw = true; hits = {}; h[5](ges == 'long') end
     end)
-    if not ok then ERR = tostring(e) end
-    kit.refresh()
+    if not ok then ERR, redraw = tostring(e), true end
+    if redraw then kit.refresh() end
     return handled
   end
   function on_load() local ok, e = pcall(function() if o.load then o.load() end end); if not ok then ERR = tostring(e) end end
@@ -709,9 +850,12 @@ function S.home(gg)
   gg:rect(12, 76, W - 24, 430, { line_width = 3, radius = 14 })
   if cur.pose then draw_pose(gg, cur.pose, W // 2, 304, 1.44); U.center(gg, 0, W, 474, up(cur.pose[1]))
   else
-    local n = U.para(nil, 0, 0, W - 90, cur[1], 'large')
-    local y = 270 - (n + (cur[2] and 60 or 0)) // 2
-    y = U.para(gg, 45, y, W - 90, cur[1], 'large')
+    local d = U.pen(gg, 392, 428, 1)                               -- a pencil, and the line it has begun
+    d.line({ -346, 58, -290, 50, -240, 60, -180, 50, -110, 60, -50, 52, 0, 60 }, 3)
+    d.poly({ 0, 60, 6, 40, 20, 54 }); d.white({ 8, 38, 46, 0, 60, 14, 22, 52 }, 3); d.line({ 40, 6, 54, 20 }, 3)
+    local f, rows, lh = U.big(cur[1], W - 90, 230, { 52, 46, 40 })
+    local y = 250 - (#rows * lh + (cur[2] and 60 or 0)) // 2
+    for _, l in ipairs(rows) do U.text(gg, 45, y, l, f); y = y + lh end
     if cur[2] then gg:line(45, y + 12, 145, y + 12, { line_width = 3 }); U.para(gg, 45, y + 30, W - 90, cur[2], 'medium') end
   end
   local t = ends and math.max(0, ends - ms()) or left

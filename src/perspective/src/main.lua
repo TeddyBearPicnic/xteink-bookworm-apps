@@ -221,10 +221,10 @@ local function sample(gg, kind, x, y, s)
 end
 function S.home(gg)
   U.head(gg, 'Perspective Grid', #list == 0 and 'Lines that know where they are going' or U.n(#list, 'sketch', 'sketches'))
-  if #list == 0 then
+  if #list == 0 then U.mid(gg, function(gg)
     sample(gg, 2, 74, 90, 0.73)
     U.para(gg, 44, 440, W - 88, 'Streets, rooms, towers: put the vanishing points where you like, even far off the page, and draw over the lines with your finger. Hide the grid when you are done.', 'medium')
-  end
+  end) end
   local a, b = U.pager(gg, 'home', #list, 4, 684)
   for i = a, b do
     local k, j = list[i], i - a

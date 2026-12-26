@@ -24,6 +24,17 @@ local function items(g)
   return o
 end
 
+-- one small picture for each group, 52 x 48
+local PIC = {
+  function(d) d.box(0, 2, 52, 32, 3, 10); d.poly({ 10, 32, 24, 32, 10, 46 }); for k = 0, 2 do d.dot(14 + k * 12, 18, 3) end end,
+  function(d) d.fill(23, 0, 5, 48); d.box(4, 4, 38, 14, 3); d.poly({ 42, 3, 52, 11, 42, 19 }); d.box(12, 23, 34, 13, 3); d.poly({ 12, 22, 2, 29, 12, 37 }) end,
+  function(d) for k = 0, 2 do d.line({ 6 + k * 7, 2, 6 + k * 7, 16 }, 3) end; d.line({ 6, 16, 20, 16 }, 3); d.line({ 13, 16, 13, 46 }, 5); d.poly({ 34, 2, 44, 10, 44, 28, 34, 28 }); d.line({ 36, 28, 36, 46 }, 5) end,
+  function(d) d.disc(17, 14, 12, 3); d.disc(31, 33, 14, 3); d.hollow(23, 23, 9); d.dot(14, 12, 2); d.dot(21, 19, 2); d.dot(30, 31, 2); d.dot(35, 38, 2); d.line({ 6, 46, 48, 2 }, 5) end,
+  function(d) d.line({ 2, 6, 2, 46 }, 5); d.line({ 50, 28, 50, 46 }, 5); d.fill(2, 32, 48, 7); d.box(7, 18, 15, 12, 3, 4); d.box(24, 20, 25, 12, 3, 4) end,
+  function(d) d.line({ 15, 18, 15, 10, 20, 3, 31, 3, 36, 10, 36, 18 }, 3); d.box(4, 15, 44, 32, 3, 3); d.dot(16, 23, 2.5); d.dot(36, 23, 2.5) end,
+  function(d) d.box(2, 2, 46, 46, 3, 8); d.fill(20, 10, 10, 30); d.fill(10, 20, 30, 10) end,
+  function(d) d.white({ 26, 2, 51, 46, 1, 46 }, 4); d.fill(23, 17, 6, 15); d.dot(26, 38, 3.5) end,
+}
 local S = {}
 function S.home(gg)
   U.head(gg, 'Pocket Phrasebook', 'Works without Wi-Fi')
@@ -31,10 +42,11 @@ function S.home(gg)
   local w = (W - 24 - (n - 1) * 6) // n
   for i, l in ipairs(D.LANGS) do U.btn(gg, 12 + (i - 1) * (w + 6), 78, w, 48, l[2], function() lang = l[1]; save() end, { on = lang == l[1], font = 'small' }) end
   for i, g in ipairs(D.GROUPS) do
-    local x, y = 12 + ((i - 1) % 2) * 232, 146 + ((i - 1) // 2) * 106
-    gg:rect(x, y, 224, 96, { line_width = 2, radius = 12 })
-    U.text(gg, x + 18, y + 18, g.name, 'medium'); U.text(gg, x + 18, y + 54, #g .. ' phrases')
-    U.hit(x, y, 224, 96, function() group = i; U.page.list = 1; U.go('list') end)
+    local x, y = 12 + ((i - 1) % 2) * 232, 140 + ((i - 1) // 2) * 147
+    gg:rect(x, y, 224, 138, { line_width = 2, radius = 12 })
+    if PIC[i] then PIC[i](U.pen(gg, x + 18, y + 16, 1)) end
+    U.text(gg, x + 18, y + 76, g.name, 'medium'); U.text(gg, x + 18, y + 106, #g .. ' phrases')
+    U.hit(x, y, 224, 138, function() group = i; U.page.list = 1; U.go('list') end)
   end
   U.bar(gg, { { 'Starred', function() group = 'stars'; U.page.list = 1; U.go('list') end }, { 'My own', function() group = 'mine'; U.page.list = 1; U.go('list') end } })
 end

@@ -96,9 +96,10 @@ local function last_note() for _, b in ipairs(bakes) do if b.note ~= '' then ret
 function S.home(gg)
   if not st then
     U.head(gg, 'Sourdough', 'A jar, a loaf, and what you learned')
+    U.mid(gg, function(gg)
     jar(gg, 150, 100, 1, 1.9, 16)
     U.para(gg, 40, 410, W - 80, 'Give your starter a name. Note when you feed it, and the jar here rises and sinks as the hours pass.', 'medium')
-    U.btn(gg, 40, 550, W - 80, 64, 'Name my starter', function() U.ask('What is it called?', '', function(s) st = { name = s ~= '' and s or 'Starter', day = U.today(), place = 'counter', since = now(), age = 9999 }; save(); U.go('feed') end, 30) end, { on = true })
+    U.btn(gg, 40, 550, W - 80, 64, 'Name my starter', function() U.ask('What is it called?', '', function(s) st = { name = s ~= '' and s or 'Starter', day = U.today(), place = 'counter', since = now(), age = 9999 }; save(); U.go('feed') end, 30) end, { on = true }) end)
   else
     U.head(gg, st.name, feeds[1] and 'Fed ' .. when(feeds[1].t) or 'Not fed yet')
     local level, bubbles = 1.1, 3

@@ -271,7 +271,7 @@ local function trio(gg, y)
 end
 function S.home(gg)
   U.head(gg, "Who's Who", #books == 0 and 'Never lose track of a cousin again' or 'The people in your books')
-  if #books == 0 then trio(gg, 110); U.para(gg, 40, 400, W - 80, 'Some books have forty people and three of them are called Anna. Write them down as you meet them, link them up, and see who belongs to whom.', 'medium') end
+  if #books == 0 then U.mid(gg, function(gg) trio(gg, 110); U.para(gg, 40, 400, W - 80, 'Some books have forty people and three of them are called Anna. Write them down as you meet them, link them up, and see who belongs to whom.', 'medium') end) end
   local a, b = U.pager(gg, 'home', #books, 6, 680)
   for i = a, b do
     local q, y = books[i], 84 + (i - a) * 98
