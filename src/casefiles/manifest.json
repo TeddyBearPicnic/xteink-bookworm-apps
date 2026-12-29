@@ -1,0 +1,10 @@
+{
+  "app_id": "casefiles",
+  "display_name": "Case Files",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Solve a mystery from its documents, alone or as two detectives who each hold half the evidence",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

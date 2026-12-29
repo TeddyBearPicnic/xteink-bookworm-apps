@@ -64,6 +64,7 @@ APPS = {
     'dreamlog': (None, '1.1.0', []),
     'museumnotes': (None, '1.1.0', []),
     'cloudspotter': (None, '1.1.0', []),
+    'casefiles': (None, '1.0.0', []),
 }
 
 
