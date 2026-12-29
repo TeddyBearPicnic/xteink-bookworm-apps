@@ -120,6 +120,13 @@ do
     if o == nil then return G:text(x, y, s) end
     return G:text(x, y, s, o)
   end)
+  function __PAINT(lg, fn)                             -- the same look on a picture that the app keeps
+    local g, a, b = G, nb, nn
+    G, nb, nn = lg, 0, 0
+    local ok, e = pcall(fn, P)
+    G, nb, nn = g, a, b
+    if not ok then error(e, 0) end
+  end
   function on_draw(c, gg)
     if not gg then return inner(c, gg) end
     G, want, nb, nn = gg, {}, 0, 0

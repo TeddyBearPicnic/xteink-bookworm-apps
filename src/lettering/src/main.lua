@@ -278,14 +278,19 @@ function S.trace(gg)
     end
   end
   for _, p in ipairs(late) do number(gg, p, h, s, taken) end
-  local live = type(pad.live) == 'table' and pad.live or nil
+  local live = type(pad.live) == 'table' and not U.skip and pad.live or nil
   for i = 1, #pad.strokes + (live and 1 or 0) do
     local q, p = pad.strokes[i] or live, {}
     for k = 1, #q, 2 do p[k], p[k + 1] = q[k] + PX, q[k + 1] + PY end
     ink(gg, p, h, s, max(3, min(6, floor(s * 3))))
   end
+  pad.show = function(g)
+    local p = {}
+    for k = 1, #pad.live, 2 do p[k], p[k + 1] = pad.live[k] + PX, pad.live[k + 1] + PY end
+    ink(g, p, h, s, max(3, min(6, floor(s * 3))))
+  end
   gg:rect(PX - 2, PY - 2, PW + 4, PH + 4, { line_width = 2, radius = 2 })
-  U.btn(gg, 12, 434, 108, 48, 'Clear', function() pad.before, pad.strokes = pad.strokes, {}; pad.changed() end, { font = 'small', off = #pad.strokes == 0 })
+  U.btn(gg, 12, 434, 108, 48, 'Clear', function() U.pad_clear(pad) end, { font = 'small', off = #pad.strokes == 0 })
   U.btn(gg, 128, 434, 108, 48, 'Undo', function() U.pad_undo(pad) end, { font = 'small', off = not pad.before })
   U.btn(gg, 244, 434, 108, 48, guide and 'Hide dots' or 'Show dots', function() guide = not guide end, { font = 'small' })
   if w then U.btn(gg, 360, 434, 108, 48, 'New word', word, { font = 'small' })

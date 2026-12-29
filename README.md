@@ -13,7 +13,7 @@ More than sixty apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice fir
 
 **Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library, thirty-nine small apps for reading, making and home, and fifteen story apps. If you like the apps, star the original.
 
-> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** version 1.3's faster redrawing and smoother drawing, Bookworm 2.2, My Library filling itself, all thirty-nine small apps, and all fifteen story apps. If something looks off, please open an issue with a photo.
+> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** version 1.3's faster redrawing, version 1.5's quicker finger drawing and new pens, Bookworm 2.3 with its redrawn room, My Library filling itself, all thirty-nine small apps, and all fifteen story apps. If something looks off, please open an issue with a photo.
 
 ## Install
 
@@ -21,8 +21,7 @@ No custom firmware. It takes a few minutes.
 
 1. Download from the [latest release](https://github.com/TeddyBearPicnic/xteink-bookworm-apps/releases/latest): one zip has the main fourteen apps, one the thirty-nine small ones, and one the fifteen story apps. Or take single ones from [`packages`](packages).
 2. Connect the reader in USB mode and copy the `.xtapp` files to the top of its card, not inside a folder.
-3. **For Bookworm**, also copy the `XTApps` folder inside [`card`](card) onto the reader's card, merging it with the one there. Those are its pictures.
-4. On the reader, open **Files** (called **All Files** on some versions) with the **All** filter, tap a package, then **Install**.
+3. On the reader, open **Files** (called **All Files** on some versions) with the **All** filter, tap a package, then **Install**.
 
 These use the same app IDs as the originals, so each one installs over the original and keeps your data. **Don't uninstall first:** that deletes the app's files. An update from Xteink's app store may bring the original look back; just install the package again.
 
@@ -30,7 +29,7 @@ These use the same app IDs as the originals, so each one installs over the origi
 
 | App | What's different here |
 |---|---|
-| **Bookworm** | Rebuilt: a room with furniture, hats, treats, daily wishes, an ink octopus, a shelf dragon and a sleep screen. Reading earns the crumbs. Every finished book leaves a **keepsake** that suits it, reading sends **postcards**, **My year** makes a page to share, and pets can **visit** each other with a short code |
+| **Bookworm** | Rebuilt and redrawn: a cosy room with furniture, hats, treats, daily wishes, an ink octopus, a shelf dragon and a sleep screen. Reading earns the crumbs. Every finished book leaves a **keepsake** that suits it, reading sends **postcards**, **My year** makes a page to share, and pets can **visit** each other with a short code |
 | **My Library** | New: a wall of covers, book pages with your pace and finish date, a mood and length picker, a reading calendar, yearly goal and badges |
 | **Anki** | **Study today** across all your decks, a progress page with your streak, deck folders (name a deck `Folder::Deck`), centred cards, a faster start with many decks |
 | **Dictionary** | A proper search page and review cards. Needs dictionary files: the app shows where to get them |

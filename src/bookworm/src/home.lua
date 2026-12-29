@@ -35,8 +35,22 @@ R.GIFTS = { fantasy = 'wizard', mystery = 'sleuth', classic = 'top', scifi = 'sp
             adventure = 'beret', horror = 'headphones' }
 
 function R.new(data)
-  return { v = 1, crumbs = 60, last_total = data.total, own = { hat_party = true },
+  local h = { v = 1, crumbs = 60, last_total = data.total, own = { hat_party = true },
            on = { hat = 'none', seat = 'books', wall = 'none', left = 'none', right = 'none' }, wish = nil, books = nil, gifts = {} }
+  R.welcome(h)
+  return h
+end
+-- a housewarming, once for every home: something for each bare place. Says whether anything was brought.
+local FIRST = { wall = 'lights', left = 'plant', right = 'tea' }
+function R.welcome(h)
+  if h.welcomed then return false end
+  h.welcomed = true
+  local n = 0
+  for slot, key in pairs(FIRST) do
+    h.own[slot .. '_' .. key] = true
+    if h.on[slot] == 'none' then h.on[slot] = key; n = n + 1 end
+  end
+  return n > 0
 end
 
 function R.owns(h, slot, key)
@@ -99,6 +113,7 @@ end
 -- what the reading since last time brings; returns the news: { { kind, n or name, title } .. }
 function R.update(h, data, taste)
   local news = {}
+  if R.welcome(h) then news[1] = { kind = 'text', text = 'A housewarming: new things for the room.' } end
   local new = math.max(0, data.total - (h.last_total or data.total))
   local n = new // 60
   if n > 0 then h.crumbs = h.crumbs + n; h.last_total = h.last_total + n * 60; news[#news + 1] = { kind = 'crumbs', n = n } end

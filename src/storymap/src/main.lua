@@ -44,12 +44,12 @@ local STAMP = {}
 for _, s in ipairs(STAMPS) do STAMP[s[1]] = s[2] end
 local SZ = 0.95                          -- the size of a stamp on the map
 
-local function cost() local n = #map.stamps * 9 + #map.pins * 4; for _, s in ipairs(map.strokes) do n = n + 1 + #s // 120 end return n end
+local function cost() local n = #map.stamps * 9 + #map.pins * 4; for _, s in ipairs(map.strokes) do n = n + U.cost(s) end return n end
 local blocked = false
 local function full(quiet) if cost() < 760 then return false end; if quiet then return true end; U.say('The map is full', 'The screen cannot show more than this. Rub something out first.'); return true end
 local function draw_map(g, m, x, y, s, max)
   local l, left = m.strokes, max
-  if max then l = {}; for _, q in ipairs(m.strokes) do left = left - 1 - #q // 120; if left <= 0 then break end; l[#l + 1] = q end end
+  if max then l = {}; for _, q in ipairs(m.strokes) do left = left - U.cost(q); if left <= 0 then break end; l[#l + 1] = q end end
   U.draw_strokes(g, l, x, y, s)
   for _, t in ipairs(m.stamps) do
     if left then left = left - 9; if left <= 0 then break end end
@@ -222,7 +222,7 @@ function S.walk(gg)
   U.bar(gg, { { 'Back', U.back }, { '<', function() U.page.walk = i - 1 end, { off = i == 1 } }, { '>', function() U.page.walk = i + 1 end, { off = i == n } } })
 end
 local function setup()
-  pad = U.pad({ x = 12, y = 14, w = MW, h = MH, strokes = map.strokes, pen = pad and pad.pen or 4 })
+  pad = U.pad({ x = 12, y = 14, w = MW, h = MH, strokes = map.strokes, pen = pad and pad.pen or 4, kind = pad and pad.kind, shape = pad and pad.shape })
   pad.changed = function() map.strokes = pad.strokes; save() end
 end
 function S.draw(gg)
@@ -231,8 +231,7 @@ function S.draw(gg)
   if type(pad.live) == 'table' then U.draw_strokes(gg, { pad.live }, pad.x, pad.y) end
   if #map.strokes + #map.stamps == 0 and not pad.live then U.center(gg, 0, W, 240, 'Draw a coast, a river, a border', 'medium'); U.center(gg, 0, W, 272, 'or choose a stamp and tap the map', 'medium') end
   for _, p in ipairs(map.pins) do gg:circle(pad.x + p.x, pad.y + p.y, 5, { fill = true }) end
-  for i, b in ipairs({ { 'Fine', 2 }, { 'Pen', 4 }, { 'Brush', 9 }, { 'Eraser', 0 } }) do U.btn(gg, 12 + (i - 1) * 93, 546, 87, 46, b[1], function() tool, pad.pen, moving = 'pen', b[2], nil end, { on = tool == 'pen' and pad.pen == b[2], font = 'small' }) end
-  U.btn(gg, 384, 546, 84, 46, 'Undo', function() U.pad_undo(pad) end, { font = 'small', off = not pad.before })
+  U.pen_row(gg, pad, { y = 546, h = 46, on = tool == 'pen', pick = function() tool, moving = 'pen', nil end })
   for i, s in ipairs(STAMPS) do
     local x, y = 12 + (i - 1) % 5 * 92, 600 + (i - 1) // 5 * 66
     gg:rect(x, y, 88, 62, { line_width = tool == s[1] and 5 or 1, radius = 10 }); s[2](U.pen(gg, x + 18, y + 5, 0.86))

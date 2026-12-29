@@ -238,7 +238,7 @@ function S.cut(gg)
   local z = box()
   if not pale then gg:rect(x, y, z[1], z[2], { fill = true }) end
   draw_cuts(gg, cuts, x, y, 1, nil, pale)
-  if live then draw_cuts(gg, { live }, x, y, 1, nil, pale) end
+  if live and not U.skip then draw_cuts(gg, { live }, x, y, 1, nil, pale) end
   trim(gg, x, y, z[1], z[2], 8); if pale then gg:rect(x - 2, y - 2, z[1] + 4, z[2] + 4, { line_width = 2, radius = 1 }) end
   for i, g in ipairs(GOUGES) do U.btn(gg, 12 + (i - 1) * 115, 536, 109, 50, g[1], function() gouge = g[2]; if tool ~= 'stamp' then tool = 'cut' end end, { on = tool ~= 'ink' and gouge == g[2] }) end
   U.btn(gg, 357, 536, 111, 50, 'Ink back', function() tool = 'ink' end, { on = tool == 'ink' })
@@ -304,15 +304,15 @@ U.run(S, {
     local inside = x >= 0 and y >= 0 and x < z[1] and y < z[2]
     if ev.phase == 'down' then
       if not inside or full then return false end
-      if tool ~= 'stamp' then live = { w = tool == 'ink' and 114 or gouge, op = next_op(), x, y }; shown = { x, y } end
+      if tool ~= 'stamp' then live = { w = tool == 'ink' and 114 or gouge, op = next_op(), x, y }; shown = { x, y }; U.quick(live, function(gg) draw_cuts(gg, { live }, px, py, 1, nil, pale); trim(gg, px, py, z[1], z[2], 8) end) end
       return true
     end
     if tool == 'stamp' then if ev.phase == 'up' and inside and not full then place(x, y); return true end return false end
     if not live then return false end
     x, y = math.max(0, math.min(z[1] - 1, x)), math.max(0, math.min(z[2] - 1, y))
     if math.abs(x - live[#live - 1]) + math.abs(y - live[#live]) >= 4 then live[#live + 1] = x; live[#live + 1] = y end
-    if ev.phase == 'up' then local w, op = live.w, live.op; local z = U.smooth(live, 0.9); z.w, z.op = w, op; cuts[#cuts + 1] = z; U.inked = true; live, redo = nil, {}; changed()
-    elseif math.abs(x - shown[1]) + math.abs(y - shown[2]) >= 28 then shown = { x, y }
+    if ev.phase == 'up' then local w, op = live.w, live.op; local z = U.smooth(live, 0.9); z.w, z.op = w, op; cuts[#cuts + 1] = z; U.inked = true; live, redo = nil, {}; U.quick(nil); changed()
+    elseif math.abs(x - shown[1]) + math.abs(y - shown[2]) >= 6 then shown = { x, y }
     else hush = true end
     return true
   end,

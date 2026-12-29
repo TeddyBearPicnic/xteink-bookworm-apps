@@ -176,7 +176,7 @@ local function room(gg, y)
   gg:line(0, y - 1, W, y - 1); gg:line(0, y + 400, W, y + 400)
   if X.missing then
     gg:rect(40, y + 150, W - 80, 90, { fill = true, color = 0 }); gg:rect(40, y + 150, W - 80, 90, { line_width = 2, radius = 8 })
-    for i, l in ipairs(kit.wrap('The pictures are missing. Copy the bw2_ files to XTApps/bookworm/files on the card.', 'small', W - 110)) do
+    for i, l in ipairs(kit.wrap('The pictures are missing. Open Files and install Bookworm again.', 'small', W - 110)) do
       gg:text(56, y + 160 + (i - 1) * 22, l, { font = kit.font('small') })
     end
   end

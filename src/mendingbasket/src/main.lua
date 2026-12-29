@@ -264,9 +264,9 @@ end
 function S.sketch(gg)
   U.text(gg, 20, 14, 'A quick sketch', 'medium'); U.text(gg, 20, 46, 'Mark the spot that needs mending.')
   U.draw_pad(gg, pad)
-  for i, b in ipairs({ { 'Fine', 2 }, { 'Pen', 4 }, { 'Brush', 9 }, { 'Eraser', 0 } }) do U.btn(gg, 12 + (i - 1) * 116, 542, 108, 50, b[1], function() pad.pen = b[2] end, { on = pad.pen == b[2], font = 'small' }) end
-  U.btn(gg, 12, 604, 224, 54, 'Undo', function() U.pad_undo(pad) end, { off = not pad.before })
-  U.btn(gg, 244, 604, 224, 54, 'Clear', function() U.sure('Clear the sketch?', 'The drawing of its kind comes back.', 'Clear', function() pad.before, pad.strokes = pad.strokes, {}; pad.changed() end) end, { off = #pad.strokes == 0 })
+  U.pen_row(gg, pad, { y = 542, h = 50 })
+  U.btn(gg, 12, 604, 224, 54, 'Redo', function() U.pad_redo(pad) end, { off = #pad.future == 0 })
+  U.btn(gg, 244, 604, 224, 54, 'Clear', function() U.sure('Clear the sketch?', 'The drawing of its kind comes back.', 'Clear', function() U.pad_clear(pad) end) end, { off = #pad.strokes == 0 })
   U.bar(gg, { { 'Done', U.back, { on = true } } })
 end
 -- parts of all the things that wait; the same part is one line

@@ -38,14 +38,16 @@ function K.draw(gg, p, lw)
 end
 
 -- a pad: x, y, w, h on the screen; ox, oy: what is taken off to get the drawing's own units
-function K.pad(o) o.strokes, o.past, o.pen = o.strokes or {}, {}, o.pen or 4; return o end
+function K.pad(o) o.strokes, o.past, o.next, o.pen = o.strokes or {}, {}, {}, o.pen or 4; return o end
+local function show(pad) return pad.show or function(gg) U.draw_strokes(gg, { pad.live }, pad.x + (pad.ox or 0), pad.y + (pad.oy or 0)) end end
 function K.remember(pad)
   local c = {}
   for i, s in ipairs(pad.strokes) do c[i] = s end
-  pad.past[#pad.past + 1] = c
+  pad.past[#pad.past + 1] = c; pad.next = {}
   if #pad.past > 20 then table.remove(pad.past, 1) end
 end
-function K.undo(pad) local s = table.remove(pad.past); if s then pad.strokes = s; pad.changed() end end
+function K.undo(pad) local s = table.remove(pad.past); if s then pad.next[#pad.next + 1] = pad.strokes; pad.strokes = s; pad.changed() end end
+function K.redo(pad) local s = table.remove(pad.next); if s then pad.past[#pad.past + 1] = pad.strokes; pad.strokes = s; pad.changed() end end
 -- take a finger's movement; o.erase(x, y) rubs out and says whether it did, o.full(quiet) stops a new line
 function K.input(pad, ev)
   local x, y, ph = floor((ev.x or 0) - pad.x), floor((ev.y or 0) - pad.y), ev.phase
@@ -55,7 +57,7 @@ function K.input(pad, ev)
     pad.deny = pad.pen > 0 and pad.full and pad.full(true)
     if pad.deny then return true end
     x, y = x - (pad.ox or 0), y - (pad.oy or 0)
-    if pad.pen == 0 then K.remember(pad); pad.rub = { pad.erase(x, y) } else pad.live = { w = pad.pen, x, y } end
+    if pad.pen == 0 then K.remember(pad); pad.rub = { pad.erase(x, y) } else pad.live = { w = pad.pen, x, y }; U.quick(pad.live, show(pad)) end
     return true
   end
   if pad.deny then if ph == 'up' then pad.deny = nil; pad.full() end return true end      -- say it when the finger is up, or lifting it would close the note
@@ -65,12 +67,13 @@ function K.input(pad, ev)
   if pad.rub then if pad.erase(x, y) then pad.rub[1] = true end
   else
     local s = pad.live
-    if abs(x - s[#s - 1]) + abs(y - s[#s]) >= 4 then s[#s + 1] = x; s[#s + 1] = y end
+    if pad.shape then U.shape(pad.shape, s, x, y)
+    elseif abs(x - s[#s - 1]) + abs(y - s[#s]) >= 3 then s[#s + 1] = x; s[#s + 1] = y end
   end
   if ph == 'up' then
     if pad.rub then if pad.rub[1] then pad.changed() else table.remove(pad.past) end
-    else K.remember(pad); pad.strokes[#pad.strokes + 1] = U.smooth(pad.live, 1.1); U.inked = true; pad.changed() end
-    pad.live, pad.rub = nil, nil
+    else K.remember(pad); pad.live.x0, pad.live.y0 = nil, nil; pad.strokes[#pad.strokes + 1] = pad.shape and pad.live or U.smooth(pad.live, 1.1); U.inked = true; pad.changed() end
+    pad.live, pad.rub = nil, nil; U.quick(nil)
   end
   return true
 end

@@ -118,6 +118,7 @@ local function open(m)
   local s = strokes(m)
   cur = m
   pad = K.pad({ x = CX - R, y = CY - R, w = 2 * R, h = 2 * R, ox = R, oy = R, strokes = s, pen = set.pen })
+  pad.show = function(gg) local l = K.simplify(pad.live, 1); l.n, l.m, l.w = set.n, set.mirror, pad.live.w; draw(gg, { l }, CX, CY, 1) end
   pad.changed = function()
     local l = pad.strokes[#pad.strokes]
     if l and not l.n then
@@ -163,16 +164,13 @@ function S.home(gg)
   U.hit(20, 90, W - 40, 440, go)
   U.bar(gg, { { '+ New', new }, { 'Go on drawing', go, { on = true } } })
 end
-local PENS = { { 'Fine', 2 }, { 'Pen', 4 }, { 'Brush', 9 } }
 function S.draw(gg)
   if not pad then U.home(); return end
   if set.guides then guides(gg) end
   draw(gg, pad.strokes, CX, CY, 1)
-  if pad.live then local l = K.simplify(pad.live, 1); l.n, l.m, l.w = set.n, set.mirror, pad.live.w; draw(gg, { l }, CX, CY, 1) end
+  if pad.live and not U.skip then local l = K.simplify(pad.live, 1); l.n, l.m, l.w = set.n, set.mirror, pad.live.w; draw(gg, { l }, CX, CY, 1) end
   ring(gg, CX, CY, R + 2)
-  for i, b in ipairs(PENS) do U.btn(gg, 12 + (i - 1) * 92, 476, 86, 48, b[1], function() set.pen, pad.pen = b[2], b[2]; save_list() end, { on = set.pen == b[2], font = 'small' }) end
-  U.btn(gg, 288, 476, 86, 48, 'Undo', function() K.undo(pad) end, { font = 'small', off = #pad.past == 0 })
-  U.btn(gg, 380, 476, 88, 48, 'Clear', function() U.sure('Clear the circle?', 'Undo brings it back until you leave.', 'Clear', function() K.remember(pad); pad.strokes = {}; changed() end) end, { font = 'small', off = #pad.strokes == 0 })
+  U.pen_row(gg, pad, { y = 476, h = 48, rub = false, plain = true, pick = function(p) set.pen = p; save_list() end, undo = function() K.undo(pad) end, can_undo = #pad.past > 0, redo = function() K.redo(pad) end, can_redo = #pad.next > 0, clear = function() U.sure('Clear the circle?', 'Undo brings it back until you leave.', 'Clear', function() K.remember(pad); pad.strokes = {}; changed() end) end })
   U.text(gg, 14, 550, 'Petals')
   for i, n in ipairs({ 4, 6, 8, 10, 12 }) do U.btn(gg, 84 + (i - 1) * 78, 534, 72, 48, tostring(n), function() set.n = n; save_list() end, { on = set.n == n }) end
   U.btn(gg, 12, 592, 224, 48, set.mirror and 'Mirror is on' or 'Mirror is off', function() set.mirror = not set.mirror; save_list() end, { on = set.mirror, font = 'small' })

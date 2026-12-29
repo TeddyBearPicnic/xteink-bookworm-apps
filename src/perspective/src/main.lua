@@ -284,10 +284,10 @@ function S.sketch(gg)
   local hint
   if mode == 'draw' then
     hint = #pad.strokes == 0 and #boxes == 0 and 'Draw with your finger, along the lines.' or sk.name
-    for i, b in ipairs({ { 'Fine', 2 }, { 'Pen', 3 }, { 'Brush', 8 }, { 'Eraser', 0 } }) do U.btn(gg, 12 + (i - 1) * 116, 540, 108, 52, b[1], function() pad.pen = b[2] end, { on = pad.pen == b[2] }) end
-    U.btn(gg, 12, 602, 108, 52, 'Undo', function() U.pad_undo(pad) end, { off = not pad.before })
+    U.pen_row(gg, pad, { y = 540, h = 52, sizes = { 2, 3, 8 } })
+    U.btn(gg, 12, 602, 108, 52, 'Redo', function() U.pad_redo(pad) end, { off = #pad.future == 0 })
     U.btn(gg, 128, 602, 224, 52, sk.grid and 'Hide the grid' or 'Show the grid', function() sk.grid = not sk.grid; save_list() end)
-    U.btn(gg, 360, 602, 108, 52, 'Clear', function() U.sure('Clear the drawing?', 'The grid and the boxes stay.', 'Clear', function() pad.before, pad.strokes = pad.strokes, {}; save() end) end, { off = #pad.strokes == 0 })
+    U.btn(gg, 360, 602, 108, 52, 'Clear', function() U.sure('Clear the drawing?', 'The grid and the boxes stay.', 'Clear', function() U.pad_clear(pad) end) end, { off = #pad.strokes == 0 })
     U.btn(gg, 12, 664, W - 24, 54, 'Print', function() U.menu('Print', { { 'With the grid', function() export('grid') end }, { 'Without the grid', function() export('plain') end }, { 'Only the grid, to draw on paper', function() export('only') end } }) end)
   elseif mode == 'box' then
     local b = last_box()

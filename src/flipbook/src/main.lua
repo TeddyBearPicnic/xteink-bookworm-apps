@@ -132,7 +132,7 @@ local function step(d) at = (at - 1 + d) % #book.frames + 1 end
 
 local function setup()
   local f = book.frames[at]
-  pad = K.pad({ x = 12, y = 44, w = FW, h = FH, strokes = strokes(book, f), pen = pad and pad.pen or 4, frame = f, book = book })
+  pad = K.pad({ x = 12, y = 44, w = FW, h = FH, strokes = strokes(book, f), pen = pad and pad.pen or 4, shape = pad and pad.shape, frame = f, book = book })
   pad.changed = function() keep(pad.book, pad.frame, pad.strokes) end
   pad.erase = function(x, y) return K.rub(pad, x, y, 12) end
   pad.full = function(quiet) if #pad.strokes < LINES then return false end; if quiet then return true end; U.say('This frame is full', 'It holds ' .. LINES .. ' lines. Rub something out, or go on in the next frame.'); return true end
@@ -217,7 +217,6 @@ function S.frames(gg)
         save_list(); U.home() end) end } }) end } })
 end
 
-local PENS = { { 'Fine', 2 }, { 'Pen', 4 }, { 'Brush', 9 }, { 'Eraser', 0 } }
 -- the frame before, in little dashes; thin whole lines when there are too many for dashes
 local function trace(gg, list)
   local len = 0
@@ -257,9 +256,8 @@ function S.draw(gg)
   if pad.live then U.draw_strokes(gg, { pad.live }, pad.x, pad.y) end
   gg:rect(pad.x - 2, pad.y - 2, FW + 4, FH + 4, { line_width = 2, radius = 2 })
   if #pad.strokes == 0 and not pad.live then U.center(gg, 0, W, pad.y + 156, at == 1 and 'Draw here with your finger' or 'Trace it, and change it a little') end
-  for i, b in ipairs(PENS) do U.btn(gg, 12 + (i - 1) * 92, 400, 86, 48, b[1], function() pad.pen = b[2] end, { on = pad.pen == b[2], font = 'small' }) end
-  U.btn(gg, 380, 400, 88, 48, 'Undo', function() K.undo(pad) end, { font = 'small', off = #pad.past == 0 })
-  U.btn(gg, 12, 458, 224, 48, ghost and 'Hide the frame before' or 'Show the frame before', function() ghost = not ghost end, { font = 'small', off = at == 1 })
+  U.pen_row(gg, pad, { y = 400, h = 48, plain = true, undo = function() K.undo(pad) end, can_undo = #pad.past > 0, redo = function() K.redo(pad) end, can_redo = #pad.next > 0 })
+  U.btn(gg, 12, 458, 224, 48, ghost and 'Hide last frame' or 'Show last frame', function() ghost = not ghost end, { font = 'small', off = at == 1 })
   U.btn(gg, 244, 458, 224, 48, 'Clear this frame', function() U.sure('Clear this frame?', nil, 'Clear', function() K.remember(pad); pad.strokes = {}; pad.changed() end) end, { font = 'small', off = #pad.strokes == 0 })
   for k = -1, 1 do                                               -- the frames around this one
     local i, x = at + k, 172 + k * 154

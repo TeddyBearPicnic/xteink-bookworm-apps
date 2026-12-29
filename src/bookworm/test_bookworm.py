@@ -14,7 +14,10 @@ def before(g):
     global nimg
     render.before(g); L = g.L; L.execute(old)
     st = L.globals().store
-    for f in os.listdir(ART): L.globals().tmp = open(os.path.join(ART, f), 'rb').read().decode('latin-1'); L.execute(f"store['{f}'] = tmp")
+    L.execute('pack = {}')
+    for f in os.listdir(ART): L.globals().tmp = open(os.path.join(ART, f), encoding='latin-1').read(); L.execute(f"pack['{f}'] = tmp")
+    L.execute('''ctx.package = { open_text = function(self, n, o) local d, at = assert(pack[n], n), 0
+      return { seek = function(s, p) at = p end, close = function() end, read_line = function() if at >= #d then return nil end local e = d:find('\\n', at + 1, true); local l = d:sub(at + 1, e - 1); at = e; assert(#l <= o.max_line_bytes); return l end } end }''')
     def dec(b):
         global nimg
         im = Image.open(io.BytesIO(b.encode('latin-1'))); im.load(); assert im.mode == '1'; nimg += 1; render.image_for(f'i{nimg}', im); return f'i{nimg}', im.width, im.height
@@ -66,7 +69,7 @@ read(50, 23, title='The Hobbit', author='J.R.R. Tolkien', book='b2'); assert HM(
 read(60, 24, title='The Hobbit', author='J.R.R. Tolkien', book='b2', fin=True, pct=100); assert HM().books == 1 and S().awards['book1'] and S().awards['h2']; shot('07-finished')
 L.execute('ctx.state.home.crumbs = 900')
 for tab, it in (('Wall', 'Fairy lights'), ('Left', 'Sleepy cat'), ('Right', 'Little stove'), ('Seat', 'Toadstool'), ('Hats', 'Scholar cap')):
-    g.tap_label('Decorate'); g.tap_label(tab); g.tap_label(it); pr = [t for t in g.texts() if t.startswith('Get it')][0]; g.tap_label(pr)
+    g.tap_label('Decorate'); g.tap_label(tab); g.tap_label(it); pr = [t for t in g.texts() if t.startswith('Get it')]; [g.tap_label(x) for x in pr]
     if tab == 'Hats': shot('08-decorate')
     g.tap_label('Back')
 read(300, 25, hour=20); assert V().stage_key == 'grown'; shot('09-grown')
@@ -127,7 +130,7 @@ miss = L.eval('''(function() local X, R, o = __TEST.api.X, __TEST.api.R, {}
   for h = 0, 23 do for _, m in ipairs({1, 6}) do q(R.window({ hour=h, month=m })) end end; for n = 0, 5 do q('s_'..n) end; return table.concat(o, ' ') end)()'''); assert miss == '', miss
 print('most pictures alive', L.eval('maxalive'))
 # no pictures on the card: it says so; no statistics: still opens
-L.execute("on_leave(ctx); sv = store; store = {}; on_resume(ctx)"); assert 'pictures are missing' in texts(); L.execute('store = sv; on_leave(ctx)')
+L.execute("on_leave(ctx); sv = pack; pack = {}; on_resume(ctx)"); assert 'pictures are missing' in texts(); L.execute('pack = sv; on_leave(ctx)')
 # the sleep screen
 L.execute("saves=0; ctx.state.bw.hatched = true; ctx.state.bw.stage = 2; ctx.state.bw.base = ctx.state.bw.base - 6*3600; ctx.lock = { set_interval = function() end }; ctx.require = nil")
 L.execute(f"dofile([[{HERE}/lockscreen.lua]]); on_load(ctx)"); g.draw(); assert 'Greetings from' in texts(); shot('33-lock-card'); L.execute('ctx.state.home.lockcard = false'); g.draw(); shot('23-lock'); assert 'grown bookworm' in texts() and L.eval('saves') >= 1

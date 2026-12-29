@@ -204,11 +204,10 @@ function S.read(gg)
   U.bar(gg, { { 'Back', U.back } })
 end
 
-local PENS = { { 'Fine', 2 }, { 'Pen', 4 }, { 'Brush', 9 }, { 'Eraser', 0 } }
 local function setup()
   local k = SIZE[work.kind]
   local q = panels[p]
-  pad = U.pad({ x = (W - k[1]) // 2, y = 12, w = k[1], h = k[2], strokes = q.strokes, pen = pad and pad.pen or 4 })
+  pad = U.pad({ x = (W - k[1]) // 2, y = 12, w = k[1], h = k[2], strokes = q.strokes, pen = pad and pad.pen or 4, kind = pad and pad.kind, shape = pad and pad.shape })
   pad.changed = function() q.strokes = pad.strokes; save_panel(p) end
 end
 local function thing_at(x, y)
@@ -254,26 +253,25 @@ function S.draw(gg)
   if work.kind == 'comic' then
     U.center(gg, 0, W, y, moving and 'Tap where it should go' or tool == 'pen' and ('Panel ' .. p .. ' of 4') or tool == 'stamp' and 'Tap the panel to stamp, or tap a stamp to move it' or 'Tap the panel where the words go')
     y = y + 28
-    for i, b in ipairs(PENS) do U.btn(gg, 12 + (i - 1) * 116, y, 108, 48, b[1], function() tool, pad.pen, moving = 'pen', b[2], nil end, { on = tool == 'pen' and pad.pen == b[2], font = 'small' }) end
+    U.pen_row(gg, pad, { y = y, h = 48, on = tool == 'pen', pick = function() tool, moving = 'pen', nil end })
     y = y + 56
     for i, b in ipairs({ 'say', 'think', 'shout', 'box' }) do U.btn(gg, 12 + (i - 1) * 116, y, 108, 48, WORDS[b], function() tool, moving = b, nil end, { on = tool == b, font = 'small' }) end
     y = y + 56
     U.btn(gg, 12, y, 224, 48, 'Stamp: ' .. stamp, function() U.go('stamps') end, { on = tool == 'stamp', font = 'small' })
-    U.btn(gg, 244, y, 108, 48, 'Undo', function() U.pad_undo(pad) end, { font = 'small', off = not pad.before })
+    U.btn(gg, 244, y, 108, 48, 'Redo', function() U.pad_redo(pad) end, { font = 'small', off = #pad.future == 0 })
     U.btn(gg, 360, y, 108, 48, 'Clear', function() U.sure('Clear this panel?', nil, 'Clear', function() panels[p] = { strokes = {}, things = {} }; save_panel(p); pad = nil end) end, { font = 'small' })
     U.bar(gg, { { 'Done', U.back }, { '<', function() p = math.max(1, p - 1) end, { off = p == 1 } }, { '>', function() p = math.min(4, p + 1) end, { off = p == 4 } } })
   else
     y = y - 2
-    local pens = { 'Fine', 'Pen', 'Brush', 'Erase' }
-    for i, b in ipairs(PENS) do U.btn(gg, 6 + (i - 1) * 78, y, 74, 44, pens[i], function() tool, pad.pen, moving = 'pen', b[2], nil end, { on = tool == 'pen' and pad.pen == b[2], font = 'small' }) end
-    U.btn(gg, 318, y, 78, 44, 'Words', function()
+    U.pen_row(gg, pad, { y = y, h = 44, on = tool == 'pen', pick = function() tool, moving = 'pen', nil end })
+    U.btn(gg, 318, y + 48, 74, 40, 'Words', function()
       local m = {}
       for _, b in ipairs({ 'say', 'think', 'shout', 'box' }) do m[#m + 1] = { WORDS[b], function() tool, moving = b, nil end } end
       U.menu('Which kind?', m)
     end, { on = WORDS[tool] ~= nil, font = 'small' })
-    U.btn(gg, 400, y, 74, 44, 'Stamp', function() U.go('stamps') end, { on = tool == 'stamp', font = 'small' })
-    U.center(gg, 0, W, y + 52, moving and 'Tap where it should go' or tool ~= 'pen' and 'Tap the page to put it there' or p == 1 and 'The cover' or p == 8 and 'The back' or 'Page ' .. p)
-    U.bar(gg, { { 'Done', U.back, { font = 'small' } }, { 'Undo', function() U.pad_undo(pad) end, { font = 'small', off = not pad.before } }, { '<', function() p = math.max(1, p - 1) end, { off = p == 1 } }, { '>', function() p = math.min(8, p + 1) end, { off = p == 8 } } })
+    U.btn(gg, 396, y + 48, 74, 40, 'Stamp', function() U.go('stamps') end, { on = tool == 'stamp', font = 'small' })
+    U.center(gg, 0, 310, y + 58, moving and 'Tap where it should go' or tool ~= 'pen' and 'Tap the page to put it there' or p == 1 and 'The cover' or p == 8 and 'The back' or 'Page ' .. p)
+    U.bar(gg, { { 'Done', U.back, { font = 'small' } }, { 'Redo', function() U.pad_redo(pad) end, { font = 'small', off = #pad.future == 0 } }, { '<', function() p = math.max(1, p - 1) end, { off = p == 1 } }, { '>', function() p = math.min(8, p + 1) end, { off = p == 8 } } })
   end
   if tool ~= 'pen' or moving then U.hit(pad.x, pad.y, pad.w, pad.h, function() end) end
 end

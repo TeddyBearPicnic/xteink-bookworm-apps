@@ -63,11 +63,11 @@ tap = L.eval("function(x, y) on_input(ctx, {type='pointer', phase='down', x=x, y
 draw = L.eval("function() drawn = {}; images = {}; cmds = 0; on_draw(ctx, gg); return cmds end")
 
 B = lambda i: (4 + i * 94 + 5, 20)     # toolbar: Tool Undo Page Lock Clear
-TOOL_ROWS = ['Draw S', 'Draw M', 'Draw L', 'Erase', 'Text S', 'Text M', 'Text L', 'QR code']
+TOOL_ROWS = ['Draw S', 'Draw M', 'Draw L', 'Draw XL', 'Line', 'Box', 'Circle', 'Erase', 'Text S', 'Text M', 'Text L', 'QR code']
 def pick(name):                          # Tool opens the list; a row picks the tool and closes it
     tap(*B(0))
     i = TOOL_ROWS.index(name)
-    tap(100, 56 + 16 + 4 + i * 60 + 25)
+    tap(100, 56 + 16 + 4 + i * 58 + 25)
 g.on_load(g.ctx)
 # a stroke with 200 points -> saved, drawn with few commands
 ev('down', 100, 300)
@@ -258,6 +258,18 @@ assert back('down') is True and back('up') is True and 'Text S' not in labels()
 assert back('down') is True and back('up') is False
 draw()
 assert not any('ERR' in str(t) for t in g.drawn.values()), list(g.drawn.values())
+for k in list(g.store.keys()): g.store[k] = None
+g.ctx.state = L.table(); g.on_load(g.ctx); pick('Draw S')
+# shapes and the extra thick pen, with the page kept as one picture while the finger draws
+L.execute('''made, freed = 0, 0; ctx.layers = { create = function(self, w, h) made = made + 1; return { draw = function(self, fn) local c = cmds; fn(gg); cmds = c end, release = function() freed = freed + 1 end } end }''')
+for name, n in (('Line', 2), ('Box', 5), ('Circle', 26)):
+    pick(name); ev('down', 100, 300); ev('move', 150, 330); assert draw() == 2; ev('move', 200, 400); assert draw() == 2; ev('up', 200, 400); draw()
+    line = next(v for v in g.store.values() if v.startswith('S 100,300') or 'S 100,300' in v)
+    assert line.split('\n')[-1].count(',') == n, (name, line.split('\n')[-1])
+pick('Draw XL'); ev('down', 100, 500); ev('move', 150, 530); ev('up', 200, 540); draw(); assert any('S4 ' in g.store[k] for k in g.store.keys())
+g.on_leave(g.ctx); assert g.made == 1 and g.freed == 1
+
+for k in list(g.store.keys()): g.store[k] = None
 # lock screen entry draws the chosen page with a clock
 g.store['page1.txt'] = 'S 10,100 50,140 90,100\nT 20 200 3 good morning'
 g.store['lock.txt'] = '1\nclock'
@@ -278,7 +290,7 @@ assert 'good morning' in texts and '09:05' not in texts and '77%' not in texts, 
 # thick strokes on the lock screen too
 n_thin = draw()
 g.store['page1.txt'] = 'S3 10,100 50,140 90,100' + chr(10) + 'T 20 200 3 good morning'
-assert draw() == n_thin + 12, (n_thin, g.cmds)
+assert draw() == n_thin, (n_thin, g.cmds)
 # a QR code on the lock screen: an ID card page
 g.store['page1.txt'] = 'T 20 120 3 Omer Faruk' + chr(10) + 'Q 150 300 MECARD:N:Faruk,Omer;TEL:+905551112233;;'
 g.store['lock.txt'] = '1\nnoclock'

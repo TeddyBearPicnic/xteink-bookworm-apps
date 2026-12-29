@@ -444,9 +444,9 @@ function S.memory(gg)
   dial(gg, W - 44, 36, 28, lx, ly)
   if outline then draw_lines(gg, shape, SX, SY, 1, 1) end
   U.draw_pad(gg, pad)
-  for i, b in ipairs({ { 'Fine', 2 }, { 'Pen', 3 }, { 'Brush', 8 }, { 'Eraser', 0 } }) do U.btn(gg, 12 + (i - 1) * 116, 488, 108, 50, b[1], function() pad.pen = b[2] end, { on = pad.pen == b[2] }) end
-  U.btn(gg, 12, 548, 108, 50, 'Undo', function() U.pad_undo(pad) end, { off = not pad.before }); U.btn(gg, 128, 548, 224, 50, 'Outline to start', function() outline = not outline end, { on = outline })
-  U.btn(gg, 360, 548, 108, 50, 'Clear', function() if #pad.strokes > 0 then U.sure('Clear the paper?', nil, 'Clear', function() pad.before, pad.strokes = pad.strokes, {}; pad.changed() end) end end, { off = #pad.strokes == 0 })
+  U.pen_row(gg, pad, { y = 488, h = 50, sizes = { 2, 3, 8 } })
+  U.btn(gg, 12, 548, 108, 50, 'Redo', function() U.pad_redo(pad) end, { off = #pad.future == 0 }); U.btn(gg, 128, 548, 224, 50, 'Outline to start', function() outline = not outline end, { on = outline })
+  U.btn(gg, 360, 548, 108, 50, 'Clear', function() if #pad.strokes > 0 then U.sure('Clear the paper?', nil, 'Clear', function() U.pad_clear(pad) end) end end, { off = #pad.strokes == 0 })
   U.para(gg, 20, 616, W - 40, 'Where does the shadow side begin? Where is it darkest? How long is the shadow on the table, and which way does it fall?', 'small', 4)
   U.bar(gg, { { 'Back', U.back }, { 'Compare', function() if #pad.strokes == 0 then U.say('The paper is still empty', 'Draw what you remember first.') else U.go('compare') end end, { on = true } } })
 end

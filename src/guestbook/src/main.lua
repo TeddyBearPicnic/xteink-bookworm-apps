@@ -47,8 +47,7 @@ end
 function S.sign(gg)
   U.text(gg, 20, 12, 'Draw something, or just sign', 'medium'); U.text(gg, 20, 42, 'Use your finger.')
   if pad then U.draw_pad(gg, pad) end
-  for i, b in ipairs({ { 'Fine', 2 }, { 'Pen', 4 }, { 'Brush', 9 }, { 'Eraser', 0 } }) do U.btn(gg, 12 + (i - 1) * 93, 516, 87, 46, b[1], function() pad.pen = b[2] end, { on = pad.pen == b[2], font = 'small' }) end
-  U.btn(gg, 384, 516, 84, 46, 'Undo', function() U.pad_undo(pad) end, { font = 'small', off = not pad.before })
+  U.pen_row(gg, pad, { y = 516, h = 46, clear = function() U.pad_clear(pad) end })
   for i, f in ipairs({ { 'Your name', name, function(s) name = s end, 40 }, { 'A line for the hosts', line, function(s) line = s end, 100 } }) do
     local y = 574 + (i - 1) * 76
     gg:rect(12, y, W - 24, 68, { line_width = 2, radius = 10 }); U.text(gg, 24, y + 6, f[1]); U.text(gg, 24, y + 32, f[2] ~= '' and U.fit(f[2], W - 50, 'medium') or 'tap to write', f[2] ~= '' and 'medium' or 'small')

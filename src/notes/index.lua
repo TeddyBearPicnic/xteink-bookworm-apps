@@ -1,7 +1,7 @@
 -- Notes for XTOS Licorice, API 2.9. Freehand drawing, typed text and QR codes on up to 8 pages, kept in
 -- ctx.storage; the chosen page becomes the lock screen (lockscreen.lua draws it with a clock).
 --
--- Toolbar: Tool (shows the current one; opens Draw / Erase / Text S / Text M / Text L / QR code)
+-- Toolbar: Tool (shows the current one; opens Draw / Line / Box / Circle / Erase / Text S / Text M / Text L / QR code)
 -- | Undo | Page | Lock | Clear
 -- QR code: tap where it goes and type a link, a phone number, a contact card or Wi-Fi details.
 -- Erase cuts strokes where the finger passes (the rest stays) and removes text and QR codes it
@@ -20,9 +20,10 @@ local items = {}          -- current page: {k='s', pts={x1,y1,...}} | {k='t', x=
 local cur = nil           -- stroke being drawn
 local tool = 'draw'
 local fsize = 2           -- 1 small 2 medium 3 large
-local pen = 1             -- 1 thin 2 medium 3 thick
+local pen = 1             -- 1 thin 2 medium 3 thick 4 extra thick
+local shape = nil         -- 'line' | 'box' | 'circle'; nil: freehand
 local FNAMES = { 'small', 'medium', 'large' }
-local SIZE_TAG = { 'S', 'M', 'L' }
+local SIZE_TAG = { 'S', 'M', 'L', 'XL' }
 local status = ''
 local erase_snap = nil    -- the items before the erase gesture in progress changed anything
 local erase_undo = {}     -- { {before = list, after = list, n = count} }, newest last
@@ -62,7 +63,7 @@ local function parse(s)
       for x, y in line:gmatch('(%-?%d+),(%-?%d+)') do pts[#pts + 1] = tonumber(x); pts[#pts + 1] = tonumber(y) end
       -- "S2 ..." / "S3 ...": pen 2 or 3; plain "S ..." (older pages too) is the thin pen
       local w = tonumber(line:match('^S(%d) ')) or 1
-      if #pts >= 2 then list[#list + 1] = { k = 's', pts = pts, w = math.max(1, math.min(3, w)) } end
+      if #pts >= 2 then list[#list + 1] = { k = 's', pts = pts, w = math.max(1, math.min(4, w)) } end
     elseif kind == 'T' then
       local x, y, f, text = line:match('^T (%-?%d+) (%-?%d+) (%d) (.*)$')
       if x then list[#list + 1] = { k = 't', x = tonumber(x), y = tonumber(y), f = tonumber(f), text = text } end
@@ -130,28 +131,21 @@ local function draw_qr(gg, it, fonts)
   end
 end
 
--- pens: thin (1 px), medium (~3 px), thick (~5 px), drawn as the same line shifted by these offsets
-local PEN_OFFSETS = {
-  { { 0, 0 } },
-  { { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } },
-  { { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 },
-    { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 } },
-}
+-- pens: thin, medium, thick and extra thick
+local PEN_W = { 1, 3, 5, 9 }
 
 local function draw_stroke(gg, pts, w)
   local n = #pts
-  w = w or 1
-  if n == 2 then gg:circle(pts[1], pts[2], w == 1 and 1 or w); return end
+  w = PEN_W[w or 1] or 1
+  if n == 2 then gg:circle(pts[1], pts[2], math.max(1, (w + 1) // 2), { fill = true }); return end
   -- g:polyline takes a flat {x1, y1, x2, y2, ...} list; chunk long strokes to stay under its
   -- point limit, repeating the joint so the pieces connect
   local i = 1
   while i < n - 1 do
     local j = math.min(n, i + MAXPTS * 2 - 1)
-    for _, o in ipairs(PEN_OFFSETS[w] or PEN_OFFSETS[1]) do
-      local chunk = {}
-      for k = i, j, 2 do chunk[#chunk + 1] = pts[k] + o[1]; chunk[#chunk + 1] = pts[k + 1] + o[2] end
-      gg:polyline(chunk)
-    end
+    local chunk = {}
+    for k = i, j do chunk[#chunk + 1] = pts[k] end
+    gg:polyline(chunk, { line_width = w })
     i = j - 1
   end
 end
@@ -171,18 +165,20 @@ local BTNS = { 'Tool', 'Undo', 'Page', 'Lock', 'Clear' }
 local BW = 93
 
 -- the Tool button opens this list under the toolbar: { label, tool, text size }
-local TOOLS = { { 'Draw S', 'draw', 1 }, { 'Draw M', 'draw', 2 }, { 'Draw L', 'draw', 3 }, { 'Erase', 'erase' },
+local TOOLS = { { 'Draw S', 'draw', 1 }, { 'Draw M', 'draw', 2 }, { 'Draw L', 'draw', 3 }, { 'Draw XL', 'draw', 4 },
+                { 'Line', 'draw', nil, 'line' }, { 'Box', 'draw', nil, 'box' }, { 'Circle', 'draw', nil, 'circle' }, { 'Erase', 'erase' },
                 { 'Text S', 'text', 1 }, { 'Text M', 'text', 2 }, { 'Text L', 'text', 3 }, { 'QR code', 'qr' } }
 local tool_menu = false
-local MENU_X, MENU_Y, MENU_W, MENU_ROW = 4, TOP + 16, 220, 60
+local MENU_X, MENU_Y, MENU_W, MENU_ROW = 4, TOP + 16, 220, 58
 local function tool_label()
   if tool == 'erase' then return 'Erase' elseif tool == 'qr' then return 'QR code'
   elseif tool == 'text' then return 'Text ' .. SIZE_TAG[fsize] end
+  if shape then return ({ line = 'Line ', box = 'Box ', circle = 'Circle ' })[shape] .. SIZE_TAG[pen] end
   return 'Draw ' .. SIZE_TAG[pen]
 end
 local function tool_is(t)
   if t[2] ~= tool then return false end
-  if tool == 'text' then return t[3] == fsize elseif tool == 'draw' then return t[3] == pen end
+  if tool == 'text' then return t[3] == fsize elseif tool == 'draw' then return t[4] == shape and (t[4] ~= nil or t[3] == pen) end
   return true
 end
 
@@ -227,6 +223,11 @@ local function draw_tool_menu(gg, F)
   end
 end
 
+-- While the finger draws, the page is kept as one picture (a layer) and only the new line is put on
+-- it: two things to draw instead of the whole page, so the line follows the finger sooner.
+local sheet, sheet_ok = nil, false
+local building = false
+
 local function draw_impl(gg)
   gg:clear(0)
   local F = ctx.fonts
@@ -248,16 +249,47 @@ local function draw_impl(gg)
   if modal then draw_modal(gg, F); return end
   if tool_menu then draw_tool_menu(gg, F); return end
   draw_items(gg, items, F)
-  if cur then draw_stroke(gg, cur.pts, cur.w) end
+  if cur and not building then draw_stroke(gg, cur.pts, cur.w) end
   if eraser_at then pcall(function() gg:circle(eraser_at[1], eraser_at[2], ERASE_R) end) end
   if ERR then gg:text(6, H - 30, short('ERR ' .. ERR, 46), { font = small }) end
+end
+
+local function draw_quick(gg)
+  if not sheet_ok then
+    if sheet == nil then
+      local ok, l = pcall(function() return ctx.layers:create(W, H) end)
+      sheet = ok and l or false
+    end
+    if not sheet then return false end
+    building = true
+    local ok = pcall(function() sheet:draw(function(lg) if __PAINT then __PAINT(lg, draw_impl) else draw_impl(lg) end end) end)
+    building = false
+    if not ok then pcall(function() sheet:release() end); sheet = false; return false end
+    sheet_ok = true
+  end
+  gg:image(sheet, 0, 0)
+  draw_stroke(gg, cur.pts, cur.w)
+  return true
 end
 
 function on_draw(c, gg)
   G = gg or G
   if not G then return end
-  local ok, e = pcall(draw_impl, G)
+  local ok, e = pcall(function() if not (cur and not ERR and draw_quick(G)) then draw_impl(G) end end)
   if not ok then pcall(function() G:text(6, H - 60, short('draw ERR ' .. tostring(e), 46)) end) end   -- this frame only
+end
+
+-- the points of a line, a box or a circle from where the finger went down (x0, y0) to where it is
+local function shaped(kind, x0, y0, x, y)
+  if math.abs(x - x0) + math.abs(y - y0) < 6 then return { x0, y0 } end
+  if kind == 'line' then return { x0, y0, x, y } end
+  if kind == 'box' then return { x0, y0, x, y0, x, y, x0, y, x0, y0 } end
+  local p, n = {}, math.max(12, math.min(48, (math.abs(x - x0) + math.abs(y - y0)) // 8))
+  for i = 0, n do
+    local a = i * 2 * math.pi / n
+    p[#p + 1] = math.floor((x0 + x + (x - x0) * math.cos(a)) / 2 + 0.5); p[#p + 1] = math.floor((y0 + y + (y - y0) * math.sin(a)) / 2 + 0.5)
+  end
+  return p
 end
 
 local function refresh() if not rawget(_G, '__QUIET') then pcall(function() ctx:invalidate() end) end end
@@ -450,7 +482,7 @@ function on_input(c, ev)
         elseif x >= MENU_X and x < MENU_X + MENU_W and i >= 1 and i <= #TOOLS and y >= MENU_Y then
           local t = TOOLS[i]
           tool = t[2]
-          if t[2] == 'text' then fsize = t[3] elseif t[2] == 'draw' then pen = t[3] end
+          if t[2] == 'text' then fsize = t[3] elseif t[2] == 'draw' then shape = t[4]; pen = t[3] or pen end
           tool_menu = false
         else
           tool_menu = false                              -- a tap elsewhere closes the list
@@ -471,9 +503,10 @@ function on_input(c, ev)
       return
     end
     if ph == 'down' then
-      if y > TOP + 8 and tool == 'draw' then cur = { k = 's', pts = { x, y }, w = pen } end
+      if y > TOP + 8 and tool == 'draw' then cur = { k = 's', pts = { x, y }, w = pen }; cur.x, cur.y = x, y; sheet_ok = false end
     elseif ph == 'move' then
-      if cur then
+      if cur and shape then cur.pts = shaped(shape, cur.x, cur.y, x, math.max(TOP + 9, y))
+      elseif cur then
         local n = #cur.pts
         local dx, dy = x - cur.pts[n - 1], y - cur.pts[n]
         if dx * dx + dy * dy >= MIN_STEP * MIN_STEP then cur.pts[n + 1] = x; cur.pts[n + 2] = y end
@@ -481,7 +514,8 @@ function on_input(c, ev)
     elseif ph == 'up' then
       if cur then
         local n = #cur.pts
-        if x ~= cur.pts[n - 1] or y ~= cur.pts[n] then cur.pts[n + 1] = x; cur.pts[n + 2] = y end
+        if shape then cur.pts = shaped(shape, cur.x, cur.y, x, math.max(TOP + 9, y))
+        elseif x ~= cur.pts[n - 1] or y ~= cur.pts[n] then cur.pts[n + 1] = x; cur.pts[n + 2] = y end
         items[#items + 1] = cur; cur = nil
         save_page()
       elseif y < 46 then
@@ -506,4 +540,8 @@ function on_load(c)
   load_page(p)
 end
 
-function on_leave() save_page() end
+function on_leave()
+  if sheet then pcall(function() sheet:release() end) end
+  sheet, sheet_ok = nil, false
+  save_page()
+end

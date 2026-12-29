@@ -8,7 +8,7 @@ E('6'); T('Mirror'); T('Guide'); n0 = g.commands(); g.stroke([(300, 240), (330, 
 s = list(g.api.pad().strokes.values()); assert (s[0].n, s[0].m, s[1].n, s[1].m) == (8, True, 6, False)
 g.stroke([(300, 300), (479, 460)]); s = list(g.api.pad().strokes.values())[-1]; assert max(abs(v) for v in s.values() if isinstance(v, int)) < 224
 T('Undo'); assert len(g.api.pad().strokes) == 2; g.restart(); g.check(); T('Go on'); assert len(g.api.pad().strokes) == 2 and g.api.set().n == 6 and not g.api.set().guides
-T('Clear'); E('Clear'); g.check(); T('Undo'); assert len(g.api.pad().strokes) == 2
+T('Tools'); g.check(); T('Clear all'); E('Clear'); g.check(); T('Undo'); assert len(g.api.pad().strokes) == 2
 E('12'); T('Mirror'); T('Guide')
 for k in range(60):
     if any('This mandala is full' in x for x in g.texts()): break

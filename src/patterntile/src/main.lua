@@ -194,6 +194,7 @@ local function open(t)
   local s = strokes_of(t)
   pad = K.pad({ x = 12, y = 12, w = T + 2 * M, h = T + 2 * M, ox = M, oy = M, strokes = s, pen = 4 })
   pad.changed, pad.full = changed, full
+  pad.show = function(gg) draw_items(gg, look({ pad.live }, tile.layout, -M, -M, T + 2 * M, T + 2 * M, 1, pad.x, pad.y, 12)) end
   pad.erase = function(x, y) x, y = fold(tile.layout, x, y); return K.rub(pad, x, y, 12, function(a, b) return fold(tile.layout, a, b) end) end
 end
 local function shut() if tile and pad then tile.strokes = pad.strokes end; tile, pad, cache = nil, nil, {} end
@@ -228,26 +229,24 @@ function S.home(gg)
   U.bar(gg, { { '+ New tile', new, { on = true } } })
 end
 
-local PENS = { { 'Fine', 2 }, { 'Pen', 4 }, { 'Brush', 9 }, { 'Eraser', 0 } }
 function S.draw(gg)
   if not pad then U.home(); return end
   local rev = (tile.rev or 0) .. tile.layout
   local c = cache.pad
   if not c or c.rev ~= rev then c = { rev = rev, items = look(pad.strokes, tile.layout, -M, -M, T + 2 * M, T + 2 * M, 1, pad.x, pad.y, 420) }; cache.pad = c end
   draw_items(gg, c.items)
-  if pad.live then draw_items(gg, look({ pad.live }, tile.layout, -M, -M, T + 2 * M, T + 2 * M, 1, pad.x, pad.y, 12)) end
+  if pad.live and not U.skip then draw_items(gg, look({ pad.live }, tile.layout, -M, -M, T + 2 * M, T + 2 * M, 1, pad.x, pad.y, 12)) end
   for _, r in ipairs({ { 0, 0, W, 11 }, { 0, 469, W, 24 }, { 0, 0, 11, 480 }, { 469, 0, 11, 480 } }) do gg:rect(r[1], r[2], r[3], r[4], { fill = true, color = 0 }) end
   gg:rect(10, 10, 460, 460, { line_width = 1, radius = 1 })
   local x, y, e = pad.x + M, pad.y + M, 26                        -- the square: corners and thin sides
   gg:rect(x - 1, y - 1, T + 2, T + 2, { line_width = 1, radius = 1 })
   for _, q in ipairs({ { x, y, 1, 1 }, { x + T, y, -1, 1 }, { x, y + T, 1, -1 }, { x + T, y + T, -1, -1 } }) do gg:polyline({ q[1] + e * q[3], q[2], q[1], q[2], q[1], q[2] + e * q[4] }, { line_width = 4 }) end
   if #pad.strokes == 0 and not pad.live then U.center(gg, 0, W, 214, 'Draw in the square,', 'medium'); U.center(gg, 0, W, 244, 'and over its edges too', 'medium') end
-  for i, b in ipairs(PENS) do U.btn(gg, 12 + (i - 1) * 92, 482, 86, 48, b[1], function() tool, pad.pen = 'pen', b[2] end, { on = tool == 'pen' and pad.pen == b[2], font = 'small' }) end
-  U.btn(gg, 380, 482, 88, 48, 'Stamp', function() U.go('stamps') end, { on = tool == 'stamp', font = 'small' })
+  U.pen_row(gg, pad, { y = 482, h = 48, plain = true, on = tool == 'pen', pick = function() tool = 'pen' end, undo = function() K.undo(pad) end, can_undo = #pad.past > 0, redo = function() K.redo(pad) end, can_redo = #pad.next > 0 })
   -- how it looks from further away
   window(gg, 'strip', pad.strokes, tile.layout, 14, 544, W - 28, 176, 88, 380, rev)
   U.hit(14, 544, W - 28, 176, function() U.go('view') end)
-  U.bar(gg, { { 'Done', U.back }, { 'Undo', function() K.undo(pad) end, { off = #pad.past == 0 } }, { 'Repeat', function() U.go('view') end }, { 'More', function()
+  U.bar(gg, { { 'Done', U.back }, { 'Stamp', function() if tool == 'stamp' then tool = 'pen' else U.go('stamps') end end, { on = tool == 'stamp' } }, { 'Repeat', function() U.go('view') end }, { 'More', function()
     U.menu(tile.name, { { 'Print or share', print_menu }, { 'Rename', function() U.ask('Name of the tile', tile.name, function(s) if s ~= '' then tile.name = s; save_list() end end, 40) end },
       { 'Make a copy to change', function()
         local id = 0

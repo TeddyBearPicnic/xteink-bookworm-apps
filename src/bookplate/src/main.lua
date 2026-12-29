@@ -263,9 +263,9 @@ end
 function S.draw(gg)
   U.text(gg, 20, 14, 'Draw your own picture', 'medium'); U.text(gg, 20, 44, 'It is printed at half this size, so big shapes work best.')
   U.draw_pad(gg, pad)
-  for i, b in ipairs({ { 'Fine', 4 }, { 'Pen', 9 }, { 'Brush', 18 }, { 'Eraser', 0 } }) do U.btn(gg, 12 + (i - 1) * 116, 532, 108, 52, b[1], function() pad.pen = b[2] end, { on = pad.pen == b[2], font = 'small' }) end
-  U.btn(gg, 12, 594, 224, 52, 'Undo', function() U.pad_undo(pad) end, { font = 'small', off = not pad.before })
-  U.btn(gg, 244, 594, 224, 52, 'Start again', function() U.sure('Wipe the drawing away?', 'Undo brings it back while you are on this page.', 'Wipe', function() pad.before = pad.strokes; pad.strokes = {}; pad.changed() end) end, { font = 'small', off = #pad.strokes == 0 })
+  U.pen_row(gg, pad, { y = 532, h = 52, sizes = { 4, 9, 18 } })
+  U.btn(gg, 12, 594, 224, 52, 'Redo', function() U.pad_redo(pad) end, { font = 'small', off = #pad.future == 0 })
+  U.btn(gg, 244, 594, 224, 52, 'Start again', function() U.sure('Wipe the drawing away?', 'Undo brings it back while you are on this page.', 'Wipe', function() U.pad_clear(pad) end) end, { font = 'small', off = #pad.strokes == 0 })
   U.bar(gg, { { 'Done', function() U.back(); if U.cur == 'motif' then U.back() end end, { on = true } } })
 end
 function S.words(gg)

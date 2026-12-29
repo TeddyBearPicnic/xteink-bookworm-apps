@@ -4,7 +4,7 @@
     {
       "app_id": "bookworm",
       "name": "Bookworm",
-      "version": "2.2.1",
+      "version": "2.3.0",
       "package": "packages/bookworm.xtapp",
       "devices": [
         "X4 Pro"
@@ -94,7 +94,7 @@
     {
       "app_id": "storymap",
       "name": "Story Map",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "package": "packages/storymap.xtapp",
       "devices": [
         "X4 Pro"
@@ -150,7 +150,7 @@
     {
       "app_id": "flipbook",
       "name": "Flipbook",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "package": "packages/flipbook.xtapp",
       "devices": [
         "X4 Pro"
@@ -164,7 +164,7 @@
     {
       "app_id": "mandala",
       "name": "Mandala",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "package": "packages/mandala.xtapp",
       "devices": [
         "X4 Pro"
@@ -234,7 +234,7 @@
     {
       "app_id": "fieldnotes",
       "name": "Field Notes",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "package": "packages/fieldnotes.xtapp",
       "devices": [
         "X4 Pro"
@@ -262,7 +262,7 @@
     {
       "app_id": "guestbook",
       "name": "Guest Book",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "package": "packages/guestbook.xtapp",
       "devices": [
         "X4 Pro"
@@ -276,7 +276,7 @@
     {
       "app_id": "comicmaker",
       "name": "Comic Maker",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "package": "packages/comicmaker.xtapp",
       "devices": [
         "X4 Pro"

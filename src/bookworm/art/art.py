@@ -6,15 +6,16 @@ from PIL import Image
 SW, SH = 480, 400
 BASE = 332                      # the top of the seat
 CX = 240
-R_OF = {1: 31, 2: 39, 3: 46, 4: 51}
+R_OF = {1: 36, 2: 42, 3: 48, 4: 52}
+Z = 3                           # drawn three times as large without soft edges, so every line comes out whole and black
 BAY = np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]]) / 16 + 1/32
 W_, K_ = 1.0, 0.0
 
 class P:
     def __init__(s, w=SW, h=SH):
         s.w, s.h = w, h
-        s.sf = C.ImageSurface(C.FORMAT_RGB24, w, h); s.c = C.Context(s.sf)
-        s.c.set_source_rgb(1, 1, 1); s.c.paint()
+        s.sf = C.ImageSurface(C.FORMAT_RGB24, w*Z, h*Z); s.c = C.Context(s.sf); s.c.scale(Z, Z)
+        s.c.set_antialias(C.ANTIALIAS_NONE); s.c.set_source_rgb(1, 1, 1); s.c.paint()
         s.c.set_line_join(C.LINE_JOIN_ROUND); s.c.set_line_cap(C.LINE_CAP_ROUND)
     def fs(s, fill=None, lw=3, ink=0.0):
         c = s.c
@@ -67,8 +68,19 @@ class P:
         s.c.select_font_face(font, C.FONT_SLANT_NORMAL, C.FONT_WEIGHT_BOLD if bold else C.FONT_WEIGHT_NORMAL); s.c.set_font_size(px)
         e = s.c.text_extents(t); s.c.set_source_rgb(col, col, col); s.c.move_to(x - e[2]/2 - e[0], y); s.c.show_text(t); s.c.new_path()
     def gray(s):
-        s.sf.flush(); a = np.frombuffer(s.sf.get_data(), np.uint8).reshape(s.h, s.w, 4)[:, :, 0].astype(float)/255
-        return a
+        """a pixel is ink when nearly half of it is; if not, it takes the tone of the rest, never a mix of the two"""
+        s.sf.flush(); a = np.frombuffer(s.sf.get_data(), np.uint8).reshape(s.h*Z, -1, 4)[:, :s.w*Z, 0].astype(float)/255
+        a = a.reshape(s.h, Z, s.w, Z).transpose(0, 2, 1, 3).reshape(s.h, s.w, Z*Z)
+        ink = a < .2; t = np.where(ink, np.nan, a)
+        with np.errstate(all='ignore'):
+            import warnings; warnings.simplefilter('ignore'); m = np.nanmedian(t, axis=2)
+        m = np.where(m > .97, 1, m)
+        return np.where(ink.sum(axis=2) >= 4, 0, np.nan_to_num(m, nan=0))
+    def ball(s, x, y, rx, ry, fill, lw=3, shade=.2):
+        """a round part of a creature, with its shadow side at the lower right"""
+        c = s.c; s.el(x, y, rx, ry, max(.4, fill-shade), 0)
+        c.save(); c.save(); c.translate(x, y); c.scale(rx, ry); c.new_sub_path(); c.arc(0, 0, 1, 0, 7); c.restore(); c.clip()
+        s.el(x-rx*.13, y-ry*.15, rx, ry, fill, 0); c.restore(); s.el(x, y, rx, ry, None, lw)
 def dots(a):
     h, w = a.shape; t = np.tile(BAY, (h//4+1, w//4+1))[:h, :w]
     return Image.fromarray(((a >= t)*255).astype(np.uint8)).convert('1', dither=0)
@@ -77,6 +89,11 @@ def dots(a):
 WALL, PANEL, FLOOR = 1.0, 0.90, 0.80
 def room(p):
     p.rect(0, 0, SW, 262, WALL, 0)
+    for x in range(0, SW, 48):                       # wallpaper: soft stripes with a sprig between them
+        p.rect(x, 0, 24, 262, .93, 0)
+        for i, y in enumerate(range(90 if x % 96 else 44, 250, 92)):
+            p.poly([(x+36, y+8), (x+36, y-1)], None, 1.4, False); p.poly([(x+36, y+4), (x+32, y)], None, 1.4, False); p.poly([(x+36, y+4), (x+40, y)], None, 1.4, False)
+            p.el(x+36, y-4, 2.2, 2.2, 0, 0)
     p.rect(0, 262, SW, 92, PANEL, 0)
     p.rect(0, 256, SW, 8, 1, 2)
     for x in range(30, SW, 60): p.rect(x-22, 278, 44, 62, None, 1.5)
@@ -84,6 +101,7 @@ def room(p):
     for y, xs in ((368, (90, 270, 420)), (384, (30, 190, 350))):
         p.poly([(0, y), (SW, y)], None, 1, False)
         for x in xs: p.poly([(x, y), (x, y+16)], None, 1, False)
+    p.el(240, 382, 186, 16, .5, 3); p.el(240, 382, 166, 11, 1, 2)          # a rug
 
 def window(p, k):
     time, winter = k[0], k[1] == 'w'
@@ -122,7 +140,7 @@ def shelf(p, n):
     p.rect(x, y, w, h, .86, 4, 3)
     for i in range(3): p.rect(x+7, y+8+i*68, w-14, 60, 1, 2.5)
     fills = [(9, 46, .15), (12, 40, .8), (8, 50, .5), (13, 44, 1), (9, 38, .3), (11, 50, .88), (8, 43, .1), (12, 47, .65)]
-    k = 0; want = [0, 2, 6, 11, 17, 24][n]
+    k = 0; want = [3, 5, 8, 12, 17, 24][n]
     for row in (0, 1, 2):
         bx, by = x+10, y+8+row*68+59
         for j in range(8):
@@ -133,11 +151,12 @@ def shelf(p, n):
                 p.rect(bx, by-bh, bw, bh, f, 2); p.poly([(bx+1, by-bh+8), (bx+bw-1, by-bh+8)], None if f > .3 else None, 1.5, False)
                 bx += bw+1
             k += 1
-        if n == 0 and row == 1:
-            p.path([(x+16, y+80), (x+40, y+100, x+18, y+118, x+16, y+80)], None, 1)
-    if n == 0:                                       # an empty shelf keeps a spider's thread and a jar
-        p.poly([(x+88, y+8), (x+88, y+34)], None, 1.5, False); p.el(x+88, y+38, 5, 5, .1, 0)
-        for s in (-1, 1): p.arc(x+88+s*6, y+38, 4, 6, 180, 360, 1.5)
+    if n < 3:                                        # room for more books: a picture and a trailing plant for now
+        p.rect(x+16, y+98, 34, 34, 1, 3, 2); p.heart(x+33, y+115, 9, .15)
+        for s, l in ((-1, 16), (1, 20), (0, 12)):
+            p.path([(x+78, y+116), (x+78+s*8, y+104, x+78+s*14, y+106, x+78+s*15, y+106+l)], None, 2)
+            for q in (.45, .75, 1): p.el(x+78+s*15*q, y+107+l*q*q-(4 if q < 1 else 0), 3.6, 3, .5, 1.6)
+        p.poly([(x+68, y+116), (x+88, y+116), (x+85, y+134), (x+71, y+134)], .75, 2.5)
     if n < 4:
         p.rect(x+66, y+174, 24, 28, .9, 2.5, 5); p.rect(x+68, y+168, 20, 7, .3, 2); p.el(x+74, y+192, 4, 4, .2, 0); p.el(x+83, y+195, 3, 3, .2, 0)
 
@@ -269,7 +288,7 @@ def seat(p, k):
         p.el(CX-9, y+44, 2, 3, .1, 0); p.el(CX+9, y+44, 2, 3, .1, 0)
 
 # ---------------------------------------------------------------- the creatures
-BODY = dict(worm=.93, ink=.80, dragon=.86)
+BODY = dict(worm=1.0, ink=.80, dragon=.92)
 def eyes(p, x, y, R, pose, wide=.44):
     e = R*wide; r = R*.215
     if pose in ('pet', 'treat', 'sleep', 'nap'):
@@ -347,17 +366,17 @@ def headc(stage): R = R_OF[stage]; return R, BASE - R*1.98 + (2 if stage < 3 els
 def worm(p, st, pose):
     R, hy = headc(st); f = BODY['worm']; y0 = BASE-2
     n = {1: 2, 2: 3, 3: 3, 4: 4}[st]
-    segs = [(.78, .50), (1.28, .42), (1.70, .34), (2.02, .24)][:n]
+    segs = [(.78, .50), (1.22, .42), (1.54, .34), (1.76, .24)][:n]
     for i in range(n-1, -1, -1):                    # the tail, curling round to the right
         dx, r = segs[i]; up = .22*max(0, i-1)
-        p.el(CX+dx*R, y0-r*R-up*R, r*R, r*R, f if i % 2 else .62, 3)
+        p.ball(CX+dx*R, y0-r*R-up*R, r*R, r*R, f if i % 2 else .66, 3)
         p.el(CX+dx*R-4, y0-2, 5, 4, .1, 0) if up == 0 else None
-    p.el(CX, y0-R*.62, R*.80, R*.66, f, 3)          # the tummy
+    p.ball(CX, y0-R*.62, R*.80, R*.66, f, 3)        # the tummy
     p.arc(CX, y0-R*.66, R*.62, R*.42, 25, 155, 2); 
     for s in (-1, 1): p.el(CX+s*R*.42, y0-1, R*.20, R*.12, .1, 0)
     for s in (-1, 1):                               # antennae
         p.path([(CX+s*R*.35, hy-R*.85), (CX+s*R*.42, hy-R*1.2, CX+s*R*.62, hy-R*1.35, CX+s*R*.80, hy-R*1.30)], None, 3.2); p.el(CX+s*R*.84, hy-R*1.28, R*.12, R*.12, .05, 0)
-    p.el(CX, hy, R*1.10, R, f, 3.4)
+    p.ball(CX, hy, R*1.10, R, f, 3.4)
     blush(p, CX, hy+R*.34, R)
     eyes(p, CX, hy+R*.10, R, pose); mouth(p, CX, hy+R*.46, R, pose)
     if st >= 3: glasses(p, CX, hy+R*.10, R)
@@ -381,15 +400,15 @@ def dragon(p, st, pose):
         k = R*(.62 if st < 3 else .8); x, y = CX+s*R*.7, y0-R*.85
         p.path([(x, y), (x+s*k*.6, y-k*1.0, x+s*k*1.2, y-k*.9, x+s*k*1.5, y-k*.8), (x+s*k*1.35, y-k*.3), (x+s*k*1.05, y-k*.35, x+s*k*1.0, y-k*.1, x+s*k*.95, y+k*.12), (x+s*k*.7, y-k*.05, x+s*k*.5, y+k*.1, x, y+k*.45)], .55, 3, True)
         p.poly([(x, y), (x+s*k*1.35, y-k*.75)], None, 2, False)
-    p.tube([(CX+R*.5, y0-R*.25), (CX+R*1.1, y0-R*.16), (CX+R*1.6, y0-R*.2), (CX+R*1.85, y0-R*.55)], R*.26, f)
-    p.heart(CX+R*1.88, y0-R*.78, R*.24, .15, 0)
-    p.el(CX, y0-R*.62, R*.80, R*.66, f, 3); p.el(CX, y0-R*.52, R*.5, R*.52, 1, 2)
+    p.tube([(CX+R*.5, y0-R*.25), (CX+R*1.1, y0-R*.16), (CX+R*1.5, y0-R*.2), (CX+R*1.68, y0-R*.55)], R*.26, f)
+    p.heart(CX+R*1.70, y0-R*.78, R*.24, .15, 0)
+    p.ball(CX, y0-R*.62, R*.80, R*.66, f, 3); p.el(CX, y0-R*.52, R*.5, R*.52, 1, 2)
     for q in (.3, .52, .74): p.arc(CX, y0-R*q-R*.12, R*.42, R*.10, 20, 160, 1.6)
     for s in (-1, 1): p.el(CX+s*R*.48, y0-R*.1, R*.26, R*.15, f, 3)
     for s in (-1, 1):                               # horns and ears
         p.path([(CX+s*R*.32, hy-R*.80), (CX+s*R*.40, hy-R*1.25, CX+s*R*.60, hy-R*1.35, CX+s*R*.74, hy-R*1.42), (CX+s*R*.82, hy-R*1.0, CX+s*R*.76, hy-R*.8, CX+s*R*.68, hy-R*.62)], 1, 3, True)
         p.path([(CX+s*R*.92, hy-R*.25), (CX+s*R*1.3, hy-R*.6, CX+s*R*1.5, hy-R*.45, CX+s*R*1.62, hy-R*.4), (CX+s*R*1.45, hy-R*.05, CX+s*R*1.2, hy+R*.08, CX+s*R*.98, hy+R*.15)], .55, 3, True)
-    p.el(CX, hy, R*1.10, R*.98, f, 3.4)
+    p.ball(CX, hy, R*1.10, R*.98, f, 3.4)
     for a, b in ((-.12, -.78), (.12, -.78), (0, -.6)): p.arc(CX+a*R, hy+b*R, R*.09, R*.08, 10, 170, 2)
     p.el(CX, hy+R*.50, R*.46, R*.30, 1, 2)
     for s in (-1, 1): p.el(CX+s*R*.13, hy+R*.36, 2, 2.6, .1, 0)

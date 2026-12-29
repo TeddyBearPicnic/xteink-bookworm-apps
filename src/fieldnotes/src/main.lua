@@ -199,8 +199,7 @@ function S.edit(gg)
   end
   if #pad.strokes == 0 and not pad.live then U.center(gg, 0, W, 180, 'Sketch it here with your finger', 'medium') end
   U.draw_pad(gg, pad)
-  for i, b in ipairs({ { 'Fine', 2 }, { 'Pen', 4 }, { 'Brush', 9 }, { 'Eraser', 0 } }) do U.btn(gg, 12 + (i - 1) * 93, 406, 87, 46, b[1], function() pad.pen = b[2] end, { on = pad.pen == b[2], font = 'small' }) end
-  U.btn(gg, 384, 406, 84, 46, 'Undo', function() U.pad_undo(pad) end, { font = 'small', off = not pad.before })
+  U.pen_row(gg, pad, { y = 406, h = 46, clear = function() U.pad_clear(pad) end })
   field(gg, 12, 462, 340, 'Its name, if you know it', n.name, function() choose('What is it called?', 'name', 60) end)
   gg:rect(360, 462, 108, 62, { line_width = 2, radius = 10 }); icon(gg, n.kind, 386, 465, 0.7); U.hit(360, 462, 108, 62, function() U.go('kind', 'change') end)
   field(gg, 12, 532, 270, 'Where', n.place, function() choose('Where was it?', 'place', 60) end)

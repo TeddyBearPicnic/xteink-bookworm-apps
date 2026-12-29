@@ -258,8 +258,7 @@ end
 function S.edit(gg)
   U.draw_pad(gg, pad)
   if #pad.strokes == 0 and not pad.live then U.center(gg, 0, W, 170, 'Sketch here with your finger', 'medium'); U.center(gg, 0, W, 202, 'Ten seconds is fine') end
-  for i, b in ipairs({ { 'Fine', 2 }, { 'Pen', 4 }, { 'Brush', 9 }, { 'Eraser', 0 } }) do U.btn(gg, 12 + (i - 1) * 93, 386, 87, 48, b[1], function() pad.pen = b[2] end, { on = pad.pen == b[2], font = 'small' }) end
-  U.btn(gg, 384, 386, 84, 48, 'Undo', function() U.pad_undo(pad) end, { font = 'small', off = not pad.before })
+  U.pen_row(gg, pad, { y = 386, h = 48, clear = function() U.pad_clear(pad) end })
   field(gg, 12, 446, W - 24, 'Title', 'title', 'from the label, or your own', 100)
   field(gg, 12, 514, W - 24, 'Maker', 'maker', 'who made it', 80)
   field(gg, 12, 582, 224, 'Year', 'year', 'or about when', 30); field(gg, 244, 582, 224, 'Room', 'room', 'where it hangs', 30)

@@ -1,15 +1,39 @@
--- The pictures: 1-bit PNGs drawn beforehand (tools: art.py), packed in a few small files
--- (bw2_00.bin ...) in the app's own folder; atlas.lua says where each one sits. A session may hold
+-- The pictures: 1-bit PNGs drawn beforehand (art/art.py), kept as text inside the app's own package, in
+-- lines of the same length (pic00.txt ...); atlas.lua says where each one sits. A session may hold
 -- eight decoded pictures, so what a screen no longer needs is released before new ones are made.
 local T = require('atlas')
 local X = { live = {}, missing = false, split = T.split }
 
+local CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+local function unpack64(s)
+  local ok, b = pcall(function() return ctx.base64:decode(s) end)
+  if ok and type(b) == 'string' then return b end
+  local v, out, n, bits = {}, {}, 0, 0
+  for i = 1, 64 do v[CH:byte(i)] = i - 1 end
+  for i = 1, #s do
+    local c = v[s:byte(i)]
+    if c then
+      n, bits = (n << 6 | c) & 0xffffff, bits + 6
+      if bits >= 8 then bits = bits - 8; out[#out + 1] = string.char(n >> bits & 255) end
+    end
+  end
+  return table.concat(out)
+end
 local function bytes(name)
   local e = T.pic[name]
   if not e then return nil end
-  local ok, s = pcall(function() return ctx.storage:read(string.format('bw2_%02d.bin', e[1])) end)
-  if not ok or type(s) ~= 'string' or #s < e[2] + e[3] then X.missing = true; return nil end
-  return s:sub(e[2] + 1, e[2] + e[3])
+  local got = {}
+  pcall(function()
+    local r = ctx.package:open_text(string.format('pic%02d.txt', e[1]), { max_line_bytes = 2048 })
+    pcall(function()
+      if e[2] > 0 then r:seek(e[2] * (T.line + 1)) end
+      for i = 1, (e[3] + T.line - 1) // T.line do got[i] = r:read_line() end
+    end)
+    r:close()
+  end)
+  local s = table.concat(got)
+  if #s < e[3] then X.missing = true; return nil end
+  return unpack64(s:sub(1, e[3]))
 end
 
 X.bytes = bytes
