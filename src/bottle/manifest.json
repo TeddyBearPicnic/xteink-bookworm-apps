@@ -1,0 +1,12 @@
+{
+  "app_id": "bottle",
+  "display_name": "Message in a Bottle",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Throw a message into a sea you share with friends and see what washes up",
+  "entry": "index.lua",
+  "api": "2.33",
+  "permissions": [
+    "net"
+  ]
+}

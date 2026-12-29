@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 # app: (title whose place gets the icon, version, [[start of a text, picture, y], ...])
 APPS = {
     'anki': ('Anki', '1.5.1', [['Done for now!', 'cards', 430]]),
-    'inkhome': (None, '1.3.5', []),
+    'inkhome': (None, '1.3.6', []),
     'tbr': (None, '1.2.3', [['No books on the wishlist', 'tbr', 330], ['Nothing planned yet', 'tbr', 330], ['No finished books', 'tbr', 330]]),
     'hlreview': ('Highlight Review', '1.3.3', [['No highlights yet', 'quote', 520], ['All done for today', 'quote', 420], ['Today: ', 'quote', 100]]),
     'dict': ('Dictionary', '1.3.1', [['No words yet', 'look', 330], ['Nothing to review now', 'look', 330], ['Tap the box and type', 'look', 330]]),
@@ -65,6 +65,20 @@ APPS = {
     'museumnotes': (None, '1.1.0', []),
     'cloudspotter': (None, '1.1.0', []),
     'casefiles': (None, '1.0.0', []),
+    'draculadays': (None, '1.0.0', []),
+    'frankpost': (None, '1.0.0', []),
+    'whichdoor': (None, '1.0.0', []),
+    'nightlibrary': (None, '1.0.0', []),
+    'bookoracle': (None, '1.0.0', []),
+    'marginghost': (None, '1.0.0', []),
+    'inheritance': (None, '1.0.0', []),
+    'missingperson': (None, '1.0.0', []),
+    'correspondence': (None, '1.0.0', []),
+    'nightradio': (None, '1.0.0', []),
+    'expeditionlog': (None, '1.0.0', []),
+    'penpal': (None, '1.0.0', []),
+    'bottle': (None, '1.0.0', []),
+    'timecapsule': (None, '1.0.0', []),
 }
 
 

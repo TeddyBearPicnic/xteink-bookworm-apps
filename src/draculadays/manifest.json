@@ -1,0 +1,10 @@
+{
+  "app_id": "draculadays",
+  "display_name": "Dracula As It Happens",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Dracula told on the days it happened: every diary entry, letter and telegram arrives on its own date",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

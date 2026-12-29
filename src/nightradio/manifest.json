@@ -1,0 +1,10 @@
+{
+  "app_id": "nightradio",
+  "display_name": "Night Radio",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "A small radio station for the small hours, read a line at a time: sea weather, callers, a serial",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

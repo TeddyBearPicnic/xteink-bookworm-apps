@@ -1,0 +1,10 @@
+{
+  "app_id": "frankpost",
+  "display_name": "Frankenstein by Post",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Mary Shelley's Frankenstein as letters through your door, one a day, every other day or once a week",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

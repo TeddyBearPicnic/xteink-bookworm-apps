@@ -1,0 +1,10 @@
+{
+  "app_id": "marginghost",
+  "display_name": "Margin Ghost",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Someone long gone has been writing in the margins of this old book. Write back",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

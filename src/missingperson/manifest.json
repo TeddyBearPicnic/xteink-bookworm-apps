@@ -1,0 +1,10 @@
+{
+  "app_id": "missingperson",
+  "display_name": "Missing Person",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Search the archive by any word you like, follow the names you find, and work out where Ida went",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

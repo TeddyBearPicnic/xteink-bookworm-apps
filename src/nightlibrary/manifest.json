@@ -1,0 +1,10 @@
+{
+  "app_id": "nightlibrary",
+  "display_name": "Night Library",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "A library that opens at dusk and lends one short bedtime tale a night",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

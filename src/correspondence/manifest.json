@@ -1,0 +1,10 @@
+{
+  "app_id": "correspondence",
+  "display_name": "The Correspondence",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Letters to and from a lighthouse keeper: choose your replies, wait for the post, see what comes of it",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

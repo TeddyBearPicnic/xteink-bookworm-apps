@@ -1,0 +1,10 @@
+{
+  "app_id": "inheritance",
+  "display_name": "The Inheritance",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "A great-aunt leaves you her house and twelve keys: one room and one letter a day, then a decision",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

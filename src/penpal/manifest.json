@@ -1,0 +1,12 @@
+{
+  "app_id": "penpal",
+  "display_name": "Pen Pal",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Letters between real people, reader to reader, that take as long as you choose to arrive",
+  "entry": "index.lua",
+  "api": "2.33",
+  "permissions": [
+    "net"
+  ]
+}

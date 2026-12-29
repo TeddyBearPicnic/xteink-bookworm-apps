@@ -1,0 +1,10 @@
+{
+  "app_id": "expeditionlog",
+  "display_name": "Expedition Log",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Lead a small party over the ice, one decision a day, and keep the log",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

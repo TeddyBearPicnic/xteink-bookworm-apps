@@ -1,0 +1,10 @@
+{
+  "app_id": "bookoracle",
+  "display_name": "Book Oracle",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Think of a question and let a line from a classic novel answer it; keep the ones that hit home",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

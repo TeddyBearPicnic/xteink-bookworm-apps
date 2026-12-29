@@ -1,0 +1,12 @@
+{
+  "app_id": "timecapsule",
+  "display_name": "Time Capsule Post",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Write to yourself or to a friend and choose the day it may be opened",
+  "entry": "index.lua",
+  "api": "2.33",
+  "permissions": [
+    "net"
+  ]
+}

@@ -1,0 +1,218 @@
+0	3	5	Jonathan Harker’s Journal			d001.txt	1
+1	4	5	Jonathan Harker’s Journal			d001.txt	2
+2	5	5	Jonathan Harker’s Journal	1	3	d002.txt	1
+2	5	5	Jonathan Harker’s Journal	2	3	d002.txt	2
+2	5	5	Jonathan Harker’s Journal	3	3	d003.txt	1
+2	5	5	Jonathan Harker’s Journal	1	2	d003.txt	2
+2	5	5	Jonathan Harker’s Journal	2	2	d004.txt	1
+4	7	5	Jonathan Harker’s Journal	1	2	d004.txt	2
+4	7	5	Jonathan Harker’s Journal	2	2	d005.txt	1
+5	8	5	Jonathan Harker’s Journal			d005.txt	2
+5	8	5	Jonathan Harker’s Journal			d006.txt	1
+6	9	5	Letter from Miss Mina Murray to Miss Lucy Westenra			d006.txt	2
+6	9	5	Letter, Lucy Westenra to Mina Murray			d007.txt	1
+9	12	5	Jonathan Harker’s Journal	1	2	d007.txt	2
+9	12	5	Jonathan Harker’s Journal	2	2	d008.txt	1
+12	15	5	Jonathan Harker’s Journal	1	2	d008.txt	2
+12	15	5	Jonathan Harker’s Journal	2	2	d009.txt	1
+12	15	5	Jonathan Harker’s Journal			d009.txt	2
+15	18	5	Jonathan Harker’s Journal			d010.txt	1
+16	19	5	Jonathan Harker’s Journal			d010.txt	2
+21	24	5	Letter, Lucy Westenra to Mina Murray	1	2	d011.txt	1
+21	24	5	Letter, Lucy Westenra to Mina Murray	2	2	d011.txt	2
+22	25	5	Dr. Seward’s Diary			d012.txt	1
+22	25	5	Letter, Quincey P. Morris to Hon. Arthur Holmwood			d012.txt	2
+23	26	5	Telegram from Arthur Holmwood to Quincey P. Morris			d013.txt	1
+25	28	5	Jonathan Harker’s Journal			d013.txt	2
+28	31	5	Jonathan Harker’s Journal			d014.txt	1
+33	5	6	Dr. Seward’s Diary			d014.txt	2
+45	17	6	Jonathan Harker’s Journal			d015.txt	1
+46	18	6	Dr. Seward’s Diary			d015.txt	2
+52	24	6	Jonathan Harker’s Journal			d016.txt	1
+53	25	6	Jonathan Harker’s Journal			d016.txt	2
+57	29	6	Jonathan Harker’s Journal			d017.txt	1
+58	30	6	Jonathan Harker’s Journal			d017.txt	2
+59	1	7	Dr. Seward’s Diary			d018.txt	1
+66	8	7	Dr. Seward’s Diary			d018.txt	2
+77	19	7	Dr. Seward’s Diary			d019.txt	1
+78	20	7	Dr. Seward’s Diary			d019.txt	2
+82	24	7	Mina Murray’s Journal			d020.txt	1
+84	26	7	Mina Murray’s Journal			d020.txt	2
+85	27	7	Mina Murray’s Journal			d021.txt	1
+90	1	8	Mina Murray’s Journal			d021.txt	2
+92	3	8	Mina Murray’s Journal			d022.txt	1
+95	6	8	Mina Murray’s Journal			d022.txt	2
+97	8	8	Cutting from The Dailygraph, 8 August	1	2	d023.txt	1
+97	8	8	Cutting from The Dailygraph, 8 August	2	2	d023.txt	2
+97	8	8	Mina Murray’s Journal			d024.txt	1
+98	9	8	Cutting from The Dailygraph, 8 August	1	2	d024.txt	2
+98	9	8	Cutting from The Dailygraph, 8 August	2	2	d025.txt	1
+99	10	8	Mina Murray’s Journal			d025.txt	2
+99	10	8	Mina Murray’s Journal			d026.txt	1
+100	11	8	Mina Murray’s Journal	1	2	d026.txt	2
+100	11	8	Mina Murray’s Journal	2	2	d027.txt	1
+101	12	8	Mina Murray’s Journal			d027.txt	2
+101	12	8	Letter, Sister Agatha, Hospital of St. Joseph and Ste. Mary, Budapest, to Miss Wilhelmina Murray			d028.txt	1
+102	13	8	Mina Murray’s Journal			d028.txt	2
+103	14	8	Mina Murray’s Journal			d029.txt	1
+104	15	8	Mina Murray’s Journal			d029.txt	2
+106	17	8	Mina Murray’s Journal			d030.txt	1
+106	17	8	Letter, Samuel F. Billington & Son, Solicitors, Whitby, to Messrs. Carter, Paterson & Co., London			d030.txt	2
+107	18	8	Mina Murray’s Journal			d031.txt	1
+108	19	8	Mina Murray’s Journal			d031.txt	2
+108	19	8	Dr. Seward’s Diary			d032.txt	1
+109	20	8	Dr. Seward’s Diary			d032.txt	2
+110	21	8	Letter, Messrs. Carter, Paterson & Co., London, to Messrs. Billington & Son, Whitby			d033.txt	1
+112	23	8	Dr. Seward’s Diary			d033.txt	2
+112	23	8	Lucy Westenra’s Diary			d034.txt	1
+113	24	8	Letter, Mina Harker to Lucy Westenra			d034.txt	2
+114	25	8	Lucy Westenra’s Diary			d035.txt	1
+119	30	8	Letter, Lucy Westenra to Mina Harker			d035.txt	2
+120	31	8	Letter, Arthur Holmwood to Dr. Seward			d036.txt	1
+121	1	9	Telegram, Arthur Holmwood to Seward			d036.txt	2
+122	2	9	Letter from Dr. Seward to Arthur Holmwood			d037.txt	1
+122	2	9	Letter, Abraham Van Helsing, M.D., D.Ph., D.Lit., etc., etc., to Dr. Seward			d037.txt	2
+123	3	9	Letter, Dr. Seward to Hon. Arthur Holmwood			d038.txt	1
+124	4	9	Dr. Seward’s Diary			d038.txt	2
+124	4	9	Telegram, Seward, London, to Van Helsing, Amsterdam			d039.txt	1
+125	5	9	Telegram, Seward, London, to Van Helsing, Amsterdam			d039.txt	2
+126	6	9	Telegram, Seward, London, to Van Helsing, Amsterdam			d040.txt	1
+126	6	9	Letter, Dr. Seward to Hon. Arthur Holmwood			d040.txt	2
+127	7	9	Dr. Seward’s Diary	1	2	d041.txt	1
+127	7	9	Dr. Seward’s Diary	2	2	d041.txt	2
+128	8	9	Dr. Seward’s Diary			d042.txt	1
+129	9	9	Dr. Seward’s Diary			d042.txt	2
+129	9	9	Lucy Westenra’s Diary			d043.txt	1
+130	10	9	Dr. Seward’s Diary			d043.txt	2
+131	11	9	Dr. Seward’s Diary			d044.txt	1
+132	12	9	Lucy Westenra’s Diary			d044.txt	2
+133	13	9	Dr. Seward’s Diary			d045.txt	1
+137	17	9	Lucy Westenra’s Diary			d045.txt	2
+137	17	9	Dr. Seward’s Diary			d046.txt	1
+137	17	9	Telegram, Van Helsing, Antwerp, to Seward, Carfax			d046.txt	2
+137	17	9	Memorandum Left by Lucy Westenra			d047.txt	1
+137	17	9	Letter, Mina Harker to Lucy Westenra			d047.txt	2
+138	18	9	The Pall Mall Gazette, 18 September	1	2	d048.txt	1
+138	18	9	The Pall Mall Gazette, 18 September	2	2	d048.txt	2
+138	18	9	Dr. Seward’s Diary			d049.txt	1
+138	18	9	Dr. Seward’s Diary	1	3	d049.txt	2
+138	18	9	Dr. Seward’s Diary	2	3	d050.txt	1
+138	18	9	Dr. Seward’s Diary	3	3	d050.txt	2
+138	18	9	Letter, Mina Harker to Lucy Westenra			d051.txt	1
+139	19	9	Dr. Seward’s Diary			d051.txt	2
+140	20	9	Report from Patrick Hennessey, M.D., M.R.C.S.L.K.Q.C.P.I., etc., etc., to John Seward, M.D			d052.txt	1
+140	20	9	Dr. Seward’s Diary			d052.txt	2
+140	20	9	Dr. Seward’s Diary	1	3	d053.txt	1
+140	20	9	Dr. Seward’s Diary	2	3	d053.txt	2
+140	20	9	Dr. Seward’s Diary	3	3	d054.txt	1
+142	22	9	Mina Harker’s Journal			d054.txt	2
+142	22	9	Dr. Seward’s Diary			d055.txt	1
+143	23	9	Mina Harker’s Journal			d055.txt	2
+144	24	9	Mina Harker’s Journal			d056.txt	1
+144	24	9	Letter, Van Helsing to Mrs. Harker			d056.txt	2
+145	25	9	The Westminster Gazette, 25 September			d057.txt	1
+145	25	9	The Westminster Gazette, 25 September			d057.txt	2
+145	25	9	Telegram, Mrs. Harker to Van Helsing			d058.txt	1
+145	25	9	Mina Harker’s Journal	1	2	d058.txt	2
+145	25	9	Mina Harker’s Journal	2	2	d059.txt	1
+145	25	9	Letter (By Hand), Van Helsing to Mrs. Harker			d059.txt	2
+145	25	9	Letter, Mrs. Harker to Van Helsing			d060.txt	1
+146	26	9	Jonathan Harker’s Journal			d060.txt	2
+146	26	9	Dr. Seward’s Diary	1	2	d061.txt	1
+146	26	9	Dr. Seward’s Diary	2	2	d061.txt	2
+146	26	9	Dr. Seward’s Diary	1	2	d062.txt	1
+146	26	9	Dr. Seward’s Diary	2	2	d062.txt	2
+147	27	9	Dr. Seward’s Diary			d063.txt	1
+147	27	9	Note Left by Van Helsing in His Portmanteau, Berkeley Hotel, Directed to John Seward, M.D			d063.txt	2
+148	28	9	Dr. Seward’s Diary			d064.txt	1
+149	29	9	Dr. Seward’s Diary			d064.txt	2
+149	29	9	Dr. Seward’s Diary	1	2	d065.txt	1
+149	29	9	Dr. Seward’s Diary	2	2	d065.txt	2
+149	29	9	Dr. Seward’s Diary	1	2	d066.txt	1
+149	29	9	Dr. Seward’s Diary	2	2	d066.txt	2
+149	29	9	Dr. Seward’s Diary			d067.txt	1
+149	29	9	Mina Harker’s Journal			d067.txt	2
+149	29	9	Dr. Seward’s Diary			d068.txt	1
+149	29	9	Mina Harker’s Journal			d068.txt	2
+149	29	9	Jonathan Harker’s Journal			d069.txt	1
+150	30	9	Dr. Seward’s Diary			d069.txt	2
+150	30	9	Jonathan Harker’s Journal			d070.txt	1
+150	30	9	Mina Harker’s Journal			d070.txt	2
+150	30	9	Dr. Seward’s Diary	1	2	d071.txt	1
+150	30	9	Dr. Seward’s Diary	2	2	d071.txt	2
+150	30	9	Mina Harker’s Journal	1	2	d072.txt	1
+150	30	9	Mina Harker’s Journal	2	2	d072.txt	2
+151	1	10	Dr. Seward’s Diary	1	2	d073.txt	1
+151	1	10	Dr. Seward’s Diary	2	2	d073.txt	2
+151	1	10	Jonathan Harker’s Journal	1	2	d074.txt	1
+151	1	10	Jonathan Harker’s Journal	2	2	d074.txt	2
+151	1	10	Jonathan Harker’s Journal			d075.txt	1
+151	1	10	Dr. Seward’s Diary			d075.txt	2
+151	1	10	Mina Harker’s Journal			d076.txt	1
+151	1	10	Jonathan Harker’s Journal			d076.txt	2
+151	1	10	Dr. Seward’s Diary	1	2	d077.txt	1
+151	1	10	Dr. Seward’s Diary	2	2	d077.txt	2
+151	1	10	Letter, Mitchell, Sons and Candy to Lord Godalming			d078.txt	1
+152	2	10	Mina Harker’s Journal			d078.txt	2
+152	2	10	Jonathan Harker’s Journal	1	2	d079.txt	1
+152	2	10	Jonathan Harker’s Journal	2	2	d079.txt	2
+152	2	10	Dr. Seward’s Diary			d080.txt	1
+153	3	10	Dr. Seward’s Diary	1	5	d080.txt	2
+153	3	10	Dr. Seward’s Diary	2	5	d081.txt	1
+153	3	10	Dr. Seward’s Diary	3	5	d081.txt	2
+153	3	10	Dr. Seward’s Diary	4	5	d082.txt	1
+153	3	10	Dr. Seward’s Diary	5	5	d082.txt	2
+153	3	10	Jonathan Harker’s Journal	1	3	d083.txt	1
+153	3	10	Jonathan Harker’s Journal	2	3	d083.txt	2
+153	3	10	Jonathan Harker’s Journal	3	3	d084.txt	1
+153	3	10	Jonathan Harker’s Journal			d084.txt	2
+153	3	10	Dr. Seward’s Diary	1	3	d085.txt	1
+153	3	10	Dr. Seward’s Diary	2	3	d085.txt	2
+153	3	10	Dr. Seward’s Diary	3	3	d086.txt	1
+153	3	10	Jonathan Harker’s Journal			d086.txt	2
+154	4	10	Jonathan Harker’s Journal			d087.txt	1
+154	4	10	Dr. Seward’s Phonograph Diary, Spoken by Van Helsing			d087.txt	2
+154	4	10	Jonathan Harker’s Journal			d088.txt	1
+155	5	10	Mina Harker’s Journal	1	2	d088.txt	2
+155	5	10	Mina Harker’s Journal	2	2	d089.txt	1
+155	5	10	Dr. Seward’s Diary			d089.txt	2
+155	5	10	Jonathan Harker’s Journal			d090.txt	1
+156	6	10	Jonathan Harker’s Journal			d090.txt	2
+161	11	10	Dr. Seward’s Diary			d091.txt	1
+165	15	10	Jonathan Harker’s Journal			d091.txt	2
+166	16	10	Jonathan Harker’s Journal			d092.txt	1
+167	17	10	Jonathan Harker’s Journal			d092.txt	2
+174	24	10	Jonathan Harker’s Journal			d093.txt	1
+174	24	10	Telegram, October 24th			d093.txt	2
+175	25	10	Dr. Seward’s Diary			d094.txt	1
+175	25	10	Dr. Seward’s Diary			d094.txt	2
+176	26	10	Dr. Seward’s Diary			d095.txt	1
+177	27	10	Dr. Seward’s Diary			d095.txt	2
+178	28	10	Dr. Seward’s Diary	1	2	d096.txt	1
+178	28	10	Dr. Seward’s Diary	2	2	d096.txt	2
+179	29	10	Dr. Seward’s Diary			d097.txt	1
+180	30	10	Dr. Seward’s Diary			d097.txt	2
+180	30	10	Mina Harker’s Journal			d098.txt	1
+180	30	10	Jonathan Harker’s Journal			d098.txt	2
+180	30	10	Mina Harker’s Journal			d099.txt	1
+180	30	10	Mina Harker’s Memorandum			d099.txt	2
+180	30	10	Mina Harker’s Journal			d100.txt	1
+180	30	10	Jonathan Harker’s Journal			d100.txt	2
+181	31	10	Jonathan Harker’s Journal			d101.txt	1
+181	31	10	Mina Harker’s Journal			d101.txt	2
+182	1	11	Jonathan Harker’s Journal			d102.txt	1
+182	1	11	Mina Harker’s Journal			d102.txt	2
+183	2	11	Jonathan Harker’s Journal			d103.txt	1
+183	2	11	Dr. Seward’s Diary			d103.txt	2
+183	2	11	Mina Harker’s Journal			d104.txt	1
+183	2	11	Mina Harker’s Journal			d104.txt	2
+184	3	11	Dr. Seward’s Diary			d105.txt	1
+185	4	11	Dr. Seward’s Diary			d105.txt	2
+185	4	11	Memorandum by Abraham Van Helsing			d106.txt	1
+185	4	11	Jonathan Harker’s Journal			d106.txt	2
+186	5	11	Memorandum by Abraham Van Helsing			d107.txt	1
+186	5	11	Dr. Seward’s Diary			d107.txt	2
+186	5	11	Dr. Van Helsing’s Memorandum			d108.txt	1
+187	6	11	Mina Harker’s Journal	1	2	d108.txt	2
+187	6	11	Mina Harker’s Journal	2	2	d109.txt	1
+188	7	11	Note, seven years after			d109.txt	2

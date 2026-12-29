@@ -46,3 +46,7 @@ whose data is licensed CC BY-SA 4.0; senses, example sentences and similar words
 Sentences from public-domain novels on [Project Gutenberg](https://www.gutenberg.org) by authors
 who died before 1956, translations left out, so they are free in the US and in life+70 countries.
 Each quote names its book and author on screen.
+
+## Story apps
+
+The texts in Dracula As It Happens (Bram Stoker), Frankenstein by Post (Mary Shelley) and Margin Ghost (Emily Brontë), and the lines in Book Oracle (Austen, Emily and Charlotte Brontë, Dickens, Mary Shelley, Stoker, Wilde), are in the public domain. They were taken from the [Standard Ebooks](https://standardebooks.org) editions, which are dedicated to the public domain (CC0). Everything else in the story apps was written for them and is MIT.

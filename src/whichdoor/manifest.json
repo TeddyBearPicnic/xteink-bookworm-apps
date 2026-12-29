@@ -1,0 +1,10 @@
+{
+  "app_id": "whichdoor",
+  "display_name": "Which Door",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Two or three doors in every room of a house that goes on longer than it should: choose, and see where you come out",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

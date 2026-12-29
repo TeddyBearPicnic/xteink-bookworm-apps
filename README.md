@@ -1,6 +1,6 @@
 # Bookworm & friends: a cosy look for the Xteink X4 Pro
 
-Fifty-three apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmware), restyled to look like one set and to be quick to use on e-ink. A small bookworm lives in most of them.
+More than sixty apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmware), restyled to look like one set and to be quick to use on e-ink. A small bookworm lives in most of them.
 
 ![Bookworm](docs/bookworm.png)
 ![My Library and Reading Home](docs/library-home.png)
@@ -8,17 +8,18 @@ Fifty-three apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmwar
 ![Wikipedia, Calendar, Timekeeper, TBR Planner](docs/tools.png)
 ![Ten of the small apps](docs/ten-new.png)
 ![The other twenty-nine small apps](docs/more-apps.png)
+![Ten of the story apps](docs/story-apps.png)
 ![Notebook, Highlight Review, Literary Clock, Word Clock](docs/notes-clocks.png)
 
-**Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library and thirty-nine small apps for reading, making and home. If you like the apps, star the original.
+**Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library, thirty-nine small apps for reading, making and home, and fifteen story apps. If you like the apps, star the original.
 
-> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** version 1.3's faster redrawing and smoother drawing, Bookworm 2.2, My Library filling itself, and all thirty-nine small apps. If something looks off, please open an issue with a photo.
+> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** version 1.3's faster redrawing and smoother drawing, Bookworm 2.2, My Library filling itself, all thirty-nine small apps, and all fifteen story apps. If something looks off, please open an issue with a photo.
 
 ## Install
 
 No custom firmware. It takes a few minutes.
 
-1. Download from the [latest release](https://github.com/TeddyBearPicnic/xteink-bookworm-apps/releases/latest): one zip has the main fourteen apps, the other the thirty-nine small ones. Or take single ones from [`packages`](packages).
+1. Download from the [latest release](https://github.com/TeddyBearPicnic/xteink-bookworm-apps/releases/latest): one zip has the main fourteen apps, one the thirty-nine small ones, and one the fifteen story apps. Or take single ones from [`packages`](packages).
 2. Connect the reader in USB mode and copy the `.xtapp` files to the top of its card, not inside a folder.
 3. **For Bookworm**, also copy the `XTApps` folder inside [`card`](card) onto the reader's card, merging it with the one there. Those are its pictures.
 4. On the reader, open **Files** (called **All Files** on some versions) with the **All** filter, tap a package, then **Install**.
@@ -88,6 +89,28 @@ And twenty-nine more, also without Wi-Fi:
 | For home and life | **Cloud Spotter** | Match the sky to a drawing and see the weather it often brings |
 
 Knot Book is not for climbing or lifting people. Its knots, and the folds in Fold It, were checked by geometry and by reasoning, not against a book. Cloud Spotter, Tea Cupboard and Sourdough give general guidance.
+
+### Story apps
+
+| | App | What it does |
+|---|---|---|
+| Alone, a little each day | **Dracula As It Happens** | The whole novel: every diary entry, letter and telegram arrives on its own date, from today or from 3 May |
+| Alone, a little each day | **Frankenstein by Post** | The whole novel in 56 letters, one a day, every other day or once a week |
+| Alone, a little each day | **The Inheritance** | A house and twelve keys: one room a day, and then a decision |
+| Alone, a little each day | **Margin Ghost** | Somebody long gone is writing in the margins of a library book. Write back |
+| Alone, a little each day | **The Correspondence** | Letters with a lighthouse keeper: how you answer decides how it ends |
+| Alone, a little each day | **Expedition Log** | Four people and a dog over the ice, one decision a day |
+| At bedtime | **Night Library** | Opens at eight in the evening and lends one short tale a night |
+| At bedtime | **Night Radio** | Sea weather, late callers and a serial, a line at a time |
+| At bedtime | **Which Door** | A house of 35 rooms with 14 ways out |
+| At bedtime | **Book Oracle** | Ask a question; a line from an old novel answers it |
+| Mysteries | **Case Files** | Solve a case from its documents, alone or as two detectives with half the evidence each |
+| Mysteries | **Missing Person** | Search an archive by any word, follow the names, find Ida |
+| With friends, over Wi-Fi | **Pen Pal** | Letters that take a day, a week or a fortnight to arrive |
+| With friends, over Wi-Fi | **Message in a Bottle** | Throw one into a sea that you share with your friends, and see what washes up |
+| With friends, over Wi-Fi | **Time Capsule Post** | Write to yourself, or to a friend, and choose the day it opens |
+
+The days can always be skipped if you would rather not wait. The three that go over Wi-Fi need a small mailbox that one of you runs for free on Cloudflare: see [`mailbox`](mailbox). Without one, Time Capsule Post still works for letters to yourself.
 
 ### Fill My Library with your books
 
