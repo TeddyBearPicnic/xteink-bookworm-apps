@@ -1,0 +1,291 @@
+{
+  "format": 1,
+  "apps": [
+    {
+      "app_id": "bookworm",
+      "name": "Bookworm",
+      "version": "2.2.1",
+      "package": "packages/bookworm.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "read",
+      "description": "A little bookworm that lives on your reading, in a room of its own. Reading earns crumbs for treats, hats and furniture; it grows, makes wishes. This version is not yet tried on a reader.",
+      "icon": "src/bookworm/icon.png",
+      "homepage": "README.md",
+      "license": "MIT",
+      "screenshots": [
+        "docs/bookworm.png"
+      ]
+    },
+    {
+      "app_id": "mylibrary",
+      "name": "My Library",
+      "version": "2.4.1",
+      "package": "packages/mylibrary.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "read",
+      "description": "Your books: shelf with covers and progress, book pages, Pick for me, stats, goal, badges, wishlist, quote jar, lock screen and desk widget. This version is not yet tried on a reader.",
+      "icon": "src/mylibrary/icon.png",
+      "homepage": "README.md",
+      "license": "MIT",
+      "screenshots": [
+        "docs/library-home.png"
+      ]
+    },
+    {
+      "app_id": "buddyread",
+      "name": "Buddy Read",
+      "version": "1.1.0",
+      "package": "packages/buddyread.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "read",
+      "description": "Read a book with a friend: notes by chapter stay sealed until you get there. Not yet tried on a reader.",
+      "icon": "src/buddyread/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "whoswho",
+      "name": "Who's Who",
+      "version": "1.1.0",
+      "package": "packages/whoswho.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "read",
+      "description": "The people in your book, how they are connected, and the family tree. Not yet tried on a reader.",
+      "icon": "src/whoswho/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "lendinglibrary",
+      "name": "Lending Library",
+      "version": "1.1.0",
+      "package": "packages/lendinglibrary.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "read",
+      "description": "The books you have lent out, with due slips and polite reminders. Not yet tried on a reader.",
+      "icon": "src/lendinglibrary/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "bookclub",
+      "name": "Book Club Kit",
+      "version": "1.1.0",
+      "package": "packages/bookclub.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "read",
+      "description": "The next meeting, whose pick it is, questions to ask, and ratings. Not yet tried on a reader.",
+      "icon": "src/bookclub/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "storymap",
+      "name": "Story Map",
+      "version": "1.1.0",
+      "package": "packages/storymap.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "read",
+      "description": "Draw the map of a book's world and pin what happened where. Not yet tried on a reader.",
+      "icon": "src/storymap/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "patternreader",
+      "name": "Pattern Reader",
+      "version": "1.1.0",
+      "package": "packages/patternreader.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "tools",
+      "description": "Knitting and crochet patterns one row at a time, with counters and what the short forms mean. Not yet tried on a reader.",
+      "icon": "src/patternreader/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "songbook",
+      "name": "Songbook",
+      "version": "1.1.0",
+      "package": "packages/songbook.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "tools",
+      "description": "Words with chords over them, big enough for a music stand: change the key, turn pages, see guitar shapes. Not yet tried on a reader.",
+      "icon": "src/songbook/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "sketchprompts",
+      "name": "Sketch Prompts",
+      "version": "1.1.0",
+      "package": "packages/sketchprompts.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "tools",
+      "description": "Something to draw: odd ideas, things around you, and poses made up on the spot, with a timer and a page of the days you drew. Not yet tried on a reader.",
+      "icon": "src/sketchprompts/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "flipbook",
+      "name": "Flipbook",
+      "version": "1.1.0",
+      "package": "packages/flipbook.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "tools",
+      "description": "Draw frames, flip them with the buttons, print them to cut and staple. Not yet tried on a reader.",
+      "icon": "src/flipbook/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "mandala",
+      "name": "Mandala",
+      "version": "1.1.0",
+      "package": "packages/mandala.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "tools",
+      "description": "Every stroke repeats around the circle; prints as a colouring page. Not yet tried on a reader.",
+      "icon": "src/mandala/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "stitchchart",
+      "name": "Stitch Chart",
+      "version": "1.1.0",
+      "package": "packages/stitchchart.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "tools",
+      "description": "Draw a cross-stitch chart, then follow it row by row. Not yet tried on a reader.",
+      "icon": "src/stitchchart/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "wordmagnets",
+      "name": "Word Magnets",
+      "version": "1.1.0",
+      "package": "packages/wordmagnets.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "tools",
+      "description": "Push word tiles around to make a poem. Not yet tried on a reader.",
+      "icon": "src/wordmagnets/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "plantdiary",
+      "name": "Plant Diary",
+      "version": "1.1.0",
+      "package": "packages/plantdiary.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "daily",
+      "description": "Your plants, their portraits, when to water them and what happened to them. Not yet tried on a reader.",
+      "icon": "src/plantdiary/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "pantry",
+      "name": "Pantry",
+      "version": "1.1.0",
+      "package": "packages/pantry.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "daily",
+      "description": "What is in the freezer, the fridge and the cupboard, how much, and since when. Not yet tried on a reader.",
+      "icon": "src/pantry/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "fieldnotes",
+      "name": "Field Notes",
+      "version": "1.1.0",
+      "package": "packages/fieldnotes.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "daily",
+      "description": "A nature journal: sketch it, place it, and see when it comes back. Not yet tried on a reader.",
+      "icon": "src/fieldnotes/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "sourdough",
+      "name": "Sourdough",
+      "version": "1.1.0",
+      "package": "packages/sourdough.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "daily",
+      "description": "Starter feedings, bake notes, and what to change next time. Not yet tried on a reader.",
+      "icon": "src/sourdough/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "guestbook",
+      "name": "Guest Book",
+      "version": "1.1.0",
+      "package": "packages/guestbook.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "daily",
+      "description": "Visitors draw, sign and leave a line. Not yet tried on a reader.",
+      "icon": "src/guestbook/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    },
+    {
+      "app_id": "comicmaker",
+      "name": "Comic Maker",
+      "version": "1.1.0",
+      "package": "packages/comicmaker.xtapp",
+      "devices": [
+        "X4 Pro"
+      ],
+      "category": "daily",
+      "description": "Draw four-panel comics and little fold-up zines with your finger, with speech bubbles and stamps, then print them. Not yet tried on a reader.",
+      "icon": "src/comicmaker/icon.png",
+      "homepage": "README.md",
+      "license": "MIT"
+    }
+  ]
+}
