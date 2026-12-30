@@ -13,7 +13,7 @@ More than sixty apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice fir
 
 **Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library, thirty-nine small apps for reading, making and home, and fifteen story apps. If you like the apps, star the original.
 
-> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** version 1.3's faster redrawing, version 1.5's quicker finger drawing, new pens and new design, Bookworm 2.5 with its three-dimensional room and bed, the new first-page pictures, My Library filling itself, all thirty-nine small apps, and all fifteen story apps. If something looks off, please open an issue with a photo.
+> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** version 1.3's faster redrawing, version 1.5's quicker finger drawing, new pens and new design, Bookworm 2.6 and the first-page pictures, now drawn like an old cartoon film, My Library filling itself, all thirty-nine small apps, and all fifteen story apps. If something looks off, please open an issue with a photo.
 
 ## Install
 
@@ -201,7 +201,7 @@ The mood picker needs moods, which EPUBs don't have. Add them yourself in `books
 ## Build it yourself
 
 - `src/` has each app, `look/` has the shared look.
-- The pictures are small 3D scenes, rendered with Blender (`pip install bpy`): Bookworm's in `src/bookworm/art3d`, the other apps' in `look/scenes3d.py`.
+- The pictures are drawn in Python with a brush like that of old cartoon films (`pip install cairocffi scipy`): Bookworm's in `src/bookworm/art`, the other apps' in `look/cels.py`, the icons in `look/icons.py`.
 - `python look/build.py` puts them together in `build/`. Add `--xtpack PATH` to make packages, with `xtpack.py` from the [original repo](https://github.com/omer-faruq-xteink/touch-licorice-apps).
 - `python look/icons.py` redraws the app icons.
 - `python tools/run_tests.py` runs the offline tests (`pip install lupa pillow segno`).

@@ -4,7 +4,7 @@
     {
       "app_id": "bookworm",
       "name": "Bookworm",
-      "version": "2.5.0",
+      "version": "2.6.0",
       "package": "packages/bookworm.xtapp",
       "devices": [
         "X4 Pro"
@@ -21,7 +21,7 @@
     {
       "app_id": "mylibrary",
       "name": "My Library",
-      "version": "2.6.0",
+      "version": "2.6.1",
       "package": "packages/mylibrary.xtapp",
       "devices": [
         "X4 Pro"
@@ -38,7 +38,7 @@
     {
       "app_id": "buddyread",
       "name": "Buddy Read",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "package": "packages/buddyread.xtapp",
       "devices": [
         "X4 Pro"
@@ -52,7 +52,7 @@
     {
       "app_id": "whoswho",
       "name": "Who's Who",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "package": "packages/whoswho.xtapp",
       "devices": [
         "X4 Pro"
@@ -66,7 +66,7 @@
     {
       "app_id": "lendinglibrary",
       "name": "Lending Library",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "package": "packages/lendinglibrary.xtapp",
       "devices": [
         "X4 Pro"
@@ -80,7 +80,7 @@
     {
       "app_id": "bookclub",
       "name": "Book Club Kit",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "package": "packages/bookclub.xtapp",
       "devices": [
         "X4 Pro"
@@ -94,7 +94,7 @@
     {
       "app_id": "storymap",
       "name": "Story Map",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "package": "packages/storymap.xtapp",
       "devices": [
         "X4 Pro"
@@ -108,7 +108,7 @@
     {
       "app_id": "patternreader",
       "name": "Pattern Reader",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "package": "packages/patternreader.xtapp",
       "devices": [
         "X4 Pro"
@@ -150,7 +150,7 @@
     {
       "app_id": "flipbook",
       "name": "Flipbook",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "package": "packages/flipbook.xtapp",
       "devices": [
         "X4 Pro"
@@ -164,7 +164,7 @@
     {
       "app_id": "mandala",
       "name": "Mandala",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "package": "packages/mandala.xtapp",
       "devices": [
         "X4 Pro"
@@ -178,7 +178,7 @@
     {
       "app_id": "stitchchart",
       "name": "Stitch Chart",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "package": "packages/stitchchart.xtapp",
       "devices": [
         "X4 Pro"
@@ -206,7 +206,7 @@
     {
       "app_id": "plantdiary",
       "name": "Plant Diary",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "package": "packages/plantdiary.xtapp",
       "devices": [
         "X4 Pro"
@@ -220,7 +220,7 @@
     {
       "app_id": "pantry",
       "name": "Pantry",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "package": "packages/pantry.xtapp",
       "devices": [
         "X4 Pro"
@@ -234,7 +234,7 @@
     {
       "app_id": "fieldnotes",
       "name": "Field Notes",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "package": "packages/fieldnotes.xtapp",
       "devices": [
         "X4 Pro"
@@ -248,7 +248,7 @@
     {
       "app_id": "sourdough",
       "name": "Sourdough",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "package": "packages/sourdough.xtapp",
       "devices": [
         "X4 Pro"
@@ -276,7 +276,7 @@
     {
       "app_id": "comicmaker",
       "name": "Comic Maker",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "package": "packages/comicmaker.xtapp",
       "devices": [
         "X4 Pro"

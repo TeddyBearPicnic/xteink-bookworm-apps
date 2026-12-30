@@ -6,6 +6,18 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+
+def page_icon(g):
+    """the same icon for the page on GitHub, 256 x 256: clear corners and a fine rim, so it stands on a light page and on a dark one"""
+    from PIL import ImageDraw
+    import numpy as np
+    n = 1024; g = np.asarray(g.resize((n, n), Image.LANCZOS)).astype(float)/255
+    def r(o, w=None):
+        m = Image.new('L', (n, n), 0); ImageDraw.Draw(m).rounded_rectangle((o, o, n-1-o, n-1-o), 214-o, None if w else 255, 255, w or 0); return np.asarray(m)[..., None]/255
+    a, b = np.array((33, 31, 38.)), np.array((255, 252, 244.)); c = a+(b-a)*g[..., None]*r(26); q = r(10, 18); c = c*(1-q)+np.array((128, 122, 138.))*q
+    return Image.fromarray(np.dstack([c, r(10)[..., 0]*255]).astype('u1'), 'RGBA').resize((256, 256), Image.LANCZOS)
+
+
 class I:
     def __init__(s):
         s.sf = C.ImageSurface(C.FORMAT_ARGB32, 384, 384); c = s.c = C.Context(s.sf); c.scale(4, 4)
@@ -35,6 +47,7 @@ class I:
         s.line([(x, y + 2), (x, y + h)], 0, 3)
     def save(s, name):
         im = Image.frombuffer('RGBA', (384, 384), bytes(s.sf.get_data()), 'raw', 'BGRA', 0, 1).convert('L')
+        page_icon(im).save(f'{ROOT}/docs/icons/{name}.png', optimize=True)
         im.resize((96, 96), Image.LANCZOS).point(lambda v: 255 if v > 127 else 0).convert('1').save(f'{ROOT}/src/{name}/icon.png')
 
 

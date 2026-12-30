@@ -1,7 +1,5 @@
-"""The apps part of README.md, as groups of cards with icons (docs/icons):  python tools/readme_apps.py"""
-import glob, os, re
-import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+"""The apps part of README.md, as groups of cards with icons (docs/icons, made by look/icons.py):  python tools/readme_apps.py"""
+import glob, os
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 G = [
  ('Everyday', None, [
@@ -83,17 +81,6 @@ NOTE = ("**Good to know.** The phrasebook was not checked by native speakers: do
         "were checked by geometry and reasoning, not against a book. Cloud Spotter, Tea Cupboard and Sourdough give general guidance.")
 
 
-def icons():
-    """the app's own icon with clear corners and a fine rim, so it stands on a light page and on a dark one"""
-    os.makedirs(f'{R}/docs/icons', exist_ok=True); n = 384
-    for d in glob.glob(f'{R}/src/*/icon.png'):
-        g = Image.open(d).convert('L').resize((n, n), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3)); g = np.clip((np.asarray(g).astype(float)-128)*6+128, 0, 255)/255
-        m = Image.new('L', (n, n), 0); ImageDraw.Draw(m).rounded_rectangle((4, 4, n-5, n-5), 78, 255); rim = Image.new('L', (n, n), 0); ImageDraw.Draw(rim).rounded_rectangle((4, 4, n-5, n-5), 78, None, 255, 10)
-        a, b = np.array((33, 31, 38.)), np.array((255, 252, 244.)); r = np.asarray(rim)[..., None]/255; c = a+(b-a)*g[..., None]; q = np.asarray(m) > 0; e = np.asarray(Image.fromarray((q*255).astype('u1')).filter(ImageFilter.MinFilter(21))) > 0
-        c = np.where(e[..., None], c, a); c = c*(1-r)+np.array((128, 122, 138.))*r
-        Image.fromarray(np.dstack([c, np.asarray(m)]).astype('u1'), 'RGBA').resize((128, 128), Image.LANCZOS).quantize(48, method=Image.Quantize.FASTOCTREE).save(f'{R}/docs/icons/{d.split(os.sep)[-2]}.png', optimize=True)
-
-
 def cards(l):
     o = ['<table>']
     for i in range(0, len(l), 3):
@@ -104,6 +91,6 @@ def cards(l):
 
 
 if __name__ == '__main__':
-    icons(); have = {d.split(os.sep)[-2] for d in glob.glob(f'{R}/src/*/manifest.json')}; mine = [a for _, _, l in G for a, _, _ in l]; assert sorted(mine) == sorted(have), have ^ set(mine)
+    have = {d.split(os.sep)[-2] for d in glob.glob(f'{R}/src/*/manifest.json')}; mine = [a for _, _, l in G for a, _, _ in l]; assert sorted(mine) == sorted(have), have ^ set(mine)
     t = f'## The apps\n\n{len(mine)} apps. All but Wikipedia, Calendar sync and the three under "With friends" work without Wi-Fi.\n\n' + '\n\n'.join(f'### {h}\n\n' + (s+'\n\n' if s else '') + cards(l) for h, s, l in G) + f'\n\n{NOTE}\n\n'
     p = f'{R}/README.md'; s = open(p).read(); a = s.index('## The apps'); b = s.index('### Fill My Library'); open(p, 'w').write(s[:a]+t+s[b:]); print(len(mine), 'apps')
