@@ -131,7 +131,7 @@ end
 local S = {}
 function S.home(gg)
   U.head(gg, 'Comic Maker', #works == 0 and 'Draw a comic, or a little book to fold' or U.n(#works, 'thing') .. ' made')
-  if #works == 0 then U.mid(gg, function(gg)
+  if #works == 0 then U.hero = 1; U.mid(gg, function(gg)
     for i, k in ipairs({ { 'happy', 'Hello!' }, { 'cat', 'No.' }, { 'shocked', 'Oh.' }, { 'cat', 'Dinner?' } }) do
       local x, y = 52 + ((i - 1) % 2) * 192, 100 + ((i - 1) // 2) * 192
       gg:rect(x, y, 184, 184, { line_width = 4, radius = 1 })

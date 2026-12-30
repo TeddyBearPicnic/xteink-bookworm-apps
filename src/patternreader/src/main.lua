@@ -57,7 +57,7 @@ function S.home(gg)
   local a, b = U.pager(gg, 'home', #list, 6, 670)
   for i = a, b do
     local it, y = list[i], 80 + (i - a) * 96
-    gg:rect(12, y, W - 24, 86, { line_width = 2, radius = 10 })
+    U.chrome = true; gg:rect(12, y, W - 24, 86, { line_width = 2, radius = 10 }); U.chrome = false
     U.text(gg, 28, y + 14, U.fit(it.name, W - 60, 'medium'), 'medium')
     local s = st[it.name]
     U.text(gg, 28, y + 48, (it.sample and 'Example' or 'Yours') .. (s and (', at row ' .. s.row .. (s.day and (', ' .. U.ago(U.today() - s.day)) or '')) or ', not started'))

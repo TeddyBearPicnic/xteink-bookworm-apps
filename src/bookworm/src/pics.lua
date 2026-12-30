@@ -1,4 +1,4 @@
--- The pictures: 1-bit PNGs drawn beforehand (art/art.py), kept as text inside the app's own package, in
+-- The pictures: 1-bit PNGs drawn beforehand (art3d), kept as text inside the app's own package, in
 -- lines of the same length (pic00.txt ...); atlas.lua says where each one sits. A session may hold
 -- eight decoded pictures, so what a screen no longer needs is released before new ones are made.
 local T = require('atlas')

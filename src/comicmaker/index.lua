@@ -774,13 +774,14 @@ local YS = { rect = { 2 }, circle = { 2 }, arc = { 2 }, line = { 2, 4 } }
 local function first_page(g, draw)
   local rec, lo, hi = {}, 9999, 0
   local P = setmetatable({}, { __index = function(_, k) return function(_, ...)
-    local c = table.pack(k, ...); c.ui = U.chrome or k == 'text' or k == 'image' or k == 'clear'; rec[#rec + 1] = c
+    local c = table.pack(k, ...); c.ui = U.chrome or k == 'text' or k == 'image' and not U.hero or k == 'clear'; rec[#rec + 1] = c
     if not c.ui then
       local function see(a, b) if a < lo then lo = a end; if b > hi then hi = b end end
       if k == 'rect' then see(c[3], c[3] + c[5]) elseif k == 'circle' or k == 'arc' then see(c[3] - c[4], c[3] + c[4]) elseif k == 'line' then see(math.min(c[3], c[5]), math.max(c[3], c[5]))
       elseif k == 'polyline' or k == 'polygon' then for i = 2, #c[2], 2 do see(c[2][i], c[2][i]) end end
     end
   end end })
+  U.hero = nil
   draw(P)
   lo = math.floor(lo)
   local key, n = 7, 0
@@ -791,6 +792,7 @@ local function first_page(g, draw)
       else for i = 2, c.n do local v = c[i]; if type(v) == 'number' then for _, q in ipairs(YS[c[1]] or {}) do if i == q + 1 then v = v - lo end end; key = (key * 31 + math.floor(v)) % 1000003 end end end
     end
   end
+  key = U.hero or key                                            -- a page whose lines follow the letters' width says which picture it is
   if n > 0 and rawget(_G, '__HERO_LOG') then __HERO_LOG(key, lo, hi, rec) end
   local pic = n > 0 and rawget(_G, '__HERO') and __HERO(key)
   pic = pic and pic(g, lo)
@@ -1042,7 +1044,7 @@ end
 local S = {}
 function S.home(gg)
   U.head(gg, 'Comic Maker', #works == 0 and 'Draw a comic, or a little book to fold' or U.n(#works, 'thing') .. ' made')
-  if #works == 0 then U.mid(gg, function(gg)
+  if #works == 0 then U.hero = 1; U.mid(gg, function(gg)
     for i, k in ipairs({ { 'happy', 'Hello!' }, { 'cat', 'No.' }, { 'shocked', 'Oh.' }, { 'cat', 'Dinner?' } }) do
       local x, y = 52 + ((i - 1) % 2) * 192, 100 + ((i - 1) // 2) * 192
       gg:rect(x, y, 184, 184, { line_width = 4, radius = 1 })

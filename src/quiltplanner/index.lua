@@ -774,13 +774,14 @@ local YS = { rect = { 2 }, circle = { 2 }, arc = { 2 }, line = { 2, 4 } }
 local function first_page(g, draw)
   local rec, lo, hi = {}, 9999, 0
   local P = setmetatable({}, { __index = function(_, k) return function(_, ...)
-    local c = table.pack(k, ...); c.ui = U.chrome or k == 'text' or k == 'image' or k == 'clear'; rec[#rec + 1] = c
+    local c = table.pack(k, ...); c.ui = U.chrome or k == 'text' or k == 'image' and not U.hero or k == 'clear'; rec[#rec + 1] = c
     if not c.ui then
       local function see(a, b) if a < lo then lo = a end; if b > hi then hi = b end end
       if k == 'rect' then see(c[3], c[3] + c[5]) elseif k == 'circle' or k == 'arc' then see(c[3] - c[4], c[3] + c[4]) elseif k == 'line' then see(math.min(c[3], c[5]), math.max(c[3], c[5]))
       elseif k == 'polyline' or k == 'polygon' then for i = 2, #c[2], 2 do see(c[2][i], c[2][i]) end end
     end
   end end })
+  U.hero = nil
   draw(P)
   lo = math.floor(lo)
   local key, n = 7, 0
@@ -791,6 +792,7 @@ local function first_page(g, draw)
       else for i = 2, c.n do local v = c[i]; if type(v) == 'number' then for _, q in ipairs(YS[c[1]] or {}) do if i == q + 1 then v = v - lo end end; key = (key * 31 + math.floor(v)) % 1000003 end end end
     end
   end
+  key = U.hero or key                                            -- a page whose lines follow the letters' width says which picture it is
   if n > 0 and rawget(_G, '__HERO_LOG') then __HERO_LOG(key, lo, hi, rec) end
   local pic = n > 0 and rawget(_G, '__HERO') and __HERO(key)
   pic = pic and pic(g, lo)
@@ -1351,7 +1353,7 @@ local S = {}
 local SHOW = { block = 'sawtooth', u = 16, cols = 3, rows = 2, map = { 1, 2, 3 }, cloth = { 8, 1, 4, 2 }, plain = 0, border = 12, bfab = 3, binding = 0, rule = 'same', hand = '' }
 function S.home(gg)
   U.head(gg, 'Quilt Planner', #list == 0 and 'From a block to a shopping list' or U.n(#list, 'quilt'))
-  if #list == 0 then U.mid(gg, function(gg)
+  if #list == 0 then U.hero = 1; U.mid(gg, function(gg)
     gg:line(0, 112, W, 124, { line_width = 3 })          -- a quilt on the washing line
     draw_quilt(gg, SHOW, 60, 122, W - 120, 270)
     for _, x in ipairs({ 110, 240, 366 }) do gg:rect(x, 104, 12, 30, { fill = true, color = 0 }); gg:rect(x, 104, 12, 30, { line_width = 2, radius = 3 }) end

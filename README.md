@@ -13,7 +13,7 @@ More than sixty apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice fir
 
 **Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library, thirty-nine small apps for reading, making and home, and fifteen story apps. If you like the apps, star the original.
 
-> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** version 1.3's faster redrawing, version 1.5's quicker finger drawing, new pens and new design, Bookworm 2.4 with its redrawn room and bed, My Library filling itself, all thirty-nine small apps, and all fifteen story apps. If something looks off, please open an issue with a photo.
+> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** version 1.3's faster redrawing, version 1.5's quicker finger drawing, new pens and new design, Bookworm 2.5 with its three-dimensional room and bed, the new first-page pictures, My Library filling itself, all thirty-nine small apps, and all fifteen story apps. If something looks off, please open an issue with a photo.
 
 ## Install
 
@@ -29,7 +29,7 @@ These use the same app IDs as the originals, so each one installs over the origi
 
 | App | What's different here |
 |---|---|
-| **Bookworm** | Rebuilt and redrawn: a cosy room with furniture, hats, treats, daily wishes, an ink octopus, a shelf dragon and a sleep screen. Reading earns the crumbs. Every finished book leaves a **keepsake** that suits it, reading sends **postcards**, **My year** makes a page to share, and pets can **visit** each other with a short code |
+| **Bookworm** | Rebuilt, and modelled in three dimensions: a cosy room with furniture, hats, treats, daily wishes, an ink octopus, a shelf dragon and a sleep screen. Reading earns the crumbs. Every finished book leaves a **keepsake** that suits it, reading sends **postcards**, **My year** makes a page to share, and pets can **visit** each other with a short code |
 | **My Library** | New: a wall of covers, book pages with your pace and finish date, a mood and length picker, a reading calendar, yearly goal and badges |
 | **Anki** | **Study today** across all your decks, a progress page with your streak, deck folders (name a deck `Folder::Deck`), centred cards, a faster start with many decks |
 | **Dictionary** | A proper search page and review cards. Needs dictionary files: the app shows where to get them |
@@ -127,6 +127,7 @@ The mood picker needs moods, which EPUBs don't have. Add them yourself in `books
 ## Build it yourself
 
 - `src/` has each app, `look/` has the shared look.
+- The pictures are small 3D scenes, rendered with Blender (`pip install bpy`): Bookworm's in `src/bookworm/art3d`, the other apps' in `look/scenes3d.py`.
 - `python look/build.py` puts them together in `build/`. Add `--xtpack PATH` to make packages, with `xtpack.py` from the [original repo](https://github.com/omer-faruq-xteink/touch-licorice-apps).
 - `python look/icons.py` redraws the app icons.
 - `python tools/run_tests.py` runs the offline tests (`pip install lupa pillow segno`).
