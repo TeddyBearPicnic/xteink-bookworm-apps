@@ -46,4 +46,9 @@ class App(Game):
         n = self.commands(); assert n < 1000, n
         t = self.texts(); assert not any('ERR' in x for x in t), t
         for v in self.draw(): assert int(v.x) >= -2 and int(v.y) >= 0, (str(v.s), int(v.x), int(v.y))
+        back = any((int(c.x), int(c.y), int(c.r)) == (32, 36, 20) for c in self.g.circles.values())
+        if back:                                              # nothing under the Back button, nothing across the header's line
+            for v in self.g.drawn.values():
+                assert not (int(v.x) < 54 and int(v.y) < 58), ('under the Back button', str(v.s))
+                assert not 54 < int(v.y) < 68, ('across the line', str(v.s))
         return t

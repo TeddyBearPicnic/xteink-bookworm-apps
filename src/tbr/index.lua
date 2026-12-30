@@ -156,10 +156,11 @@ end
 
 function kit.draw_modal(gg)
   local lines, btns, y, h = layout(modal)
-  -- paper first, so the page under the box does not show through it
-  gg:rect(BOX_X, y, BOX_W, h, { fill = true, color = 0 })
-  gg:rect(BOX_X, y, BOX_W, h)
-  gg:rect(BOX_X + 3, y + 3, BOX_W - 6, h - 6)
+  -- a card that lies on the page: a wide white edge, a heavy shadow, then the paper
+  gg:rect(BOX_X - 8, y - 8, BOX_W + 16, h + 20, { fill = true, color = 0, radius = 22 })
+  gg:rect(BOX_X + 5, y + 7, BOX_W, h, { fill = true, radius = 16 })
+  gg:rect(BOX_X, y, BOX_W, h, { fill = true, color = 0, radius = 16 })
+  gg:rect(BOX_X, y, BOX_W, h, { line_width = 3, radius = 16 })
   local ty = y + 20
   for _k, l in ipairs(lines) do gg:text(BOX_X + 20, ty, l[1], { font = kit.font(l[2]) }); ty = ty + kit.line_h(l[2]) + 4 end
   for _k, bt in ipairs(btns) do

@@ -156,10 +156,11 @@ end
 
 function kit.draw_modal(gg)
   local lines, btns, y, h = layout(modal)
-  -- paper first, so the page under the box does not show through it
-  gg:rect(BOX_X, y, BOX_W, h, { fill = true, color = 0 })
-  gg:rect(BOX_X, y, BOX_W, h)
-  gg:rect(BOX_X + 3, y + 3, BOX_W - 6, h - 6)
+  -- a card that lies on the page: a wide white edge, a heavy shadow, then the paper
+  gg:rect(BOX_X - 8, y - 8, BOX_W + 16, h + 20, { fill = true, color = 0, radius = 22 })
+  gg:rect(BOX_X + 5, y + 7, BOX_W, h, { fill = true, radius = 16 })
+  gg:rect(BOX_X, y, BOX_W, h, { fill = true, color = 0, radius = 16 })
+  gg:rect(BOX_X, y, BOX_W, h, { line_width = 3, radius = 16 })
   local ty = y + 20
   for _k, l in ipairs(lines) do gg:text(BOX_X + 20, ty, l[1], { font = kit.font(l[2]) }); ty = ty + kit.line_h(l[2]) + 4 end
   for _k, bt in ipairs(btns) do
@@ -333,19 +334,44 @@ function U.big(s, w, h, sizes)
   return 'large', kit.wrap(s, 'large', w), 37
 end
 function U.head(gg, title, sub)
-  local x = title == rawget(_G, '__ICON') and 60 or 14             -- on the first screen the app's icon stands beside both lines
-  U.text(gg, 14, 10, U.fit(title, W - 14 - x, 'large'), 'large')
-  if sub then U.text(gg, x, 44, U.fit(sub, W - 14 - x)) end
+  U.chrome = true
+  local first = title == rawget(_G, '__ICON')                      -- on the first screen the app's icon stands beside both lines
+  local inner = not first and #stack > 0
+  local x = (first or inner) and 60 or 14
+  local room = W - 14 - x - ((first or not inner) and 48 or 0)
+  local f = kit.width(kit.font('large'), title) <= room and 'large' or 'medium'
+  U.text(gg, first and 14 or x, f == 'large' and 10 or 14, U.fit(title, room, f), f)
+  if sub then U.text(gg, x, 44, U.fit(sub, room)) end
+  if inner then                                                    -- the way back is always in the same corner
+    gg:circle(32, 36, 20, { line_width = 2 }); gg:polyline({ 36, 27, 27, 36, 36, 45 }, { line_width = 4 })
+    U.hit(0, 0, 58, 70, U.back)
+  end
+  gg:line(12, 68, W - 13, 68, { line_width = 2 })
+  U.headed = first or U.cur == 'home' and #stack == 0; U.chrome = false
+end
+-- the question mark on the first page: what the app does, in three lines
+local function help_mark(gg)
+  local lines = rawget(_G, '__HELP')
+  if not lines or U.cur ~= 'home' or not U.headed then return end
+  for _, h in ipairs(hits) do if h[1] + h[3] > 424 and h[2] < 58 and h[1] < 472 then return end end
+  gg:circle(447, 34, 17, { line_width = 2 }); U.center(gg, 430, 35, 24, '?')
+  U.hit(420, 0, 60, 66, function()
+    local l = {}
+    for i, s in ipairs(lines) do l[i] = i .. '.  ' .. s end
+    kit.show({ title = 'How it works', lines = l, rows = { { { 'Got it', kit.close } } }, cancel = kit.close })
+  end)
 end
 -- opts: font, on (chosen), off (cannot be used now)
 function U.btn(gg, x, y, w, h, label, fn, o)
   o = o or {}
+  local was = U.chrome; U.chrome = true
   local lw = o.on and 4 or 2
   gg:rect(x, y, w, h, { line_width = lw })
   local f = o.font or 'medium'
   if f == 'medium' and kit.width(kit.font(f), label) > w - 12 then f = 'small' end
   local s = o.off and ('(' .. label .. ')') or label
   U.center(gg, x, w, y + (h - kit.line_h(f)) // 2, s, f)
+  U.chrome = was
   if fn and not o.off then U.hit(x, y, w, h, fn) end
 end
 function U.bar(gg, list)
@@ -390,18 +416,22 @@ function U.mid(gg, fn, top, bottom)
   local function many(k) return function(_, p, o) rec[#rec + 1] = { k, p, o }; for i = 2, #p, 2 do seen(p[i], p[i]) end end end
   P.polyline, P.polygon = many('polyline'), many('polygon')
   local n = #hits
+  for k, f in pairs(P) do P[k] = function(...) f(...); if rec[#rec] then rec[#rec].ui = U.chrome end end end
   fn(P)
   top, bottom = top or 74, bottom or U.BAR_Y - 12
   local d = math.floor(top + math.max(0, bottom - top - (hi - lo)) * 0.42 - lo)
   for i = n + 1, #hits do hits[i][2] = hits[i][2] + d end
+  local was = U.chrome
   for _, c in ipairs(rec) do
     local k = c[1]
+    U.chrome = c.ui
     if k == 'line' then gg:line(c[2], c[3] + d, c[4], c[5] + d, c[6] or {})
     elseif k == 'image' then gg:image(c[2], c[3], c[4] + d, c[5])
     elseif k == 'polyline' or k == 'polygon' then local q = {}; for i = 1, #c[2], 2 do q[i] = c[2][i]; q[i + 1] = c[2][i + 1] + d end; gg[k](gg, q, c[3] or {})
     elseif k == 'rect' then gg:rect(c[2], c[3] + d, c[4], c[5], c[6] or {})
     else gg[k](gg, c[2], c[3] + d, c[4], c[5] or {}) end
   end
+  U.chrome = was
 end
 
 ------------------------------------------------------------------ typing
@@ -738,6 +768,34 @@ end
 -- the reader has two things to draw instead of hundreds, and follows the finger much sooner
 local fast, sheet = nil, nil
 function U.quick(stroke, show) fast = stroke and { s = stroke, show = show } or nil end
+-- The first page's picture: when the look has the same picture with light and shadow, that one is shown instead of
+-- the plain lines. A picture is known by its lines (their numbers, whatever the height it stands at).
+local YS = { rect = { 2 }, circle = { 2 }, arc = { 2 }, line = { 2, 4 } }
+local function first_page(g, draw)
+  local rec, lo, hi = {}, 9999, 0
+  local P = setmetatable({}, { __index = function(_, k) return function(_, ...)
+    local c = table.pack(k, ...); c.ui = U.chrome or k == 'text' or k == 'image' or k == 'clear'; rec[#rec + 1] = c
+    if not c.ui then
+      local function see(a, b) if a < lo then lo = a end; if b > hi then hi = b end end
+      if k == 'rect' then see(c[3], c[3] + c[5]) elseif k == 'circle' or k == 'arc' then see(c[3] - c[4], c[3] + c[4]) elseif k == 'line' then see(math.min(c[3], c[5]), math.max(c[3], c[5]))
+      elseif k == 'polyline' or k == 'polygon' then for i = 2, #c[2], 2 do see(c[2][i], c[2][i]) end end
+    end
+  end end })
+  draw(P)
+  lo = math.floor(lo)
+  local key, n = 7, 0
+  for _, c in ipairs(rec) do
+    if not c.ui then
+      n = n + 1; key = (key * 31 + #c[1]) % 1000003
+      if type(c[2]) == 'table' then for i, v in ipairs(c[2]) do key = (key * 31 + math.floor(i % 2 == 0 and v - lo or v)) % 1000003 end
+      else for i = 2, c.n do local v = c[i]; if type(v) == 'number' then for _, q in ipairs(YS[c[1]] or {}) do if i == q + 1 then v = v - lo end end; key = (key * 31 + math.floor(v)) % 1000003 end end end
+    end
+  end
+  if n > 0 and rawget(_G, '__HERO_LOG') then __HERO_LOG(key, lo, hi, rec) end
+  local pic = n > 0 and rawget(_G, '__HERO') and __HERO(key)
+  pic = pic and pic(g, lo)
+  for _, c in ipairs(rec) do if c.ui or not pic then g[c[1]](g, table.unpack(c, 2, c.n)) end end
+end
 local function quick_draw(gg, paint)
   if not fast.ready then
     if sheet == nil then sheet = U.try(function() return ctx.layers:create(W, H) end) or false end
@@ -759,9 +817,10 @@ function U.run(screens, o)
     if not gg then return end
     local function paint(g)
       g:clear(0)
-      hits, U.turning = {}, nil
+      hits, U.turning, U.chrome, U.headed = {}, nil, false, false
       if ed then draw_edit(g); return end
-      screens[U.cur](g, U.arg)
+      if U.cur == 'home' and (rawget(_G, '__HERO') or rawget(_G, '__HERO_LOG')) then first_page(g, function(p) screens.home(p, U.arg) end) else screens[U.cur](g, U.arg) end
+      help_mark(g)
       if kit.modal() then kit.draw_modal(g) end
     end
     local ok, e = pcall(function()

@@ -106,9 +106,10 @@ function T.serial(o)
   function S.home(gg)
     if not start then
       U.head(gg, o.title, o.sub)
-      local y = U.para(gg, 24, 100, W - 48, o.intro, 'medium') + 26
+      if o.scene then o.scene(U.pen(gg, 0, 82, 1)) end
+      local y = U.para(gg, 24, o.scene and 250 or 100, W - 48, o.intro, 'medium') + (o.scene and 8 or 26)
       for _, s in ipairs(o.starts) do
-        U.btn(gg, 40, y, W - 80, 62, s[1], function() start, step = s[2](); ahead, read = false, {}; save() end, { on = s[3] }); y = y + 76
+        U.btn(gg, 40, y, W - 80, 58, s[1], function() start, step = s[2](); ahead, read = false, {}; save() end, { on = s[3] }); y = y + 70
       end
       return
     end

@@ -3,33 +3,31 @@ import os, base64
 T = {}
 def png(a):
     b = io.BytesIO(); dots(a).save(b, 'PNG', optimize=False, compress_level=9); return b.getvalue()
-def base():
-    p = P(); room(p); return p
-def cut(name, p, x, y, w, h):
+ROOM = (lambda p: (room(p), p.gray())[1])(P())
+def cut(name, g, x, y, w, h):
     assert x % 2 == 0 and y % 2 == 0, (name, x, y)
-    g = p.gray(); T[name] = (crop(g, x, y, w, h), w, h)
+    T[name] = (crop(g, x, y, w, h), w, h)
 def crop(g, x, y, w, h):       # dots first, so neighbours line up
     b = io.BytesIO(); dots(g).crop((x, y, x+w, y+h)).save(b, 'PNG', compress_level=9); return b.getvalue()
 LX, CXW, RX = 138, 212, 350
+WALL = dict(cast=(6, 7, .30), body=.12)
 for t in 'den':
-    for s in 'nw': p = base(); window(p, t+s); cut('w_'+t+s, p, 0, 0, LX, 172)
-for k in ('none', 'plant', 'lamp', 'telescope', 'cat', 'stack'): p = base(); left(p, k); cut('l_'+k, p, 0, 172, LX, 228)
-for k in ('none', 'tea', 'globe', 'gram', 'stove', 'fish'): p = base(); right(p, k); cut('r_'+k, p, RX, 230, 130, 170)
-for k in ('none', 'lights', 'moon', 'clock', 'bunting', 'map'): p = base(); wallart(p, k); cut('a_'+k, p, LX, 0, CXW, 112)
-for n in range(6): p = base(); shelf(p, n); cut(f's_{n}', p, RX, 0, 130, 230)
-for k in SEATS: p = base(); seat(p, k); cut('t_'+k, p, LX, 332, CXW, 68)
+    for s in 'nw': cut('w_'+t+s, put(ROOM, window, t+s, **WALL), 0, 0, LX, 172)
+for k in ('none', 'plant', 'lamp', 'telescope', 'cat', 'stack'): cut('l_'+k, put(ROOM, left, k), 0, 172, LX, 228)
+for k in ('none', 'tea', 'globe', 'gram', 'stove', 'fish'): cut('r_'+k, put(ROOM, right, k), RX, 230, 130, 170)
+for k in ('none', 'lights', 'moon', 'clock', 'bunting', 'map'): cut('a_'+k, put(ROOM, wallart, k, **WALL), LX, 0, CXW, 112)
+for n in range(6): cut(f's_{n}', put(ROOM, shelf, n, cast=(-8, 7, .34), body=0), RX, 0, 130, 230)
+for k in SEATS: cut('t_'+k, put(ROOM, seat, k), LX, 332, CXW, 68)
 SPL = {}
 for kind in KIND:
     for st in (1, 2, 3, 4):
         y = split(st, kind) // 2 * 2; SPL[f'{kind}{st}'] = y
-        for pose in ('idle', 'pet', 'treat', 'hungry', 'sulky', 'sleep'):
-            p = base(); KIND[kind](p, st, pose); cut(f'b_{kind}{st}_{pose}', p, LX, y, CXW, 332-y)
-        for h in HATS:
-            p = base(); KIND[kind](p, st, 'idle'); hat(p, h, kind, st); cut(f'h_{kind}{st}_{h}', p, LX, 112, CXW, y-112)
+        for pose in ('idle', 'pet', 'treat', 'hungry', 'sulky', 'sleep'): cut(f'b_{kind}{st}_{pose}', put(ROOM, KIND[kind], st, pose, body=.06), LX, y, CXW, 332-y)
+        for h in HATS: cut(f'h_{kind}{st}_{h}', put(put(ROOM, KIND[kind], st, 'idle', body=.06), hat, h, kind, st, body=.10, cast=(3, 5, .4)), LX, 112, CXW, y-112)
         T[f'p_{kind}{st}'] = (png(portrait(kind, st)), 140, 162)
         T[f'z_{kind}{st}'] = (png(bed(kind, st, 'bed')), 480, 470)
-    for q in range(4): p = base(); egg(p, kind, q); cut(f'e_{kind}{q}', p, LX, 112, CXW, 220)
-    p = base(); hiding(p, kind); cut(f'hide_{kind}', p, LX, 112, CXW, 220)
+    for q in range(4): cut(f'e_{kind}{q}', put(ROOM, egg, kind, q, body=.06), LX, 112, CXW, 220)
+    cut(f'hide_{kind}', put(ROOM, hiding, kind), LX, 112, CXW, 220)
     T[f'p_{kind}0'] = (png(portrait(kind, 0)), 140, 162); T[f'z_{kind}0'] = (png(bed(kind, 1, 'egg')), 480, 470); T[f'z_{kind}h'] = (png(bed(kind, 1, 'hide')), 480, 470)
 T['p_locked'] = (png(portrait('locked', 0)), 140, 162)
 T['n_n'] = (png(night_top(False)), 480, 330); T['n_w'] = (png(night_top(True)), 480, 330)

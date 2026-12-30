@@ -156,10 +156,11 @@ end
 
 function kit.draw_modal(gg)
   local lines, btns, y, h = layout(modal)
-  -- paper first, so the page under the box does not show through it
-  gg:rect(BOX_X, y, BOX_W, h, { fill = true, color = 0 })
-  gg:rect(BOX_X, y, BOX_W, h)
-  gg:rect(BOX_X + 3, y + 3, BOX_W - 6, h - 6)
+  -- a card that lies on the page: a wide white edge, a heavy shadow, then the paper
+  gg:rect(BOX_X - 8, y - 8, BOX_W + 16, h + 20, { fill = true, color = 0, radius = 22 })
+  gg:rect(BOX_X + 5, y + 7, BOX_W, h, { fill = true, radius = 16 })
+  gg:rect(BOX_X, y, BOX_W, h, { fill = true, color = 0, radius = 16 })
+  gg:rect(BOX_X, y, BOX_W, h, { line_width = 3, radius = 16 })
   local ty = y + 20
   for _k, l in ipairs(lines) do gg:text(BOX_X + 20, ty, l[1], { font = kit.font(l[2]) }); ty = ty + kit.line_h(l[2]) + 4 end
   for _k, bt in ipairs(btns) do
@@ -333,19 +334,44 @@ function U.big(s, w, h, sizes)
   return 'large', kit.wrap(s, 'large', w), 37
 end
 function U.head(gg, title, sub)
-  local x = title == rawget(_G, '__ICON') and 60 or 14             -- on the first screen the app's icon stands beside both lines
-  U.text(gg, 14, 10, U.fit(title, W - 14 - x, 'large'), 'large')
-  if sub then U.text(gg, x, 44, U.fit(sub, W - 14 - x)) end
+  U.chrome = true
+  local first = title == rawget(_G, '__ICON')                      -- on the first screen the app's icon stands beside both lines
+  local inner = not first and #stack > 0
+  local x = (first or inner) and 60 or 14
+  local room = W - 14 - x - ((first or not inner) and 48 or 0)
+  local f = kit.width(kit.font('large'), title) <= room and 'large' or 'medium'
+  U.text(gg, first and 14 or x, f == 'large' and 10 or 14, U.fit(title, room, f), f)
+  if sub then U.text(gg, x, 44, U.fit(sub, room)) end
+  if inner then                                                    -- the way back is always in the same corner
+    gg:circle(32, 36, 20, { line_width = 2 }); gg:polyline({ 36, 27, 27, 36, 36, 45 }, { line_width = 4 })
+    U.hit(0, 0, 58, 70, U.back)
+  end
+  gg:line(12, 68, W - 13, 68, { line_width = 2 })
+  U.headed = first or U.cur == 'home' and #stack == 0; U.chrome = false
+end
+-- the question mark on the first page: what the app does, in three lines
+local function help_mark(gg)
+  local lines = rawget(_G, '__HELP')
+  if not lines or U.cur ~= 'home' or not U.headed then return end
+  for _, h in ipairs(hits) do if h[1] + h[3] > 424 and h[2] < 58 and h[1] < 472 then return end end
+  gg:circle(447, 34, 17, { line_width = 2 }); U.center(gg, 430, 35, 24, '?')
+  U.hit(420, 0, 60, 66, function()
+    local l = {}
+    for i, s in ipairs(lines) do l[i] = i .. '.  ' .. s end
+    kit.show({ title = 'How it works', lines = l, rows = { { { 'Got it', kit.close } } }, cancel = kit.close })
+  end)
 end
 -- opts: font, on (chosen), off (cannot be used now)
 function U.btn(gg, x, y, w, h, label, fn, o)
   o = o or {}
+  local was = U.chrome; U.chrome = true
   local lw = o.on and 4 or 2
   gg:rect(x, y, w, h, { line_width = lw })
   local f = o.font or 'medium'
   if f == 'medium' and kit.width(kit.font(f), label) > w - 12 then f = 'small' end
   local s = o.off and ('(' .. label .. ')') or label
   U.center(gg, x, w, y + (h - kit.line_h(f)) // 2, s, f)
+  U.chrome = was
   if fn and not o.off then U.hit(x, y, w, h, fn) end
 end
 function U.bar(gg, list)
@@ -390,18 +416,22 @@ function U.mid(gg, fn, top, bottom)
   local function many(k) return function(_, p, o) rec[#rec + 1] = { k, p, o }; for i = 2, #p, 2 do seen(p[i], p[i]) end end end
   P.polyline, P.polygon = many('polyline'), many('polygon')
   local n = #hits
+  for k, f in pairs(P) do P[k] = function(...) f(...); if rec[#rec] then rec[#rec].ui = U.chrome end end end
   fn(P)
   top, bottom = top or 74, bottom or U.BAR_Y - 12
   local d = math.floor(top + math.max(0, bottom - top - (hi - lo)) * 0.42 - lo)
   for i = n + 1, #hits do hits[i][2] = hits[i][2] + d end
+  local was = U.chrome
   for _, c in ipairs(rec) do
     local k = c[1]
+    U.chrome = c.ui
     if k == 'line' then gg:line(c[2], c[3] + d, c[4], c[5] + d, c[6] or {})
     elseif k == 'image' then gg:image(c[2], c[3], c[4] + d, c[5])
     elseif k == 'polyline' or k == 'polygon' then local q = {}; for i = 1, #c[2], 2 do q[i] = c[2][i]; q[i + 1] = c[2][i + 1] + d end; gg[k](gg, q, c[3] or {})
     elseif k == 'rect' then gg:rect(c[2], c[3] + d, c[4], c[5], c[6] or {})
     else gg[k](gg, c[2], c[3] + d, c[4], c[5] or {}) end
   end
+  U.chrome = was
 end
 
 ------------------------------------------------------------------ typing
@@ -440,22 +470,50 @@ end
 
 ------------------------------------------------------------------ drawing with a finger
 
--- strokes: { w = 3, x1, y1, x2, y2, ... } in the pad's own units
-function U.pad(o) o.strokes = o.strokes or {}; o.pen = o.pen or 3; return o end          -- x, y, w, h, strokes, pen (0: eraser), changed
+-- strokes: { w = 3, k = nil, x1, y1, x2, y2, ... } in the pad's own units; k: 'h' shading, 'o' white (paints over)
+function U.pad(o) o.strokes = o.strokes or {}; o.pen = o.pen or 3; o.past, o.future = {}, {}; return o end          -- x, y, w, h, strokes, pen (0: eraser), kind, shape, changed
+-- shading: slanted lines, close together, as wide as the pen
+local function hatch(gg, st, x, y, s)
+  local r, p, side, left = st.w * s / 2, {}, 1, 0
+  local gap = math.max(3, 5 * s)
+  local function put(px, py)
+    p[#p + 1] = x + math.floor(px * s + side * r + 0.5); p[#p + 1] = y + math.floor(py * s - side * r + 0.5); side = -side
+    if #p >= 120 then gg:polyline(p, { line_width = math.max(1, math.floor(1.6 * s + 0.5)) }); p = { p[#p - 1], p[#p] } end
+  end
+  put(st[1], st[2]); put(st[1], st[2])
+  for i = 1, #st - 3, 2 do
+    local dx, dy = st[i + 2] - st[i], st[i + 3] - st[i + 1]
+    local d = math.sqrt(dx * dx + dy * dy) * s
+    local at = gap - left
+    while at <= d and d > 0 do put(st[i] + dx * at / d, st[i + 1] + dy * at / d); at = at + gap end
+    left = d - (at - gap)
+  end
+  if #p >= 4 then gg:polyline(p, { line_width = math.max(1, math.floor(1.6 * s + 0.5)) }) end
+end
+-- about how many draw commands a stroke takes
+function U.cost(st)
+  if st.k ~= 'h' then return 1 + #st // 120 end
+  local d = 0
+  for i = 1, #st - 3, 2 do d = d + math.max(math.abs(st[i + 2] - st[i]), math.abs(st[i + 3] - st[i + 1])) end
+  return 1 + d // 200
+end
 function U.draw_strokes(gg, list, x, y, s)
   s = s or 1
   for _, st in ipairs(list) do
     local lw = math.max(1, math.floor(st.w * s + 0.5))
-    if #st == 2 then gg:circle(x + math.floor(st[1] * s), y + math.floor(st[2] * s), math.max(1, math.ceil(lw / 2)), { fill = true })
+    local white = st.k == 'o' and 0 or nil
+    if st == U.skip then                                       -- the line under the finger is drawn by itself
+    elseif st.k == 'h' then hatch(gg, st, x, y, s)
+    elseif #st == 2 then gg:circle(x + math.floor(st[1] * s), y + math.floor(st[2] * s), math.max(1, math.ceil(lw / 2)), { fill = true, color = white })
     else
       local skip = s < 0.4 and #st > 160 and 4 or 2
       local p = {}
       for i = 1, #st, skip do
         p[#p + 1] = x + math.floor(st[i] * s); p[#p + 1] = y + math.floor(st[i + 1] * s)
-        if #p >= 120 then gg:polyline(p, { line_width = lw }); p = { p[#p - 1], p[#p] } end
+        if #p >= 120 then gg:polyline(p, { line_width = lw, color = white }); p = { p[#p - 1], p[#p] } end
       end
       if #p == 2 or skip == 4 then p[#p + 1] = x + math.floor(st[#st - 1] * s); p[#p + 1] = y + math.floor(st[#st] * s) end
-      if #p >= 4 then gg:polyline(p, { line_width = lw }) end
+      if #p >= 4 then gg:polyline(p, { line_width = lw, color = white }) end
     end
   end
 end
@@ -479,7 +537,7 @@ function U.simplify(p, tol)
     end
     if at then keep[at] = true; todo[#todo + 1] = a; todo[#todo + 1] = at; todo[#todo + 1] = at; todo[#todo + 1] = b end
   end
-  local o = { w = p.w }
+  local o = { w = p.w, k = p.k }
   for i = 1, n do if keep[i] then o[#o + 1] = p[i * 2 - 1]; o[#o + 1] = p[i * 2] end end
   return o
 end
@@ -494,7 +552,7 @@ function U.smooth(p, tol)
     local ux, uy, vx, vy = bx - ax, by - ay, cx - bx, cy - by
     return ux * vx + uy * vy < 0.25 * math.sqrt((ux * ux + uy * uy) * (vx * vx + vy * vy))
   end
-  local o = { w = p.w, p[1], p[2] }
+  local o = { w = p.w, k = p.k, p[1], p[2] }
   for i = 1, n - 1 do
     local x1, y1 = at(i); local x2, y2 = at(i + 1)
     local x0, y0 = at(i - 1); local x3, y3 = at(i + 2)
@@ -518,7 +576,7 @@ function U.rub(pad, x, y, r, same)
     local function near(px, py) if same then px, py = same(px, py) end; return (px - x) ^ 2 + (py - y) ^ 2 <= rr end
     if #st == 2 then if near(st[1], st[2]) then hit = true else out[#out + 1] = st end
     else
-      local piece, cut = { w = st.w, st[1], st[2] }, false
+      local piece, cut = { w = st.w, k = st.k, st[1], st[2] }, false
       local parts = {}
       for i = 1, #st - 3, 2 do
         local ax, ay, bx, by = st[i], st[i + 1], st[i + 2], st[i + 3]
@@ -529,7 +587,7 @@ function U.rub(pad, x, y, r, same)
           if near((x1 + x2) / 2, (y1 + y2) / 2) then
             cut = true
             if #piece >= 4 then parts[#parts + 1] = piece end
-            piece = { w = st.w, x2, y2 }
+            piece = { w = st.w, k = st.k, x2, y2 }
           else piece[#piece + 1] = x2; piece[#piece + 1] = y2 end
         end
       end
@@ -541,7 +599,33 @@ function U.rub(pad, x, y, r, same)
   return hit
 end
 local function erase(pad, x, y) if U.rub(pad, x, y, 14) then pad.dirty = true end end
-function U.pad_undo(pad) if pad.before then pad.strokes, pad.before = pad.before, pad.strokes; if pad.changed then pad.changed() end end end
+local function step(pad, from, to)
+  local t = table.remove(pad[from]); if not t then return end
+  pad[to][#pad[to] + 1] = pad.strokes; pad.strokes = t; pad.before = pad.past[#pad.past]
+  if pad.changed then pad.changed() end
+end
+function U.pad_undo(pad) step(pad, 'past', 'future') end
+function U.pad_redo(pad) step(pad, 'future', 'past') end
+local function remember(pad, old)
+  pad.past[#pad.past + 1] = old; if #pad.past > 20 then table.remove(pad.past, 1) end
+  pad.before, pad.future = old, {}
+end
+function U.pad_clear(pad) if #pad.strokes > 0 then remember(pad, pad.strokes); pad.strokes = {}; if pad.changed then pad.changed() end end end
+-- a line, a box or a circle from where the finger went down to where it is
+function U.shape(kind, s, x, y)
+  s.x0, s.y0 = s.x0 or s[1], s.y0 or s[2]
+  local x0, y0 = s.x0, s.y0
+  for i = #s, 3, -1 do s[i] = nil end
+  s[1], s[2] = x0, y0
+  if math.abs(x - x0) + math.abs(y - y0) < 6 then return end      -- a tap leaves a dot
+  if kind == 'line' then s[3], s[4] = x, y
+  elseif kind == 'box' then s[3], s[4], s[5], s[6], s[7], s[8], s[9], s[10] = x, y0, x, y, x0, y, x0, y0
+  else
+    local cx, cy, rx, ry = x0 + x, y0 + y, x - x0, y - y0
+    local n = math.max(12, math.min(48, (math.abs(rx) + math.abs(ry)) // 8))
+    for i = 0, n do local a = i * 2 * math.pi / n; s[i * 2 + 1], s[i * 2 + 2] = math.floor((cx + rx * math.cos(a)) / 2 + 0.5), math.floor((cy + ry * math.sin(a)) / 2 + 0.5) end
+  end
+end
 local function copy(t) local o = {}; for i, v in ipairs(t) do o[i] = v end return o end
 -- true when the finger is drawing
 function U.pad_input(pad, ev)
@@ -549,8 +633,8 @@ function U.pad_input(pad, ev)
   local inside = x >= 0 and y >= 0 and x < pad.w and y < pad.h
   if ph == 'down' then
     if not inside then return false end
-    pad.live, pad.old, pad.dirty = pad.pen == 0 and 'erase' or { w = pad.pen, x, y }, copy(pad.strokes), false
-    if pad.live == 'erase' then erase(pad, x, y) end
+    pad.live, pad.old, pad.dirty = pad.pen == 0 and 'erase' or { w = pad.pen, k = pad.kind, x, y }, copy(pad.strokes), false
+    if pad.live == 'erase' then erase(pad, x, y) else U.quick(pad.live, pad.show or function(gg) U.draw_strokes(gg, { pad.live }, pad.x, pad.y) end) end
     return true
   end
   if not pad.live then return false end
@@ -559,17 +643,18 @@ function U.pad_input(pad, ev)
     if pad.live == 'erase' then erase(pad, x, y)
     else
       local s = pad.live
-      if math.abs(x - s[#s - 1]) + math.abs(y - s[#s]) >= 4 then s[#s + 1] = x; s[#s + 1] = y end
+      if pad.shape then U.shape(pad.shape, s, x, y)
+      elseif math.abs(x - s[#s - 1]) + math.abs(y - s[#s]) >= 3 then s[#s + 1] = x; s[#s + 1] = y end
     end
   end
   if ph == 'up' then
     U.inked = true
     if pad.live ~= 'erase' then
-      local s = U.smooth(pad.live)
+      local s = pad.shape and pad.live or U.smooth(pad.live); s.x0, s.y0 = nil, nil
       for i = 1, #s, 2 do s[i] = math.max(0, math.min(pad.w - 1, s[i])); s[i + 1] = math.max(0, math.min(pad.h - 1, s[i + 1])) end
       pad.strokes[#pad.strokes + 1] = s; pad.dirty = true end
-    pad.live = nil
-    if pad.dirty then pad.before = pad.old; if pad.changed then pad.changed() end end
+    pad.live = nil; U.quick(nil)
+    if pad.dirty then remember(pad, pad.old); if pad.changed then pad.changed() end end
   end
   return true
 end
@@ -578,15 +663,45 @@ function U.draw_pad(gg, pad)
   U.draw_strokes(gg, pad.strokes, pad.x, pad.y)
   if type(pad.live) == 'table' then U.draw_strokes(gg, { pad.live }, pad.x, pad.y) end
 end
-function U.strokes_text(list) local o = {}; for i, s in ipairs(list) do o[i] = s.w .. ':' .. table.concat(s, ' ') end return table.concat(o, ';') end
+function U.strokes_text(list) local o = {}; for i, s in ipairs(list) do o[i] = s.w .. (s.k or '') .. ':' .. table.concat(s, ' ') end return table.concat(o, ';') end
 function U.text_strokes(t)
   local out = {}
-  for w, p in (t or ''):gmatch('([%d.]+):([%d%- ]+)') do
-    local s = { w = tonumber(w) }
+  for w, k, p in (t or ''):gmatch('([%d.]+)(%a?):([%d%- ]+)') do
+    local s = { w = tonumber(w), k = k ~= '' and k or nil }
     for n in p:gmatch('%-?%d+') do s[#s + 1] = tonumber(n) end
     if #s >= 2 and #s % 2 == 0 then out[#out + 1] = s end
   end
   return out
+end
+
+-- one row of pens: three sizes, the eraser, Tools and Undo. o: y, h, sizes, on (false: another tool is in use), pick (called when a
+-- pen is chosen), plain (no shading or white), rub = false (no eraser), undo, redo, clear, can_undo, can_redo
+local NAMES = { line = 'Line', box = 'Box', circle = 'Circle' }
+function U.pen_row(gg, pad, o)
+  local sz, on = o.sizes or { 2, 4, 9 }, o.on ~= false
+  local function choose(pen, kind) pad.pen, pad.kind = pen, kind; if o.pick then o.pick(pen) end end
+  local usual = not pad.kind and (pad.pen == sz[1] or pad.pen == sz[2] or pad.pen == sz[3])
+  local undo, can = o.undo or function() U.pad_undo(pad) end, o.can_undo; if can == nil then can = pad.before ~= nil end
+  local list = { { 'Fine', sz[1] }, { 'Pen', sz[2] }, { 'Brush', sz[3] } }
+  if o.rub ~= false then list[4] = { 'Eraser', 0 } end
+  local w = (W - 24 - (#list + 1) * 5) // (#list + 2)
+  local x = 12
+  for _, b in ipairs(list) do U.btn(gg, x, o.y, w, o.h, b[1], function() choose(b[2]) end, { on = on and not pad.kind and pad.pen == b[2], font = 'small' }); x = x + w + 5 end
+  local now = pad.kind == 'h' and 'Shade' or pad.kind == 'o' and 'White' or pad.pen ~= 0 and not usual and 'Marker' or pad.pen ~= 0 and NAMES[pad.shape] or 'Tools'
+  U.btn(gg, x, o.y, w, o.h, now, function()
+    local function row(...) local r = {}; for _, b in ipairs({ ... }) do r[#r + 1] = { b[1], function() kit.close(); b[2]() end, b[3] } end return r end
+    local function kind(name, pen, k) return { name, function() choose(pen, k) end } end
+    local function shape(name, v) return { name, function() pad.shape = v; if pad.pen == 0 then choose(sz[2]) elseif o.pick then o.pick(pad.pen) end end } end
+    local can_redo = o.can_redo; if can_redo == nil then can_redo = pad.future ~= nil and #pad.future > 0 end
+    local rows = { o.plain and row(kind('Marker', 18)) or row(kind('Marker', 18), kind('Shade', 22, 'h'), kind('White', 14, 'o')), row(shape('Freehand', nil), shape('Straight line', 'line')), row(shape('Box', 'box'), shape('Circle', 'circle')) }
+    local last = {}
+    if o.redo or pad.future then last[1] = { 'Redo', o.redo or function() U.pad_redo(pad) end, can_redo } end
+    if o.clear then last[#last + 1] = { 'Clear all', o.clear, #pad.strokes > 0 } end
+    if #last > 0 then rows[#rows + 1] = row(table.unpack(last)) end
+    rows[#rows + 1] = { { 'Close', kit.close } }
+    kit.show({ title = 'Pens and shapes', lines = { 'Now: ' .. (pad.kind == 'h' and 'shade' or pad.kind == 'o' and 'white' or pad.pen == 0 and 'eraser' or pad.pen == sz[1] and 'fine' or pad.pen == sz[2] and 'pen' or pad.pen == sz[3] and 'brush' or 'marker') .. ', ' .. (pad.shape and NAMES[pad.shape]:lower() or 'freehand') }, rows = rows, cancel = kit.close })
+  end, { on = on and (now ~= 'Tools'), font = 'small' }); x = x + w + 5
+  U.btn(gg, x, o.y, w, o.h, 'Undo', undo, { off = not can, font = 'small' })
 end
 
 ------------------------------------------------------------------ shapes that scale (small pictures)
@@ -616,7 +731,7 @@ function U.svg()
   local function paint(t)
     t = t or {}
     if t.fill then return t.color == 0 and 'fill="#fff"' or 'fill="#000"' end
-    return 'fill="none" stroke="#000" stroke-width="' .. (t.line_width or 1) .. '" stroke-linejoin="round" stroke-linecap="round"'
+    return 'fill="none" stroke="' .. (t.color == 0 and '#fff' or '#000') .. '" stroke-width="' .. (t.line_width or 1) .. '" stroke-linejoin="round" stroke-linecap="round"'
   end
   local function join(p) local s = {}; for i = 1, #p, 2 do s[#s + 1] = p[i] .. ',' .. p[i + 1] end return table.concat(s, ' ') end
   function g:raw(s) o[#o + 1] = s end
@@ -649,16 +764,68 @@ end
 
 ------------------------------------------------------------------ the host's side
 
+-- while a finger draws, the page is kept as one picture and only the new line is put on it:
+-- the reader has two things to draw instead of hundreds, and follows the finger much sooner
+local fast, sheet = nil, nil
+function U.quick(stroke, show) fast = stroke and { s = stroke, show = show } or nil end
+-- The first page's picture: when the look has the same picture with light and shadow, that one is shown instead of
+-- the plain lines. A picture is known by its lines (their numbers, whatever the height it stands at).
+local YS = { rect = { 2 }, circle = { 2 }, arc = { 2 }, line = { 2, 4 } }
+local function first_page(g, draw)
+  local rec, lo, hi = {}, 9999, 0
+  local P = setmetatable({}, { __index = function(_, k) return function(_, ...)
+    local c = table.pack(k, ...); c.ui = U.chrome or k == 'text' or k == 'image' or k == 'clear'; rec[#rec + 1] = c
+    if not c.ui then
+      local function see(a, b) if a < lo then lo = a end; if b > hi then hi = b end end
+      if k == 'rect' then see(c[3], c[3] + c[5]) elseif k == 'circle' or k == 'arc' then see(c[3] - c[4], c[3] + c[4]) elseif k == 'line' then see(math.min(c[3], c[5]), math.max(c[3], c[5]))
+      elseif k == 'polyline' or k == 'polygon' then for i = 2, #c[2], 2 do see(c[2][i], c[2][i]) end end
+    end
+  end end })
+  draw(P)
+  lo = math.floor(lo)
+  local key, n = 7, 0
+  for _, c in ipairs(rec) do
+    if not c.ui then
+      n = n + 1; key = (key * 31 + #c[1]) % 1000003
+      if type(c[2]) == 'table' then for i, v in ipairs(c[2]) do key = (key * 31 + math.floor(i % 2 == 0 and v - lo or v)) % 1000003 end
+      else for i = 2, c.n do local v = c[i]; if type(v) == 'number' then for _, q in ipairs(YS[c[1]] or {}) do if i == q + 1 then v = v - lo end end; key = (key * 31 + math.floor(v)) % 1000003 end end end
+    end
+  end
+  if n > 0 and rawget(_G, '__HERO_LOG') then __HERO_LOG(key, lo, hi, rec) end
+  local pic = n > 0 and rawget(_G, '__HERO') and __HERO(key)
+  pic = pic and pic(g, lo)
+  for _, c in ipairs(rec) do if c.ui or not pic then g[c[1]](g, table.unpack(c, 2, c.n)) end end
+end
+local function quick_draw(gg, paint)
+  if not fast.ready then
+    if sheet == nil then sheet = U.try(function() return ctx.layers:create(W, H) end) or false end
+    if not sheet then fast.ready = 'no'; return false end
+    U.skip = fast.s
+    local ok = pcall(function() sheet:draw(function(lg) local wrap = rawget(_G, '__PAINT'); if wrap then wrap(lg, paint) else paint(lg) end end) end)
+    U.skip = nil
+    if not ok then pcall(function() sheet:release() end); sheet = false end
+    fast.ready = ok and 'yes' or 'no'
+  end
+  if fast.ready ~= 'yes' then return false end
+  gg:image(sheet, 0, 0); fast.show(gg)
+  return true
+end
+
 function U.run(screens, o)
   o = o or {}
   function on_draw(_, gg)
     if not gg then return end
+    local function paint(g)
+      g:clear(0)
+      hits, U.turning, U.chrome, U.headed = {}, nil, false, false
+      if ed then draw_edit(g); return end
+      if U.cur == 'home' and (rawget(_G, '__HERO') or rawget(_G, '__HERO_LOG')) then first_page(g, function(p) screens.home(p, U.arg) end) else screens[U.cur](g, U.arg) end
+      help_mark(g)
+      if kit.modal() then kit.draw_modal(g) end
+    end
     local ok, e = pcall(function()
-      gg:clear(0)
-      hits, U.turning = {}, nil
-      if ed then draw_edit(gg); return end
-      screens[U.cur](gg, U.arg)
-      if kit.modal() then kit.draw_modal(gg) end
+      if fast and not ed and not kit.modal() and quick_draw(gg, paint) then return end
+      paint(gg)
     end)
     if not ok then ERR = tostring(e) end
     if ERR then pcall(function() gg:text(10, H - 24, kit.short('ERR ' .. ERR, 56), { font = kit.font('small') }) end) end
@@ -712,7 +879,7 @@ function U.run(screens, o)
           redraw = true
           if ph == 'move' or ph == 'hold' then                   -- while the finger draws: as often as the screen can follow
             local t = kit.now_ms()
-            if t and t - drawn >= 0 and t - drawn < 70 then redraw = false else drawn = t or 0 end
+            if t and t - drawn >= 0 and t - drawn < (fast and fast.ready == 'yes' and 20 or 70) then redraw = false else drawn = t or 0 end
           end
           return
         end
@@ -734,7 +901,7 @@ function U.run(screens, o)
   end
   function on_load() local ok, e = pcall(function() if o.load then o.load() end end); if not ok then ERR = tostring(e) end end
   function on_resume() pcall(function() if o.resume then o.resume() end end); kit.refresh() end
-  function on_leave() pcall(function() if ed then done_edit(true) end; if o.leave then o.leave() end end) end
+  function on_leave() U.quick(nil); if sheet then pcall(function() sheet:release() end) end; sheet = nil; pcall(function() if ed then done_edit(true) end; if o.leave then o.leave() end end) end
   if o.tick then function on_tick() pcall(o.tick) end end
   if rawget(_G, '__TEST') then __TEST.api = { U = U, screen = function() return U.cur end, editing = function() return ed end } end
 end
@@ -794,11 +961,16 @@ local S = {}
 function S.home(gg)
   if mode == '' then
     U.head(gg, 'Case Files', 'The Missing Chapter')
-    local y = U.para(gg, 24, 100, W - 48, 'A novelist\'s last chapter has vanished from a locked drawer. Read the evidence and name the culprit.\n\nWith a friend, one of you is Detective A and the other Detective B. You hold different documents, so you have to tell each other what you find.', 'medium')
+    local d = U.pen(gg, 0, 82, 1)                                  -- a page, and somebody looking closely
+    d.white({ 118, 14, 238, 4, 250, 132, 130, 142 }, 3); d.box(150, 8, 120, 132, 3, 2)
+    for k = 0, 6 do d.line({ 164, 30 + k * 15, k == 6 and 210 or 256, 30 + k * 15 }, 2) end
+    d.line({ 332, 104, 372, 140 }, 16); d.disc(296, 70, 50, 7); d.ring(296, 70, 41, 2)
+    for _, r in ipairs({ 6, 14, 22, 30 }) do d.ring(296, 72, r, 3) end
+    local y = U.para(gg, 24, 248, W - 48, 'A novelist\'s last chapter has vanished from a locked drawer. Read the evidence and name the culprit.\n\nWith a friend, one of you is Detective A and the other Detective B. You hold different documents, so you have to tell each other what you find.', 'medium')
     local function pick(m) return function() mode = m; save() end end
-    U.btn(gg, 40, y + 30, W - 80, 62, 'Solve it alone', pick('AB'), { on = true })
-    U.btn(gg, 40, y + 108, W - 80, 62, 'I am Detective A', pick('A'))
-    U.btn(gg, 40, y + 186, W - 80, 62, 'I am Detective B', pick('B'))
+    U.btn(gg, 40, y + 12, W - 80, 58, 'Solve it alone', pick('AB'), { on = true })
+    U.btn(gg, 40, y + 82, W - 80, 58, 'I am Detective A', pick('A'))
+    U.btn(gg, 40, y + 152, W - 80, 58, 'I am Detective B', pick('B'))
     return
   end
   local list, unread = mine(), 0

@@ -77,12 +77,12 @@ function S.room(gg)
   local n = #r - 2
   U.head(gg, r[1])
   if n == 0 then
-    T.page(gg, 'room', r[2], { y = 70 })
+    T.page(gg, 'room', r[2], { y = 80 })
     U.bar(gg, { { 'Home', function() at = 'hall'; save(); U.home() end }, { 'In again', function() steps = 0; enter('hall') end, { on = true } } })
     return
   end
   local top = 790 - n * 68
-  local last = T.page(gg, 'room', r[2], { y = 62, bottom = top - 8 })
+  local last = T.page(gg, 'room', r[2], { y = 78, bottom = top - 8 })
   for k = 1, n do
     local d = r[k + 2]
     U.btn(gg, 16, top + (k - 1) * 68, W - 32, 60, d[1], function() if last then enter(d[2]) else U.page.room = 999 end end)
@@ -98,6 +98,6 @@ function S.ends(gg)
   end
   U.bar(gg, { { 'Back', U.back } })
 end
-function S.one(gg, id) U.head(gg, R[id][1]); T.page(gg, 'end', R[id][2], { y = 70 }); U.bar(gg, { { 'Back', U.back } }) end
+function S.one(gg, id) U.head(gg, R[id][1]); T.page(gg, 'end', R[id][2], { y = 80 }); U.bar(gg, { { 'Back', U.back } }) end
 U.run(S, { load = load })
 if rawget(_G, '__TEST') then __TEST.api.R = R; __TEST.api.at = function() return at end; __TEST.api.found = function() return count(found) end end

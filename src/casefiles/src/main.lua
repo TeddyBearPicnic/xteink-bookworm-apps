@@ -50,11 +50,16 @@ local S = {}
 function S.home(gg)
   if mode == '' then
     U.head(gg, 'Case Files', 'The Missing Chapter')
-    local y = U.para(gg, 24, 100, W - 48, 'A novelist\'s last chapter has vanished from a locked drawer. Read the evidence and name the culprit.\n\nWith a friend, one of you is Detective A and the other Detective B. You hold different documents, so you have to tell each other what you find.', 'medium')
+    local d = U.pen(gg, 0, 82, 1)                                  -- a page, and somebody looking closely
+    d.white({ 118, 14, 238, 4, 250, 132, 130, 142 }, 3); d.box(150, 8, 120, 132, 3, 2)
+    for k = 0, 6 do d.line({ 164, 30 + k * 15, k == 6 and 210 or 256, 30 + k * 15 }, 2) end
+    d.line({ 332, 104, 372, 140 }, 16); d.disc(296, 70, 50, 7); d.ring(296, 70, 41, 2)
+    for _, r in ipairs({ 6, 14, 22, 30 }) do d.ring(296, 72, r, 3) end
+    local y = U.para(gg, 24, 248, W - 48, 'A novelist\'s last chapter has vanished from a locked drawer. Read the evidence and name the culprit.\n\nWith a friend, one of you is Detective A and the other Detective B. You hold different documents, so you have to tell each other what you find.', 'medium')
     local function pick(m) return function() mode = m; save() end end
-    U.btn(gg, 40, y + 30, W - 80, 62, 'Solve it alone', pick('AB'), { on = true })
-    U.btn(gg, 40, y + 108, W - 80, 62, 'I am Detective A', pick('A'))
-    U.btn(gg, 40, y + 186, W - 80, 62, 'I am Detective B', pick('B'))
+    U.btn(gg, 40, y + 12, W - 80, 58, 'Solve it alone', pick('AB'), { on = true })
+    U.btn(gg, 40, y + 82, W - 80, 58, 'I am Detective A', pick('A'))
+    U.btn(gg, 40, y + 152, W - 80, 58, 'I am Detective B', pick('B'))
     return
   end
   local list, unread = mine(), 0

@@ -6,14 +6,14 @@ More than sixty apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice fir
 ![My Library and Reading Home](docs/library-home.png)
 ![Anki, Dictionary, Highlight Review](docs/study.png)
 ![Wikipedia, Calendar, Timekeeper, TBR Planner](docs/tools.png)
-![Ten of the small apps](docs/ten-new.png)
-![The other twenty-nine small apps](docs/more-apps.png)
-![Ten of the story apps](docs/story-apps.png)
+![Six of the small apps](docs/ten-new.png)
+![Twelve more of the small apps](docs/more-apps.png)
+![Twelve of the story apps](docs/story-apps.png)
 ![Notebook, Highlight Review, Literary Clock, Word Clock](docs/notes-clocks.png)
 
 **Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library, thirty-nine small apps for reading, making and home, and fifteen story apps. If you like the apps, star the original.
 
-> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** version 1.3's faster redrawing, version 1.5's quicker finger drawing and new pens, Bookworm 2.3 with its redrawn room, My Library filling itself, all thirty-nine small apps, and all fifteen story apps. If something looks off, please open an issue with a photo.
+> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** version 1.3's faster redrawing, version 1.5's quicker finger drawing, new pens and new design, Bookworm 2.4 with its redrawn room and bed, My Library filling itself, all thirty-nine small apps, and all fifteen story apps. If something looks off, please open an issue with a photo.
 
 ## Install
 

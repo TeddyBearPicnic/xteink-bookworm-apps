@@ -49,7 +49,7 @@ end
 function S.letter(gg, i)
   local l = inbox[i]; if not l then U.home(); return S.home(gg) end
   local n = tonumber(l[3]) or 0
-  U.head(gg, l[1], n > 0 and 'Written ' .. U.date(tonumber(l[2]) - n, true) .. ', ' .. U.n(n, 'day') .. ' on the way' or U.date(tonumber(l[2]), true))
+  U.head(gg, l[1], n > 0 and 'Written ' .. U.date(tonumber(l[2]) - n) .. ', ' .. U.n(n, 'day') .. ' on the way' or U.date(tonumber(l[2]), true))
   T.page(gg, 'letter', l[4], { y = 94, frame = true })
   U.bar(gg, { { 'Back', U.back }, { 'Burn it', function() U.sure('Burn this letter?', 'It cannot be brought back.', 'Burn it', function() table.remove(inbox, i); save(); U.back() end) end }, { 'Answer', function()
     for _, p in ipairs(M.people) do if p[2] == l[1] then write(p); return end end

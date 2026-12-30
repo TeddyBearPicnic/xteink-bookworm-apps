@@ -74,7 +74,14 @@ end
 local S = {}
 function S.home(gg)
   U.head(gg, 'Missing Person', solved and 'Case closed' or #order == 0 and 'Harbour town, 1957' or U.n(#order, 'paper') .. ' found of ' .. #D)
-  if #order == 0 then U.para(gg, 24, 92, W - 48, 'Ida Fenn, a proofreader, has not been seen since Saturday. The archive has eighteen papers that touch on the case, and no list of them.\n\nSearch for a word, read what comes up, and search again for whatever catches your eye: a name, a place, a thing. The clerk only ever brings four papers at a time, so the more exact the better.\n\nYou could begin with "Ida Fenn".', 'medium', 13)
+  local fresh = #order == 0
+  if fresh then                                                  -- the archive: a cabinet, and one drawer open
+    local d = U.pen(gg, 0, 80, 1)
+    d.box(96, 6, 130, 128, 4, 4); for k = 0, 2 do d.box(106, 16 + k * 38, 110, 32, 3, 3); d.box(146, 22 + k * 38, 30, 9, 2); d.fill(150, 38 + k * 38, 22, 5, 2) end
+    d.box(268, 4, 112, 128, 3, 2); d.box(284, 18, 80, 72, 3); d.disc(324, 46, 15, 3); d.white({ 296, 90, 302, 70, 316, 62, 332, 62, 346, 70, 352, 90 }, 3); d.line({ 308, 40, 324, 28, 340, 40 }, 4)
+    d.line({ 286, 104, 362, 104 }, 5); d.line({ 296, 118, 352, 118 }, 2); d.line({ 40, 136, 440, 136 }, 4)
+  end
+  if fresh then U.para(gg, 24, 232, W - 48, 'Ida Fenn, a proofreader, has not been seen since Saturday. The archive has eighteen papers that touch on the case, and no list of them.\n\nSearch for a word, read what comes up, and search again for whatever catches your eye: a name, a place, a thing. The clerk only ever brings four papers at a time, so the more exact the better.\n\nYou could begin with "Ida Fenn".', 'medium', 13)
   else
     U.text(gg, 24, 84, 'Words you have tried', 'medium')
     local x, y = 24, 120
@@ -85,8 +92,8 @@ function S.home(gg)
       U.btn(gg, x, y, ww, 46, U.fit(w, ww - 14, 'medium'), function() search(w); U.go('results') end); x = x + ww + 8
     end
   end
-  U.btn(gg, 40, 500, W - 80, 66, 'Search', ask, { on = true })
-  U.btn(gg, 40, 582, W - 80, 58, 'Papers found so far', function() U.page.found = 1; U.go('found') end, { off = #order == 0 })
+  U.btn(gg, 40, fresh and 610 or 500, W - 80, fresh and 58 or 66, 'Search', ask, { on = true })
+  U.btn(gg, 40, fresh and 674 or 582, W - 80, fresh and 54 or 58, 'Papers found so far', function() U.page.found = 1; U.go('found') end, { off = #order == 0 })
   U.bar(gg, { { 'Start over', function() U.sure('Start over?', 'Everything you have found goes back into the archive.', 'Start over', function() found, order, words, ans, tries, solved = {}, {}, {}, {}, 0, false; save() end) end, { off = #order == 0 } },
     { solved and 'The ending' or 'I know where', function() if solved then U.page.solved = 1; U.go('solved') else U.go('answer') end end, { off = #order < 5 } } })
 end

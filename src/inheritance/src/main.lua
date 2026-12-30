@@ -30,6 +30,15 @@ local items = {}
 for i, r in ipairs(R) do items[i] = { at = i - 1, title = r[1], sub = r[2], mark = 'Key ' .. i, text = function() return r[3] end } end
 T.serial({
   title = 'The Inheritance', sub = 'A house and twelve keys', items = items, one = 'key', many = 'keys', open = 'Turn the key', verb = 'turn', picture = key, all = 'Rooms so far',
+  scene = function(d)
+    d.box(290, 8, 22, 40, 3); d.box(150, 58, 180, 84, 3)
+    d.white({ 134, 60, 182, 10, 298, 10, 346, 60 }, 4); d.line({ 160, 36, 320, 36 }, 2); d.line({ 147, 48, 333, 48 }, 2)
+    d.white({ 212, 58, 240, 26, 268, 58 }, 3); d.disc(240, 48, 6, 2)
+    for _, x in ipairs({ 166, 288 }) do d.box(x, 74, 28, 32, 3); d.line({ x + 14, 74, x + 14, 106 }, 2); d.line({ x, 90, x + 28, 90 }, 2) end
+    d.fill(224, 82, 32, 60, 14); d.hollow(248, 114, 3); d.box(214, 138, 52, 8, 2)
+    d.disc(90, 78, 34, 3); d.disc(68, 100, 24, 3); d.disc(114, 100, 24, 3); d.fill(86, 118, 9, 26)
+    d.disc(402, 92, 30, 3); d.disc(424, 110, 18, 3); d.fill(400, 118, 8, 26); d.line({ 30, 146, 450, 146 }, 4)
+  end,
   intro = 'Your great-aunt Ottoline has died at ninety-one and left you her house. You met her once.\n\nThere are twelve keys on the ring and a note: one a day, in order.\n\nWhen you have seen everything there will be something to decide.',
   starts = { { 'Take the keys', function() return U.today(), 1 end, true } },
   waiting = function() return 'The next lock will not turn until tomorrow. She was very particular.' end,

@@ -35,13 +35,14 @@ end
 local function cell(i) return 12 + i % 2 * 233, 84 + i // 2 * 204 end
 function S.path(gg, key)
   local q = C.ask[key]
-  U.head(gg, q[1])
-  if q[2] then U.para(gg, 14, 46, W - 28, q[2]) end
+  local fits = q[2] and kit.width(kit.font('small'), q[2]) <= W - 74
+  U.head(gg, q[1], fits and q[2] or nil)
+  if q[2] and not fits then U.para(gg, 14, #q[3] <= 4 and 486 or 688, W - 28, q[2]) end                  -- never cut short: it can be about the sun
   for i, o in ipairs(q[3]) do
     local x, y = cell(i - 1)
     card(gg, x, y, o[2], o[1], nil, function() if o[3]:sub(1, 1) == '=' then open(o[3]:sub(2)) else U.go('path', o[3]) end end)
   end
-  if #q[3] <= 4 then U.para(gg, 30, #q[3] <= 2 and 300 or 510, W - 60, key == 'start' and 'Skies are often mixed. Choose the cloud that caught your eye, and look at the others after that.' or key == 'lumps' and 'The higher a cloud is, the smaller its lumps look. Your fingers are a good ruler.' or 'Not sure? Open the nearest one and read how to know it. Back brings you here again.', 'medium') end
+  if #q[3] <= 4 then U.para(gg, 30, #q[3] <= 2 and 300 or q[2] and not fits and 546 or 510, W - 60, key == 'start' and 'Skies are often mixed. Choose the cloud that caught your eye, and look at the others after that.' or key == 'lumps' and 'The higher a cloud is, the smaller its lumps look. Your fingers are a good ruler.' or 'Not sure? Open the nearest one and read how to know it. Back brings you here again.', 'medium') end
   U.bar(gg, { { 'Back', U.back }, { 'All clouds', function() U.go('all') end } })
 end
 function S.all(gg)

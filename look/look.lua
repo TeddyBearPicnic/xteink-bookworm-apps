@@ -14,7 +14,7 @@ do
       local ok, im = pcall(function() return ctx.image:decode(ctx.base64:decode(CFG.pics[name])) end)
       live[name] = ok and im or false
     end
-    if live[name] then pcall(function() G:image(live[name], x, y) end) end
+    return live[name] and pcall(function() G:image(live[name], x, y) end) or false
   end
   local function drop(all)
     for n, im in pairs(live) do
@@ -38,13 +38,18 @@ do
     end
   end
   local function width(f, s) local ok, w = pcall(function() return f:measure(s) end); return ok and tonumber(w) or nil end
+  -- what stands up from the page: a shadow along the lower and the right edge
+  local function lift(x, y, w, h, r)
+    x, y, w, h, r = math.floor(x), math.floor(y), math.floor(w), math.floor(h), math.max(2, math.floor(r))
+    if G.polyline then G:polyline({ x + r, y + h + 1, x + w - r, y + h + 1, x + w, y + h - r // 2, x + w + 1, y + h - r, x + w + 1, y + r }, { line_width = 3 }) end
+  end
   local function with(o, k, v) local c = {}; for a, b in pairs(o or {}) do c[a] = b end; c[k] = v; return c end
   rawset(P, 'rect', function(_, x, y, w, h, o)
     if type(w) == 'number' and type(h) == 'number' and not (o and (o.fill or o.radius and not (not CFG.own and (o.line_width or 1) >= 3 and h <= 56 and w <= 240))) and w >= 34 and h >= 26 and w < 476 then
       local lw = o and o.line_width or 1
       local r = o and o.radius or math.floor(math.min(12, h / 4))
       G:rect(x, y, w, h, with(o, 'radius', r))
-      if lw == 2 and h >= 44 and h <= 78 and w > 40 then G:line(math.floor(x) + 12, math.floor(y + h) - 5, math.floor(x + w) - 12, math.floor(y + h) - 5) end
+      if lw <= 2 and h >= 36 and h <= 130 and w >= 40 then lift(x, y, w, h, r) end
       nb = nb + 1
       boxes[nb] = { x = x, y = y, w = w, h = h, r = r, on = CFG.own and lw == 4 and h <= 92 and not (o and o.radius) or not CFG.own and lw >= 3 and h <= 56 and w <= 240 }
       if lw >= 3 and h > 60 and w <= 80 then         -- today in a month: its number in white on black
@@ -62,6 +67,7 @@ do
       end
       return
     end
+    if CFG.own and o and not o.fill and type(h) == 'number' and (o.radius or 0) >= 8 and (o.line_width or 1) <= (h > 130 and 3 or 2) and (h <= 130 or (o.line_width or 1) > 1) and type(w) == 'number' and w >= 60 and w < 470 and h >= 40 then lift(x, y, w, h, o.radius) end
     if o == nil then return G:rect(x, y, w, h) end
     return G:rect(x, y, w, h, o)
   end)
@@ -79,7 +85,7 @@ do
     if f and #s <= 2 and s:match('^%d+$') then nn = nn + 1; nums[nn] = { x = x, y = y, s = s, o = o } end
     if b then
       if b.on then                                   -- the chosen one of a few: white on black
-        if not b.done then G:rect(b.x, b.y, b.w, b.h, { fill = true, radius = b.r }); b.done = true end
+        if not b.done then G:rect(b.x, b.y, b.w, b.h, { fill = true, radius = b.r }); if CFG.own and b.h >= 40 then G:rect(math.floor(b.x) + 4, math.floor(b.y) + 4, math.floor(b.w) - 8, math.floor(b.h) - 8, { line_width = 1, color = 0, radius = math.max(2, b.r - 3) }) end; b.done = true end
         o = with(o, 'color', 0)
       end
       if f and not o.align then
@@ -126,6 +132,11 @@ do
     local ok, e = pcall(fn, P)
     G, nb, nn = g, a, b
     if not ok then error(e, 0) end
+  end
+  __HELP = CFG.help
+  if CFG.hero then
+    for k, v in pairs(CFG.hero) do CFG.pics['h' .. k] = v[1] end
+    function __HERO(k) local v = CFG.hero[k]; if v then return function(_, y) return pic('h' .. k, v[2], y + v[3]) end end end
   end
   function on_draw(c, gg)
     if not gg then return inner(c, gg) end
