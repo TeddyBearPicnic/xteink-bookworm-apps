@@ -27,89 +27,163 @@ These use the same app IDs as the originals, so each one installs over the origi
 
 ## The apps
 
-| App | What's different here |
-|---|---|
-| **Bookworm** | Rebuilt, and modelled in three dimensions: a cosy room with furniture, hats, treats, daily wishes, an ink octopus, a shelf dragon and a sleep screen. Reading earns the crumbs. Every finished book leaves a **keepsake** that suits it, reading sends **postcards**, **My year** makes a page to share, and pets can **visit** each other with a short code |
-| **My Library** | New: a wall of covers, book pages with your pace and finish date, a mood and length picker, a reading calendar, yearly goal and badges |
-| **Anki** | **Study today** across all your decks, a progress page with your streak, deck folders (name a deck `Folder::Deck`), centred cards, a faster start with many decks |
-| **Dictionary** | A proper search page and review cards. Needs dictionary files: the app shows where to get them |
-| **Highlight Review** | Each highlight as a framed quotation |
-| **Wikipedia** | Tappable links with Back, pictures (tap for full screen), quick facts, a contents list, word meanings (hold a word), and Save for later (hold a link) to read without Wi-Fi |
-| **Reading Home** | Picture buttons and clear, matching icons |
-| **TBR Planner, Calendar, Timekeeper, Notebook, Notes, Literary Clock, Word Clock** | The shared look: clear tabs, settings with their values on the right, friendlier empty pages |
+68 apps. All but Wikipedia, Calendar sync and the three under "With friends" work without Wi-Fi.
 
-Ten small ones, for making things and for the house. They work without Wi-Fi:
+### Everyday
 
-| App | What it does |
-|---|---|
-| **Comic Maker** | Draw a four-panel comic with your finger, with speech bubbles and stamps, or an eight-page zine that prints on one sheet and folds into a little book |
-| **Sketch Prompts** | Something to draw: an idea, an object, or a jointed figure in a pose, with a timer |
-| **Pattern Reader** | Knitting and crochet patterns one row at a time, with two counters and the abbreviations spelled out |
-| **Songbook** | Words with chords over them (ChordPro `.cho` files), moved to any key, with guitar shapes |
-| **Pocket Phrasebook** | 53 phrases in French, Spanish, Italian, German and Portuguese, shown big. **Not checked by native speakers:** don't rely on it alone for an allergy |
-| **Plant Diary** | Watering days and notes; each plant has a portrait that droops when it is thirsty |
-| **Pantry** | What is in the freezer, fridge and cupboard, what to use up, and a shopping list |
-| **Guest Book** | Visitors draw, sign and leave a line |
-| **House Manual** | The Wi-Fi as a code to scan, and pages for the bins, the heating and the rest |
-| **Letter Desk** | Write a letter and seal it until a day you choose |
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/bookworm.png" width="52" align="left" alt=""><b>Bookworm</b><br><sub>A pet that lives on your reading, with hats, wishes, keepsakes and postcards</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/mylibrary.png" width="52" align="left" alt=""><b>My Library</b><br><sub>A wall of covers, your pace, a mood picker, goals and badges</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/inkhome.png" width="52" align="left" alt=""><b>Reading Home</b><br><sub>A home screen with picture buttons</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/tbr.png" width="52" align="left" alt=""><b>TBR Planner</b><br><sub>What to read next, by date</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/hlreview.png" width="52" align="left" alt=""><b>Highlight Review</b><br><sub>Your highlights, each as a framed quotation</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/anki.png" width="52" align="left" alt=""><b>Anki</b><br><sub>Study today across all your decks, folders, and a page with your streak</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/dict.png" width="52" align="left" alt=""><b>Dictionary</b><br><sub>Search and review cards. Needs dictionary files: the app shows where to get them</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/wikipedia.png" width="52" align="left" alt=""><b>Wikipedia</b><br><sub>Links, pictures and quick facts. Hold a word for its meaning, or a link to save it for later</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/calendar.png" width="52" align="left" alt=""><b>Calendar</b><br><sub>Day, week, month and agenda</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/timekeeper.png" width="52" align="left" alt=""><b>Timekeeper</b><br><sub>Timers, focus sessions, a stopwatch and counters</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/notebook.png" width="52" align="left" alt=""><b>Notebook</b><br><sub>Typed notes with folders and tags</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/notes.png" width="52" align="left" alt=""><b>Notes</b><br><sub>Write and draw with your finger</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/litclock.png" width="52" align="left" alt=""><b>Literary Clock</b><br><sub>The time, told by a line from a book</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/wordclock.png" width="52" align="left" alt=""><b>Word Clock</b><br><sub>The time in words</sub></td>
+<td width="33%"></td>
+</tr>
+</table>
 
-And twenty-nine more, also without Wi-Fi:
+### For readers
 
-| | App | What it does |
-|---|---|---|
-| For reading | **Buddy Read** | Read a book with a friend: notes by chapter stay sealed until you get there |
-| For reading | **Who's Who** | The people in your book, how they are connected, and the family tree |
-| For reading | **Lending Library** | The books you have lent out, with due slips and polite reminders |
-| For reading | **Bookplate Maker** | Design an Ex Libris label and print a sheet of them |
-| For reading | **Book Club Kit** | The next meeting, whose pick it is, questions to ask, and ratings |
-| For reading | **Story Map** | Draw the map of a book's world and pin what happened where |
-| For reading | **Read-Aloud** | Where you stopped, who was listening, and the voices you gave |
-| For reading | **Little Libraries** | The free book boxes near you, and what you took and left |
-| For reading | **Translation Bench** | The original line on top, your translation underneath |
-| For making | **Pattern Tile** | Draw one square and see it repeat as wallpaper or cloth |
-| For making | **Flipbook** | Draw frames, flip them with the buttons, print them to cut and staple |
-| For making | **Fold It** | Origami, one fold on each screen |
-| For making | **Lettering Practice** | Trace alphabets in several hands and print practice sheets |
-| For making | **Mandala** | Every stroke repeats around the circle; prints as a colouring page |
-| For making | **Block Print** | Draw in white on black and print it mirrored, ready to carve |
-| For making | **Light Study** | Move the light around simple shapes and see the shadows |
-| For making | **Perspective Grid** | Slide the vanishing points and sketch over the lines |
-| For making | **Stitch Chart** | Draw a cross-stitch chart, then follow it row by row |
-| For making | **Quilt Planner** | Arrange blocks and see how much fabric you need |
-| For making | **Word Magnets** | Push word tiles around to make a poem |
-| For home and life | **Field Notes** | A nature journal: sketch it, place it, and see when it comes back |
-| For home and life | **Worry Box** | Put a worry away at night; the lid opens in the morning |
-| For home and life | **Knot Book** | Useful knots, one step on each screen |
-| For home and life | **Sourdough** | Starter feedings, bake notes, and what to change next time |
-| For home and life | **Tea Cupboard** | Steeping times, tasting notes, and what is running low |
-| For home and life | **Mending Basket** | What is broken, the part it needs, and how you fixed it last time |
-| For home and life | **Dream Log** | Dreams written half asleep, and what keeps coming back |
-| For home and life | **Museum Notes** | A quick sketch, the label, and why you stopped |
-| For home and life | **Cloud Spotter** | Match the sky to a drawing and see the weather it often brings |
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/buddyread.png" width="52" align="left" alt=""><b>Buddy Read</b><br><sub>One book, two readers. Notes stay sealed until you get there</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/bookclub.png" width="52" align="left" alt=""><b>Book Club Kit</b><br><sub>The next meeting, whose pick it is, and questions to ask</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/whoswho.png" width="52" align="left" alt=""><b>Who's Who</b><br><sub>The people in your book and their family tree</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/storymap.png" width="52" align="left" alt=""><b>Story Map</b><br><sub>Draw a book's world and pin what happened where</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/readaloud.png" width="52" align="left" alt=""><b>Read-Aloud</b><br><sub>Where you stopped, who listened, and the voices you gave</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/lendinglibrary.png" width="52" align="left" alt=""><b>Lending Library</b><br><sub>Books you have lent, with polite reminders</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/littlelibraries.png" width="52" align="left" alt=""><b>Little Libraries</b><br><sub>The free book boxes near you</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/bookplate.png" width="52" align="left" alt=""><b>Bookplate Maker</b><br><sub>Design an Ex Libris label and print a sheet</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/translationbench.png" width="52" align="left" alt=""><b>Translation Bench</b><br><sub>The original on top, yours underneath</sub></td>
+</tr>
+</table>
 
-Knot Book is not for climbing or lifting people. Its knots, and the folds in Fold It, were checked by geometry and by reasoning, not against a book. Cloud Spotter, Tea Cupboard and Sourdough give general guidance.
+### Draw and make
 
-### Story apps
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/comicmaker.png" width="52" align="left" alt=""><b>Comic Maker</b><br><sub>A four-panel comic, or a zine that folds from one sheet</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/sketchprompts.png" width="52" align="left" alt=""><b>Sketch Prompts</b><br><sub>An idea, an object or a pose, with a timer</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/flipbook.png" width="52" align="left" alt=""><b>Flipbook</b><br><sub>Draw frames, flip them, print and staple them</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/mandala.png" width="52" align="left" alt=""><b>Mandala</b><br><sub>Every stroke repeats around the circle</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/patterntile.png" width="52" align="left" alt=""><b>Pattern Tile</b><br><sub>One square, repeated as wallpaper or cloth</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/blockprint.png" width="52" align="left" alt=""><b>Block Print</b><br><sub>White on black, printed mirrored and ready to carve</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/lightstudy.png" width="52" align="left" alt=""><b>Light Study</b><br><sub>Move the light and watch the shadows</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/perspective.png" width="52" align="left" alt=""><b>Perspective Grid</b><br><sub>Slide the vanishing points and sketch on top</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/lettering.png" width="52" align="left" alt=""><b>Lettering Practice</b><br><sub>Trace alphabets in several hands</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/foldit.png" width="52" align="left" alt=""><b>Fold It</b><br><sub>Origami, one fold on each screen</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/patternreader.png" width="52" align="left" alt=""><b>Pattern Reader</b><br><sub>Knitting and crochet, one row at a time</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/stitchchart.png" width="52" align="left" alt=""><b>Stitch Chart</b><br><sub>Draw a cross-stitch chart, then follow it</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/quiltplanner.png" width="52" align="left" alt=""><b>Quilt Planner</b><br><sub>Arrange blocks and see how much fabric to buy</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/songbook.png" width="52" align="left" alt=""><b>Songbook</b><br><sub>Words and chords (<code>.cho</code> files) in any key</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/wordmagnets.png" width="52" align="left" alt=""><b>Word Magnets</b><br><sub>Push word tiles around to make a poem</sub></td>
+</tr>
+</table>
 
-| | App | What it does |
-|---|---|---|
-| Alone, a little each day | **Dracula As It Happens** | The whole novel: every diary entry, letter and telegram arrives on its own date, from today or from 3 May |
-| Alone, a little each day | **Frankenstein by Post** | The whole novel in 56 letters, one a day, every other day or once a week |
-| Alone, a little each day | **The Inheritance** | A house and twelve keys: one room a day, and then a decision |
-| Alone, a little each day | **Margin Ghost** | Somebody long gone is writing in the margins of a library book. Write back |
-| Alone, a little each day | **The Correspondence** | Letters with a lighthouse keeper: how you answer decides how it ends |
-| Alone, a little each day | **Expedition Log** | Four people and a dog over the ice, one decision a day |
-| At bedtime | **Night Library** | Opens at eight in the evening and lends one short tale a night |
-| At bedtime | **Night Radio** | Sea weather, late callers and a serial, a line at a time |
-| At bedtime | **Which Door** | A house of 35 rooms with 14 ways out |
-| At bedtime | **Book Oracle** | Ask a question; a line from an old novel answers it |
-| Mysteries | **Case Files** | Solve a case from its documents, alone or as two detectives with half the evidence each |
-| Mysteries | **Missing Person** | Search an archive by any word, follow the names, find Ida |
-| With friends, over Wi-Fi | **Pen Pal** | Letters that take a day, a week or a fortnight to arrive |
-| With friends, over Wi-Fi | **Message in a Bottle** | Throw one into a sea that you share with your friends, and see what washes up |
-| With friends, over Wi-Fi | **Time Capsule Post** | Write to yourself, or to a friend, and choose the day it opens |
+### Home and life
 
-The days can always be skipped if you would rather not wait. The three that go over Wi-Fi need a small mailbox that one of you runs for free on Cloudflare: see [`mailbox`](mailbox). Without one, Time Capsule Post still works for letters to yourself.
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/plantdiary.png" width="52" align="left" alt=""><b>Plant Diary</b><br><sub>Each plant has a portrait that droops when it is thirsty</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/pantry.png" width="52" align="left" alt=""><b>Pantry</b><br><sub>What is in the house, what to use up, what to buy</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/housemanual.png" width="52" align="left" alt=""><b>House Manual</b><br><sub>The Wi-Fi as a code to scan, the bins, the heating</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/guestbook.png" width="52" align="left" alt=""><b>Guest Book</b><br><sub>Visitors draw, sign and leave a line</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/letterdesk.png" width="52" align="left" alt=""><b>Letter Desk</b><br><sub>Seal a letter until a day you choose</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/worrybox.png" width="52" align="left" alt=""><b>Worry Box</b><br><sub>Put a worry away at night; it opens in the morning</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/dreamlog.png" width="52" align="left" alt=""><b>Dream Log</b><br><sub>Written half asleep, and what keeps coming back</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/fieldnotes.png" width="52" align="left" alt=""><b>Field Notes</b><br><sub>A nature journal that knows when things return</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/cloudspotter.png" width="52" align="left" alt=""><b>Cloud Spotter</b><br><sub>Match the sky and see the weather it often brings</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/museumnotes.png" width="52" align="left" alt=""><b>Museum Notes</b><br><sub>A quick sketch, and why you stopped</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/sourdough.png" width="52" align="left" alt=""><b>Sourdough</b><br><sub>Feedings, bakes, and what to change next time</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/teacupboard.png" width="52" align="left" alt=""><b>Tea Cupboard</b><br><sub>Steeping times, and what is running low</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/mendingbasket.png" width="52" align="left" alt=""><b>Mending Basket</b><br><sub>What is broken and the part it needs</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/knotbook.png" width="52" align="left" alt=""><b>Knot Book</b><br><sub>Useful knots, one step on each screen</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/phrasebook.png" width="52" align="left" alt=""><b>Pocket Phrasebook</b><br><sub>53 phrases in five languages, shown big</sub></td>
+</tr>
+</table>
+
+### Stories, a little each day
+
+You can always skip ahead if you would rather not wait.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/draculadays.png" width="52" align="left" alt=""><b>Dracula As It Happens</b><br><sub>The whole novel, each letter on its own date</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/frankpost.png" width="52" align="left" alt=""><b>Frankenstein by Post</b><br><sub>The whole novel in 56 letters</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/inheritance.png" width="52" align="left" alt=""><b>The Inheritance</b><br><sub>A house, twelve keys, one room a day</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/marginghost.png" width="52" align="left" alt=""><b>Margin Ghost</b><br><sub>Somebody long gone writes in the margins. Write back</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/correspondence.png" width="52" align="left" alt=""><b>The Correspondence</b><br><sub>Letters with a lighthouse keeper; your answers decide the end</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/expeditionlog.png" width="52" align="left" alt=""><b>Expedition Log</b><br><sub>Four people and a dog over the ice</sub></td>
+</tr>
+</table>
+
+### Bedtime and mysteries
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/nightlibrary.png" width="52" align="left" alt=""><b>Night Library</b><br><sub>Opens at eight and lends one short tale a night</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/nightradio.png" width="52" align="left" alt=""><b>Night Radio</b><br><sub>Sea weather, late callers and a serial</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/whichdoor.png" width="52" align="left" alt=""><b>Which Door</b><br><sub>A house of 35 rooms with 14 ways out</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/bookoracle.png" width="52" align="left" alt=""><b>Book Oracle</b><br><sub>Ask a question; an old novel answers</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/casefiles.png" width="52" align="left" alt=""><b>Case Files</b><br><sub>Solve it from the documents, alone or as two detectives</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/missingperson.png" width="52" align="left" alt=""><b>Missing Person</b><br><sub>Search an archive, follow the names, find Ida</sub></td>
+</tr>
+</table>
+
+### With friends
+
+These go over Wi-Fi, through a small mailbox that one of you runs for free on Cloudflare: see [`mailbox`](mailbox). Without one, Time Capsule Post still works for letters to yourself.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/icons/penpal.png" width="52" align="left" alt=""><b>Pen Pal</b><br><sub>Letters that take a day, a week or a fortnight</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/bottle.png" width="52" align="left" alt=""><b>Message in a Bottle</b><br><sub>Throw one in the sea and see what washes up</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/timecapsule.png" width="52" align="left" alt=""><b>Time Capsule Post</b><br><sub>Write to someone, and choose the day it opens</sub></td>
+</tr>
+</table>
+
+**Good to know.** The phrasebook was not checked by native speakers: don't rely on it alone for an allergy. Knot Book is not for climbing or lifting people; its knots, and the folds in Fold It, were checked by geometry and reasoning, not against a book. Cloud Spotter, Tea Cupboard and Sourdough give general guidance.
 
 ### Fill My Library with your books
 
