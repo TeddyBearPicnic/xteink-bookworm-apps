@@ -67,6 +67,7 @@ G = [
   ('correspondence', 'The Correspondence', 'Letters with a lighthouse keeper; your answers decide the end'),
   ('expeditionlog', 'Expedition Log', 'Four people and a dog over the ice')]),
  ('Bedtime and mysteries', None, [
+  ('storytime', 'Silly Stories', 'Five funny picture books for children, a little different each time'),
   ('nightlibrary', 'Night Library', 'Opens at eight and lends one short tale a night'),
   ('nightradio', 'Night Radio', 'Sea weather, late callers and a serial'),
   ('whichdoor', 'Which Door', 'A house of 35 rooms with 14 ways out'),

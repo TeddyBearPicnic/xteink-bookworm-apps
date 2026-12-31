@@ -2,12 +2,12 @@
 
 <h1 align="center">Bookworm &amp; friends</h1>
 
-<p align="center"><b>68 cosy apps for the Xteink X4 Pro, on its own firmware.</b><br>Reading, study, drawing and stories, made to look like one set and to be quick on e-ink.</p>
+<p align="center"><b>69 cosy apps for the Xteink X4 Pro, on its own firmware.</b><br>Reading, study, drawing and stories, made to look like one set and to be quick on e-ink.</p>
 
 <p align="center">
 <a href="https://github.com/TeddyBearPicnic/xteink-bookworm-apps/releases/latest"><img src="https://img.shields.io/github/v/release/TeddyBearPicnic/xteink-bookworm-apps?label=release&color=26222a" alt="Latest release"></a>
 <img src="https://img.shields.io/badge/device-Xteink_X4_Pro-26222a" alt="Device: Xteink X4 Pro">
-<img src="https://img.shields.io/badge/apps-68-26222a" alt="68 apps">
+<img src="https://img.shields.io/badge/apps-69-26222a" alt="69 apps">
 <a href="#licences"><img src="https://img.shields.io/badge/licence-MIT,_AGPL,_GPL-26222a" alt="Licences: MIT, AGPL, GPL"></a>
 </p>
 
@@ -19,12 +19,13 @@
 ![Six of the small apps](docs/ten-new.png)
 ![Twelve more of the small apps](docs/more-apps.png)
 ![Twelve of the story apps](docs/story-apps.png)
+![Silly Stories: five picture books](docs/silly-stories.png)
 
 ## What this is
 
 A set of apps for the X4 Pro's stock XTOS Licorice firmware, with a small bookworm living in most of them.
 
-**Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library, thirty-nine small apps for reading, making and home, and fifteen story apps. If you like the apps, star the original.
+**Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library, thirty-nine small apps for reading, making and home, and sixteen story apps. If you like the apps, star the original.
 
 > **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests, and this set has been installed on a real X4 Pro. **Not yet tried on a reader:** the newest finger drawing, which now makes curves. If something looks off, please open an issue with a photo.
 
@@ -42,7 +43,7 @@ These use the same app IDs as the originals, so each one installs over the origi
 
 ## The apps
 
-68 apps. All but Wikipedia, Calendar sync and the three under "With friends" work without Wi-Fi.
+69 apps. All but Wikipedia, Calendar sync and the three under "With friends" work without Wi-Fi.
 
 ### Everyday
 
@@ -175,14 +176,19 @@ You can always skip ahead if you would rather not wait.
 
 <table>
 <tr>
+<td width="33%" valign="top"><img src="docs/icons/storytime.png" width="52" align="left" alt=""><b>Silly Stories</b><br><sub>Five funny picture books for children, a little different each time</sub></td>
 <td width="33%" valign="top"><img src="docs/icons/nightlibrary.png" width="52" align="left" alt=""><b>Night Library</b><br><sub>Opens at eight and lends one short tale a night</sub></td>
 <td width="33%" valign="top"><img src="docs/icons/nightradio.png" width="52" align="left" alt=""><b>Night Radio</b><br><sub>Sea weather, late callers and a serial</sub></td>
-<td width="33%" valign="top"><img src="docs/icons/whichdoor.png" width="52" align="left" alt=""><b>Which Door</b><br><sub>A house of 35 rooms with 14 ways out</sub></td>
 </tr>
 <tr>
+<td width="33%" valign="top"><img src="docs/icons/whichdoor.png" width="52" align="left" alt=""><b>Which Door</b><br><sub>A house of 35 rooms with 14 ways out</sub></td>
 <td width="33%" valign="top"><img src="docs/icons/bookoracle.png" width="52" align="left" alt=""><b>Book Oracle</b><br><sub>Ask a question; an old novel answers</sub></td>
 <td width="33%" valign="top"><img src="docs/icons/casefiles.png" width="52" align="left" alt=""><b>Case Files</b><br><sub>Solve it from the documents, alone or as two detectives</sub></td>
+</tr>
+<tr>
 <td width="33%" valign="top"><img src="docs/icons/missingperson.png" width="52" align="left" alt=""><b>Missing Person</b><br><sub>Search an archive, follow the names, find Ida</sub></td>
+<td width="33%"></td>
+<td width="33%"></td>
 </tr>
 </table>
 

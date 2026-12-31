@@ -1,0 +1,10 @@
+{
+  "app_id": "storytime",
+  "display_name": "Silly Stories",
+  "version": "1.0.0",
+  "author": "TeddyBearPicnic",
+  "description": "Five funny picture books for children that come out a little different every time",
+  "entry": "index.lua",
+  "api": "2.9",
+  "permissions": []
+}

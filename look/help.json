@@ -52,5 +52,6 @@
 "whichdoor": ["Read the room, then choose a door.", "There are 14 ways out.", "Ways out shows the ones you have found."],
 "whoswho": ["Add a book, then the people as you meet them.", "Link them: married, sister, enemy.", "The family tree draws itself."],
 "wordmagnets": ["Tap a word in the drawer, or drag it up.", "Push the words around until they make a poem.", "Poems keeps the ones you save."],
-"worrybox": ["Write a worry down and shut the lid.", "It stays shut until morning.", "Then you can throw it away, or make a plan."]
+"worrybox": ["Write a worry down and shut the lid.", "It stays shut until morning.", "Then you can throw it away, or make a plan."],
+"storytime": ["Pick a book, and give its hero a name.", "In the middle you choose what happens.", "Make up a new one, and the silly parts change."]
 }

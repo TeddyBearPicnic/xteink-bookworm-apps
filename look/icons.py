@@ -76,10 +76,22 @@ def stitchchart(g):                                      # a heart in cross stit
     for y, r in enumerate(('.##.##.', '#######', '#######', '.#####.', '..###..', '...#...')):
         for x, k in enumerate(r):
             if k == '#': g.box(12.5 + x * 10.3, 17 + y * 10.3, 9, 9, 2)
+def sourdough(g):                                        # a round loaf, scored
+    g.path([(10, 62), (10, 40, 28, 26, 48, 26), (68, 26, 86, 40, 86, 62), (86, 72, 78, 74, 70, 74), (26, 74), (18, 74, 10, 72, 10, 62)])
+    for x in (30, 48, 66): g.path([(x - 6, 58), (x - 3, 48, x + 2, 42, x + 6, 38)], 0, 5.5)
+def teacupboard(g):                                      # a teapot
+    g.el(44, 56, 25, 22); g.box(27, 74, 34, 7, 3); g.path([(66, 60), (76, 58, 76, 42, 86, 38), (82, 34), (70, 38, 68, 44, 64, 48)]); g.path([(22, 48), (4, 44, 6, 72, 24, 66)], 1, 6); g.path([(27, 38), (34, 28, 54, 28, 61, 38)]); g.el(44, 26, 5); g.path([(25, 42), (36, 45, 52, 45, 63, 42)], 0, 3)
+def worrybox(g):                                         # a box with a lock
+    g.box(12, 24, 72, 18, 7); g.box(16, 46, 64, 34, 6); g.box(38, 34, 20, 26, 6, 0); g.box(41, 37, 14, 20, 4); g.el(48, 44, 2.8, v=0); g.box(46.6, 45, 2.8, 7, 1, 0)
+def storytime(g):                                        # a star over an open book
+    p = []
+    for k in range(10): a = math.pi * k / 5; r = 18 if k % 2 == 0 else 8.5; p.append((48 + r * math.sin(a), 27 - r * math.cos(a)))
+    g.round(p, 4)
+    for k in (-1, 1): g.path([(48 + k * 2, 56), (48 + k * 12, 48, 48 + k * 28, 47, 48 + k * 40, 51), (48 + k * 40, 82), (48 + k * 28, 78, 48 + k * 12, 79, 48 + k * 2, 87)])
 def bottle(g):                                           # a bottle on the waves
     def b(): g.box(-15, -13, 46, 26, 11); g.path([(-8, -12), (-19, -9, -20, -6, -28, -6), (-28, 6), (-20, 6, -19, 9, -8, 12)]); g.box(-41, -6, 10, 12, 3); g.box(-3, -5.5, 22, 11, 3, 0)
     g.turned(-24, 50, 34, b); g.path([(8, 78), (17, 68, 26, 88, 35, 78), (44, 68, 53, 88, 62, 78), (71, 68, 80, 88, 89, 78)], 1, 7)
-OWN = dict(bookworm=bookworm, comicmaker=comicmaker, wordclock=wordclock, lettering=lettering, foldit=foldit, draculadays=draculadays, littlelibraries=littlelibraries, quiltplanner=quiltplanner, stitchchart=stitchchart, bottle=bottle)
+OWN = dict(sourdough=sourdough, teacupboard=teacupboard, worrybox=worrybox, storytime=storytime, bookworm=bookworm, comicmaker=comicmaker, wordclock=wordclock, lettering=lettering, foldit=foldit, draculadays=draculadays, littlelibraries=littlelibraries, quiltplanner=quiltplanner, stitchchart=stitchchart, bottle=bottle)
 
 
 def sign(app):
@@ -95,11 +107,11 @@ def sign(app):
 
 def make(app):
     s = sign(app); a = np.asarray(s).astype(float) / 255
-    tile = squircle(N, 4); rim = tile - squircle(N, 4 + N / 96 * 1.5)
-    # the reader: black and white only, so a plain tile with a fine rim
-    d = 255 * (1 - np.maximum(a, 0)); d = Image.fromarray(np.where(tile > 0, d * (1 - rim), 255).astype('u1'))
+    tile = squircle(N, 4)
+    # the reader: 88 x 88 dots, which is what its grid shows dot for dot (another size is stretched and gets ragged edges);
+    # it draws the tile's corners and rim itself, so there is only the sign
     bw = lambda im, n, t=140: im.resize((n, n), Image.LANCZOS).point(lambda v: 255 if v > t else 0).convert('1')
-    bw(d, 96).save(f'{ROOT}/src/{app}/icon.png')
+    bw(Image.fromarray((255 * (1 - a)).astype('u1')), 88).save(f'{ROOT}/src/{app}/icon.png')
     # smaller ones are drawn for their size, not shrunk from the 96: Reading Home's button, and the sign alone by a title
     rim = tile - squircle(N, 4 + N / 48 * 1.6); e = Image.fromarray(np.where(tile > 0, 255 * (1 - a) * (1 - rim), 255).astype('u1'))
     bw(e, 48, 150).save(f'{ROOT}/look/small/{app}-48.png')
