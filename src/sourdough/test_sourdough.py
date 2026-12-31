@@ -13,7 +13,7 @@ at(25, 13, 5); assert has('Waking up') and has('3 h'); at(25, 18, 5); assert has
 g.L.execute('NOW.year, NOW.month, NOW.day = 2027, 1, 2'); assert has('and due'); T('Take it out'); T('Does it look'); assert has('spoiled'); T('Close'); T('Feedings'); g.check(); T('Back')
 at(2, 9); T('Start a bake'); assert has('Hydration 72.7%'); g.type('375'); g.tap(180, 80); assert has('Hydration 77.3%')            # 425 / 550
 g.type('abc'); g.tap(180, 80); assert has('did not get'); T('Close')
-T('Mixed'); at(2, 9, 40); T('Folded'); at(2, 10, 10); T('Folded again'); assert has('2 times, last 10:10'); at(2, 14); T('Shaped'); at(3, 8); T('In the oven'); assert has('18 h after'); at(3, 8, 45); T('Out of'); assert has('How was it')
+T('Mixed'); at(2, 9, 40); T('Folded'); at(2, 10, 10); T('Folded again'); assert has('2 times, last 10:10 am'); at(2, 14); T('Shaped'); at(3, 8); T('In the oven'); assert has('18 h after'); at(3, 8, 45); T('Out of'); assert has('How was it')
 g.restart(); T('Start a bake'); assert not has('You said'); g.key('back'); T('All bakes'); T('Loaf 1'); assert has('45 min after'); g.type('8:50'); T('Out of'); T('Change'); assert has('50 min after')
 T('Verdict'); T('Dense'); g.type('Water down to 340, and wait until it has really doubled before shaping'); T('Tap to write'); g.check(); T('Done'); assert has('Dense. Next time'); T('Back'); g.check(); T('Loaf 2'); assert has('You said, after Loaf 1') and has('Water down to 340')
 g.check(); T('Delete'); T('Delete it'); assert len(g.api['bakes']()) == 1; g.restart(); assert has('Next time: Water down')

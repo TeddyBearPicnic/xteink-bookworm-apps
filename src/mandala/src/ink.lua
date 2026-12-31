@@ -39,7 +39,15 @@ end
 
 -- a pad: x, y, w, h on the screen; ox, oy: what is taken off to get the drawing's own units
 function K.pad(o) o.strokes, o.past, o.next, o.pen = o.strokes or {}, {}, {}, o.pen or 4; return o end
-local function show(pad) return pad.show or function(gg) U.draw_strokes(gg, { pad.live }, pad.x + (pad.ox or 0), pad.y + (pad.oy or 0)) end end
+local function show(pad)
+  local draw = pad.show or function(gg) U.draw_strokes(gg, { pad.live }, pad.x + (pad.ox or 0), pad.y + (pad.oy or 0)) end
+  return function(gg)                                            -- the line as it will stay: a curve, not the raw points
+    local raw = pad.live; if not raw then return end
+    if not pad.shape then pad.live = U.smooth(raw, 1.1) end
+    pcall(draw, gg)
+    pad.live = raw
+  end
+end
 function K.remember(pad)
   local c = {}
   for i, s in ipairs(pad.strokes) do c[i] = s end
@@ -72,7 +80,7 @@ function K.input(pad, ev)
   end
   if ph == 'up' then
     if pad.rub then if pad.rub[1] then pad.changed() else table.remove(pad.past) end
-    else K.remember(pad); pad.live.x0, pad.live.y0 = nil, nil; pad.strokes[#pad.strokes + 1] = pad.shape and pad.live or U.smooth(pad.live, 1.1); U.inked = true; pad.changed() end
+    else K.remember(pad); pad.live.x0, pad.live.y0 = nil, nil; pad.strokes[#pad.strokes + 1] = pad.shape and pad.live or U.smooth(pad.live, 1.1); U.inked = true; U.commit(); if pad.now then pad.changed() else U.soon(pad.changed) end end
     pad.live, pad.rub = nil, nil; U.quick(nil)
   end
   return true

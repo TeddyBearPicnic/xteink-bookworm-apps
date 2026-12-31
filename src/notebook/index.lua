@@ -629,6 +629,12 @@ local function when_text(at)
   return string.format('%04d-%02d-%02d %02d:%02d', y, m, d, r // 3600, r % 3600 // 60)
 end
 
+-- "2026-12-07 20:05" -> "2026-12-07 8:05 pm", for the reader's eyes
+local function time12(s)
+  local d, h, m = s:match('^(%S+) (%d+):(%d+)$'); h = tonumber(h)
+  return h and string.format('%s %d:%s %s', d, (h + 11) % 12 + 1, m, h < 12 and 'am' or 'pm') or s
+end
+
 -- text for comparing: folded, spaces made one
 local function squash(s) return (B.fold(s):gsub('%s+', ' ')) end
 
@@ -664,7 +670,7 @@ local function place(r, pending)
     end
     return name, #n.paras, false
   end
-  for _k, p in ipairs(B.blocks('> ' .. text .. '\n(' .. when_text(r.at) .. ')')) do n.paras[#n.paras + 1] = p end
+  for _k, p in ipairs(B.blocks('> ' .. text .. '\n(' .. time12(when_text(r.at)) .. ')')) do n.paras[#n.paras + 1] = p end
   n.edited = now_text()
   pending[name] = n
   return name, #n.paras, true

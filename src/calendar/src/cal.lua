@@ -74,10 +74,15 @@ function C.clock()
   return e, ((off + 450) // 900) * 900
 end
 
-function C.hm(t)
+-- a time of day: "9:05 am"; bare: without am or pm; hm24 is for files
+function C.hm(t, bare)
   local s = t % DAY
-  return string.format('%02d:%02d', s // 3600, s % 3600 // 60)
+  local h = s // 3600
+  return string.format('%d:%02d', (h + 11) % 12 + 1, s % 3600 // 60) .. (bare and '' or h < 12 and ' am' or ' pm')
 end
+function C.hm24(t) local s = t % DAY; return string.format('%02d:%02d', s // 3600, s % 3600 // 60) end
+-- from one time to another; am or pm once when both have the same
+function C.from_to(a, b) return C.hm(a, a % DAY // 43200 == b % DAY // 43200) .. ' - ' .. C.hm(b) end
 -- "Tue 27 Oct" / "Tuesday 27 October 2026"
 function C.date(day, long)
   local y, m, d = C.civil(day)
@@ -94,7 +99,7 @@ function C.when(it)
   end
   local d1 = it.e // DAY
   if it.e == it.s then return C.date(d0) .. ', ' .. C.hm(it.s) end
-  if d1 == d0 or (d1 == d0 + 1 and it.e % DAY == 0) then return C.date(d0) .. ', ' .. C.hm(it.s) .. ' - ' .. C.hm(it.e) end
+  if d1 == d0 or (d1 == d0 + 1 and it.e % DAY == 0) then return C.date(d0) .. ', ' .. C.from_to(it.s, it.e) end
   return C.date(d0) .. ' ' .. C.hm(it.s) .. ' - ' .. C.date(d1) .. ' ' .. C.hm(it.e)
 end
 

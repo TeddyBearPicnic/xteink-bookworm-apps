@@ -64,7 +64,7 @@ function on_draw(c, gg)
     local okn, t = pcall(function() return ctx.clock:now() end)
     local now = okn and type(t) == 'table' and tonumber(t.epoch_sec)
     if okn and type(t) == 'table' and tonumber(t.hour) then
-      gg:text(M, 24, string.format('%02d:%02d', t.hour, t.minute or 0), { font = font('large') })
+      gg:text(M, 24, string.format('%d:%02d %s', (tonumber(t.hour) + 11) % 12 + 1, tonumber(t.minute) or 0, tonumber(t.hour) < 12 and 'am' or 'pm'), { font = font('large') })
     end
     gg:text(W - M - width(font('medium'), 'Timekeeper'), 28, 'Timekeeper', { font = font('medium') })
     gg:line(M, 70, W - M, 70)
@@ -118,7 +118,7 @@ function on_draw(c, gg)
             local cap = (m >= 60 and 'h:min left' or 'min left')
             if tonumber(t.hour) then
               local wall = (tonumber(t.hour) * 3600 + (tonumber(t.minute) or 0) * 60 + (tonumber(t.second) or 0) + left) % 86400
-              cap = cap .. string.format(' · until %02d:%02d', wall // 3600, wall // 60 % 60)
+              cap = cap .. string.format(' · until %d:%02d %s', (wall // 3600 + 11) % 12 + 1, wall // 60 % 60, wall < 43200 and 'am' or 'pm')
             end
             local f = font('medium')
             gg:text((W - width(f, cap)) // 2, y + 214, cap, { font = f })

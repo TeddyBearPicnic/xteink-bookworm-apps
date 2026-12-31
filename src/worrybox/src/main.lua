@@ -22,7 +22,7 @@ local function count()
   return r, n, p
 end
 local function drop(w) for i, q in ipairs(worries) do if q == w then table.remove(worries, i) break end end save() end
-local function at(h) return h .. ':00' end
+local function at(h) return (h + 11) % 12 + 1 .. (h < 12 and ' am' or ' pm') end
 
 ------------------------------------------------------------------ drawings
 

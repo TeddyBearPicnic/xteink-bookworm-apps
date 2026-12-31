@@ -42,7 +42,7 @@ the reader offers two Notebook buttons:
   keyboard on a new block under it for your thought; Back returns to the same page of the book.
 
 Each book has one note, titled with the book's title, in the folder **From books**. A passage is a
-block starting with `> ` and ending with the time it was saved, e.g. `(2026-12-07 20:05)`; a long
+block starting with `> ` and ending with the time it was saved, e.g. `(2026-12-07 8:05 pm)`; a long
 one is cut into blocks at spaces. A passage already in the note is not added again. To hide these
 buttons, turn Notebook's actions off in the reader's settings (the app cannot do it).
 

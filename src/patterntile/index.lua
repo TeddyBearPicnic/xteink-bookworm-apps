@@ -541,32 +541,80 @@ function U.simplify(p, tol)
   for i = 1, n do if keep[i] then o[#o + 1] = p[i * 2 - 1]; o[#o + 1] = p[i * 2] end end
   return o
 end
--- a finger's line has corners where the reader looked too rarely: round them, but keep the sharp ones
+-- A finger's line comes as a few points, sometimes far apart: a curve goes through all of them. Only a sharp turn that
+-- was seen closely (short steps on both sides), or a turn right back, stays a corner.
 function U.smooth(p, tol)
   local n = #p // 2
   if n < 3 then return p end
-  local function at(i) i = math.max(1, math.min(n, i)); return p[i * 2 - 1], p[i * 2] end
-  local function sharp(i)                                        -- the finger turned here on purpose
+  local function at(i) return p[i * 2 - 1], p[i * 2] end
+  local len, d = {}, {}                                          -- how far apart the points are (square root: even curves whatever the gaps)
+  for i = 1, n - 1 do local x1, y1 = at(i); local x2, y2 = at(i + 1); len[i] = math.max(1, math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)); d[i] = math.sqrt(len[i]) end
+  -- a hole: the reader looked away between i and i + 1, while it saw the points before (or after) it closely
+  local function hole(i, near) return len[i] > 24 and near >= 1 and near < n and len[i] > 2.5 * len[near] end
+  local function corner(i)
     if i <= 1 or i >= n then return true end
+    if hole(i, i - 1) or hole(i - 1, i) then return false end
     local ax, ay = at(i - 1); local bx, by = at(i); local cx, cy = at(i + 1)
-    local ux, uy, vx, vy = bx - ax, by - ay, cx - bx, cy - by
-    return ux * vx + uy * vy < 0.25 * math.sqrt((ux * ux + uy * uy) * (vx * vx + vy * vy))
+    local c = ((bx - ax) * (cx - bx) + (by - ay) * (cy - by)) / (len[i - 1] * len[i])
+    return c < -0.6 or c < 0.25 and len[i - 1] < 40 and len[i] < 40
+  end
+  -- across a hole the line goes on the way it was going, and comes back the way it is seen again: an arc
+  local function arc(i, ax, ay, bx, by)
+    local ux, uy, x1, y1 = bx - ax, by - ay, at(i)
+    local x2, y2 = at(i + 1)
+    local l = math.max(1, math.sqrt(ux * ux + uy * uy))
+    local c = (ux * (x2 - x1) + uy * (y2 - y1)) / (l * len[i])
+    local m = len[i] * math.min(2, 2 / (1 + math.max(0, c)))
+    return ux / l * m, uy / l * m
   end
   local o = { w = p.w, k = p.k, p[1], p[2] }
   for i = 1, n - 1 do
     local x1, y1 = at(i); local x2, y2 = at(i + 1)
-    local x0, y0 = at(i - 1); local x3, y3 = at(i + 2)
-    if sharp(i) then x0, y0 = x1, y1 end
-    if sharp(i + 1) then x3, y3 = x2, y2 end
-    local d = math.max(math.abs(x2 - x1), math.abs(y2 - y1))
-    local k = math.max(1, math.min(10, d // 6))
+    local mx1, my1, mx2, my2 = x2 - x1, y2 - y1, x2 - x1, y2 - y1   -- the direction at both ends
+    local c1, c2 = corner(i), corner(i + 1)
+    if hole(i, i - 1) then local a = math.max(1, i - 2); local ax, ay = at(a); mx1, my1 = arc(i, ax, ay, x1, y1)
+    elseif not c1 then
+      local x0, y0 = at(i - 1); local a, b = d[i - 1], d[i]
+      if hole(i - 1, i) then mx1, my1 = x2 - x1, y2 - y1
+      else mx1 = ((x1 - x0) / a - (x2 - x0) / (a + b) + (x2 - x1) / b) * b; my1 = ((y1 - y0) / a - (y2 - y0) / (a + b) + (y2 - y1) / b) * b end
+    end
+    if hole(i, i + 1) then local b = math.min(n, i + 3); local bx, by = at(b); mx2, my2 = arc(i, x2, y2, bx, by)
+    elseif not c2 then
+      local x3, y3 = at(i + 2); local b, c = d[i], d[i + 1]
+      if not hole(i + 1, i) then mx2 = ((x2 - x1) / b - (x3 - x1) / (b + c) + (x3 - x2) / c) * b; my2 = ((y2 - y1) / b - (y3 - y1) / (b + c) + (y3 - y2) / c) * b end
+    end
+    if c1 and not c2 then mx1, my1 = (3 * (x2 - x1) - mx2) / 2, (3 * (y2 - y1) - my2) / 2      -- the first and last pieces bend too
+    elseif c2 and not c1 then mx2, my2 = (3 * (x2 - x1) - mx1) / 2, (3 * (y2 - y1) - my1) / 2 end
+    local k = math.max(1, math.min(24, math.max(math.abs(x2 - x1), math.abs(y2 - y1)) // 6))
     for j = 1, k do
       local t = j / k; local t2, t3 = t * t, t * t * t
-      local function c(a, b, e, f) return math.floor(0.5 * (2 * b + (e - a) * t + (2 * a - 5 * b + 4 * e - f) * t2 + (3 * b - a - 3 * e + f) * t3) + 0.5) end
-      o[#o + 1] = c(x0, x1, x2, x3); o[#o + 1] = c(y0, y1, y2, y3)
+      local h1, h2, h3, h4 = 2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, -2 * t3 + 3 * t2, t3 - t2
+      o[#o + 1] = math.floor(h1 * x1 + h2 * mx1 + h3 * x2 + h4 * mx2 + 0.5); o[#o + 1] = math.floor(h1 * y1 + h2 * my1 + h3 * y2 + h4 * my2 + 0.5)
     end
   end
   return U.simplify(o, tol or 0.8)
+end
+-- How often the screen is drawn while a finger moves. The reader does not look at the finger while it draws: every screen
+-- costs points of the line. So the first one waits a little, and when the finger's points come with a hole after a screen,
+-- the next screens come further apart (about five times as long as the hole). The line itself loses nothing: it is a curve.
+local pace = { wait = 120, at = 0, asked = nil }
+function U.pace_start() pace.at, pace.asked, pace.t = kit.now_ms() or 0, nil, nil end
+function U.pace(ev)                                              -- true: draw now
+  local now = kit.now_ms()
+  if not now then return true end
+  local t = tonumber(ev and ev.time_ms) or now
+  if pace.asked then
+    local hole = t - pace.asked
+    if hole >= 0 and hole < 1500 then pace.wait = math.max(120, math.min(1500, (pace.wait + math.max(0, hole - 30) * 5) // 2)) end
+    pace.asked = nil
+    pace.at = now
+  end
+  local x, y, slow = ev and ev.x or 0, ev and ev.y or 0, false     -- a finger that hardly moves misses nothing
+  if pace.t and t - pace.t >= 60 then slow = math.abs(x - pace.x) + math.abs(y - pace.y) < 5; pace.x, pace.y, pace.t = x, y, t
+  elseif not pace.t then pace.x, pace.y, pace.t = x, y, t end
+  if now - pace.at >= 0 and now - pace.at < (slow and math.min(200, pace.wait) or pace.wait) then return false end
+  pace.at, pace.asked = now, t
+  return true
 end
 -- rub out near (x, y): same(px, py) gives where a point of a line shows; r: how wide the eraser is
 function U.rub(pad, x, y, r, same)
@@ -634,7 +682,12 @@ function U.pad_input(pad, ev)
   if ph == 'down' then
     if not inside then return false end
     pad.live, pad.old, pad.dirty = pad.pen == 0 and 'erase' or { w = pad.pen, k = pad.kind, x, y }, copy(pad.strokes), false
-    if pad.live == 'erase' then erase(pad, x, y) else U.quick(pad.live, pad.show or function(gg) U.draw_strokes(gg, { pad.live }, pad.x, pad.y) end) end
+    if pad.live == 'erase' then erase(pad, x, y)
+    else U.quick(pad.live, function(gg)                          -- the line as it will stay: a curve, not the raw points
+      local raw = pad.live; if type(raw) ~= 'table' then return end
+      if not pad.shape then pad.live = U.smooth(raw) end
+      pcall(pad.show or function(g) U.draw_strokes(g, { pad.live }, pad.x, pad.y) end, gg)
+      pad.live = raw end) end
     return true
   end
   if not pad.live then return false end
@@ -653,8 +706,9 @@ function U.pad_input(pad, ev)
       local s = pad.shape and pad.live or U.smooth(pad.live); s.x0, s.y0 = nil, nil
       for i = 1, #s, 2 do s[i] = math.max(0, math.min(pad.w - 1, s[i])); s[i + 1] = math.max(0, math.min(pad.h - 1, s[i + 1])) end
       pad.strokes[#pad.strokes + 1] = s; pad.dirty = true end
+    if type(pad.live) == 'table' then U.commit() end
     pad.live = nil; U.quick(nil)
-    if pad.dirty then remember(pad, pad.old); if pad.changed then pad.changed() end end
+    if pad.dirty then remember(pad, pad.old); if pad.changed then U.soon(pad.changed) end end
   end
   return true
 end
@@ -764,10 +818,47 @@ end
 
 ------------------------------------------------------------------ the host's side
 
--- while a finger draws, the page is kept as one picture and only the new line is put on it:
--- the reader has two things to draw instead of hundreds, and follows the finger much sooner
-local fast, sheet = nil, nil
-function U.quick(stroke, show) fast = stroke and { s = stroke, show = show } or nil end
+-- While a finger draws, the page is kept as one picture (a layer) and only the new line is put on it. When the finger
+-- lifts, the line is added to that picture for good, so the next line can start at once. The whole page is drawn again,
+-- and the drawing is written to the card, when the finger has rested for a moment.
+local fast, sheet, fresh, held, turn_no = nil, nil, false, false, 0
+local paint_page = nil                                           -- draws the page of the moment (set by U.run)
+local pad_page = {}                                              -- the pages a finger has drawn on
+local later = nil                                                -- something to write when the finger rests
+local function after(ms, fn) local ok, t = pcall(function() return ctx:after(ms, fn) end); return ok and t ~= nil and t ~= false end
+function U.settle() local f = later; later = nil; if f then f() end end
+function U.soon(fn)
+  if later and later ~= fn then U.settle() end
+  later = fn
+  if not held then U.settle() end                                -- without a page picture the page is drawn now, and needs it
+end
+local function build_sheet()
+  if sheet == nil then sheet = U.try(function() return ctx.layers:create(W, H) end) or false end
+  if not sheet or not paint_page then return false end
+  local s = fast; U.skip = s and s.s
+  local ok = pcall(function() sheet:draw(function(lg) local wrap = rawget(_G, '__PAINT'); if wrap then wrap(lg, paint_page) else paint_page(lg) end end) end)
+  U.skip = nil
+  if not ok then pcall(function() sheet:release() end); sheet = false end
+  fresh = ok
+  return ok
+end
+function U.quick(stroke, show)
+  fast = stroke and { s = stroke, show = show } or nil
+  if fast then pad_page[U.cur or ''] = true; held = false; turn_no = turn_no + 1; if not fresh then build_sheet() end end
+end
+-- the finger has lifted: the line stays on the picture
+function U.commit()
+  if not (fast and fresh and sheet) then return end
+  local show = fast.show
+  local ok = pcall(function() sheet:draw(function(lg) local wrap = rawget(_G, '__PAINT'); if wrap then wrap(lg, show) else show(lg) end end) end)
+  if not ok then fresh = false; return end
+  turn_no = turn_no + 1
+  local mine = turn_no
+  held = after(1500, function()
+    if mine ~= turn_no or fast then return end
+    held, fresh = false, false; U.settle(); kit.refresh()
+  end)
+end
 -- The first page's picture: when the look has the same picture with light and shadow, that one is shown instead of
 -- the plain lines. A picture is known by its lines (their numbers, whatever the height it stands at).
 local YS = { rect = { 2 }, circle = { 2 }, arc = { 2 }, line = { 2, 4 } }
@@ -798,26 +889,16 @@ local function first_page(g, draw)
   pic = pic and pic(g, lo)
   for _, c in ipairs(rec) do if c.ui or not pic then g[c[1]](g, table.unpack(c, 2, c.n)) end end
 end
-local function quick_draw(gg, paint)
-  if not fast.ready then
-    if sheet == nil then sheet = U.try(function() return ctx.layers:create(W, H) end) or false end
-    if not sheet then fast.ready = 'no'; return false end
-    U.skip = fast.s
-    local ok = pcall(function() sheet:draw(function(lg) local wrap = rawget(_G, '__PAINT'); if wrap then wrap(lg, paint) else paint(lg) end end) end)
-    U.skip = nil
-    if not ok then pcall(function() sheet:release() end); sheet = false end
-    fast.ready = ok and 'yes' or 'no'
-  end
-  if fast.ready ~= 'yes' then return false end
-  gg:image(sheet, 0, 0); fast.show(gg)
+local function quick_draw(gg)
+  if not (fresh and sheet and (fast or held)) then return false end
+  gg:image(sheet, 0, 0)
+  if fast then fast.show(gg) end
   return true
 end
 
 function U.run(screens, o)
   o = o or {}
-  function on_draw(_, gg)
-    if not gg then return end
-    local function paint(g)
+  local function paint(g)
       g:clear(0)
       hits, U.turning, U.chrome, U.headed = {}, nil, false, false
       if ed then draw_edit(g); return end
@@ -825,9 +906,18 @@ function U.run(screens, o)
       help_mark(g)
       if kit.modal() then kit.draw_modal(g) end
     end
+  paint_page = paint
+  function on_draw(_, gg)
+    if not gg then return end
     local ok, e = pcall(function()
-      if fast and not ed and not kit.modal() and quick_draw(gg, paint) then return end
+      if not ed and not kit.modal() and quick_draw(gg) then return end
+      held, fresh = false, false; U.settle()
       paint(gg)
+      if pad_page[U.cur or ''] and not ed and not kit.modal() then             -- the picture for the next line, made while nothing happens
+        turn_no = turn_no + 1
+        local mine = turn_no
+        after(150, function() if mine == turn_no and not fast and not fresh then build_sheet() end end)
+      end
     end)
     if not ok then ERR = tostring(e) end
     if ERR then pcall(function() gg:text(10, H - 24, kit.short('ERR ' .. ERR, 56), { font = kit.font('small') }) end) end
@@ -854,7 +944,7 @@ function U.run(screens, o)
     end
     return best
   end
-  local dx, dy, drawn = nil, nil, 0
+  local dx, dy = nil, nil
   function on_input(_, ev)
     ERR = nil
     local handled, redraw = true, false                          -- e-ink: a screen is drawn again only when something changed
@@ -862,6 +952,7 @@ function U.run(screens, o)
       if type(ev) ~= 'table' then return end
       if ev.type == 'key' then
         if not kit.key_accepted(ev) then return end
+        held = false; U.settle()
         if ev.key == 'back' then
           redraw = true
           if ed then done_edit(true)
@@ -877,16 +968,17 @@ function U.run(screens, o)
       if ph == 'down' then dx, dy = x, y end
       if not kit.modal() and not ed and o.pointer then
         local was = kit.modal()
+        if ph == 'down' then U.pace_start() end
         if o.pointer(ev) then
           redraw = true
-          if ph == 'move' or ph == 'hold' then                   -- while the finger draws: as often as the screen can follow
-            local t = kit.now_ms()
-            if t and t - drawn >= 0 and t - drawn < (fast and fast.ready == 'yes' and 20 or 70) then redraw = false else drawn = t or 0 end
-          end
+          if ph == 'down' and not fast then held, fresh = false, false; U.settle() end          -- something else than a line
+          if ph == 'down' and fast and fresh then redraw = false          -- the first points of a line matter more than its first dot
+          elseif ph == 'move' or ph == 'hold' then redraw = U.pace(ev) end          -- as often as the screen can follow
           return
         end
         redraw = kit.modal() ~= was
       end
+      if held and ph == 'down' then held = false; U.settle(); pcall(build_sheet); fresh = false end          -- the buttons of the page as it is now
       if ph ~= 'up' then return end
       local ges = tostring(ev.gesture or 'tap')
       if not ed and kit.modal() then redraw = true; kit.tap_modal(x, y); return end
@@ -903,7 +995,7 @@ function U.run(screens, o)
   end
   function on_load() local ok, e = pcall(function() if o.load then o.load() end end); if not ok then ERR = tostring(e) end end
   function on_resume() pcall(function() if o.resume then o.resume() end end); kit.refresh() end
-  function on_leave() U.quick(nil); if sheet then pcall(function() sheet:release() end) end; sheet = nil; pcall(function() if ed then done_edit(true) end; if o.leave then o.leave() end end) end
+  function on_leave() U.quick(nil); held, fresh = false, false; turn_no = turn_no + 1; pcall(U.settle); if sheet then pcall(function() sheet:release() end) end; sheet = nil; pcall(function() if ed then done_edit(true) end; if o.leave then o.leave() end end) end
   if o.tick then function on_tick() pcall(o.tick) end end
   if rawget(_G, '__TEST') then __TEST.api = { U = U, screen = function() return U.cur end, editing = function() return ed end } end
 end
@@ -953,7 +1045,15 @@ end
 
 -- a pad: x, y, w, h on the screen; ox, oy: what is taken off to get the drawing's own units
 function K.pad(o) o.strokes, o.past, o.next, o.pen = o.strokes or {}, {}, {}, o.pen or 4; return o end
-local function show(pad) return pad.show or function(gg) U.draw_strokes(gg, { pad.live }, pad.x + (pad.ox or 0), pad.y + (pad.oy or 0)) end end
+local function show(pad)
+  local draw = pad.show or function(gg) U.draw_strokes(gg, { pad.live }, pad.x + (pad.ox or 0), pad.y + (pad.oy or 0)) end
+  return function(gg)                                            -- the line as it will stay: a curve, not the raw points
+    local raw = pad.live; if not raw then return end
+    if not pad.shape then pad.live = U.smooth(raw, 1.1) end
+    pcall(draw, gg)
+    pad.live = raw
+  end
+end
 function K.remember(pad)
   local c = {}
   for i, s in ipairs(pad.strokes) do c[i] = s end
@@ -986,7 +1086,7 @@ function K.input(pad, ev)
   end
   if ph == 'up' then
     if pad.rub then if pad.rub[1] then pad.changed() else table.remove(pad.past) end
-    else K.remember(pad); pad.live.x0, pad.live.y0 = nil, nil; pad.strokes[#pad.strokes + 1] = pad.shape and pad.live or U.smooth(pad.live, 1.1); U.inked = true; pad.changed() end
+    else K.remember(pad); pad.live.x0, pad.live.y0 = nil, nil; pad.strokes[#pad.strokes + 1] = pad.shape and pad.live or U.smooth(pad.live, 1.1); U.inked = true; U.commit(); if pad.now then pad.changed() else U.soon(pad.changed) end end
     pad.live, pad.rub = nil, nil; U.quick(nil)
   end
   return true

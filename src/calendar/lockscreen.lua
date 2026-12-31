@@ -86,10 +86,15 @@ function C.clock()
   return e, ((off + 450) // 900) * 900
 end
 
-function C.hm(t)
+-- a time of day: "9:05 am"; bare: without am or pm; hm24 is for files
+function C.hm(t, bare)
   local s = t % DAY
-  return string.format('%02d:%02d', s // 3600, s % 3600 // 60)
+  local h = s // 3600
+  return string.format('%d:%02d', (h + 11) % 12 + 1, s % 3600 // 60) .. (bare and '' or h < 12 and ' am' or ' pm')
 end
+function C.hm24(t) local s = t % DAY; return string.format('%02d:%02d', s // 3600, s % 3600 // 60) end
+-- from one time to another; am or pm once when both have the same
+function C.from_to(a, b) return C.hm(a, a % DAY // 43200 == b % DAY // 43200) .. ' - ' .. C.hm(b) end
 -- "Tue 27 Oct" / "Tuesday 27 October 2026"
 function C.date(day, long)
   local y, m, d = C.civil(day)
@@ -106,7 +111,7 @@ function C.when(it)
   end
   local d1 = it.e // DAY
   if it.e == it.s then return C.date(d0) .. ', ' .. C.hm(it.s) end
-  if d1 == d0 or (d1 == d0 + 1 and it.e % DAY == 0) then return C.date(d0) .. ', ' .. C.hm(it.s) .. ' - ' .. C.hm(it.e) end
+  if d1 == d0 or (d1 == d0 + 1 and it.e % DAY == 0) then return C.date(d0) .. ', ' .. C.from_to(it.s, it.e) end
   return C.date(d0) .. ' ' .. C.hm(it.s) .. ' - ' .. C.date(d1) .. ' ' .. C.hm(it.e)
 end
 
@@ -1091,7 +1096,7 @@ function V.day(gg, env, day, x, y, w, h, opts)
     ph = (y + h - top - 4) // (h1 - h0)
   end
   local gx = x + 50
-  for hr = h0, h1 - 1 do text(gg, x + 6, top + (hr - h0) * ph + 2, string.format('%02d', hr % 24), fs) end
+  for hr = h0, h1 - 1 do text(gg, x + 6, top + (hr - h0) * ph + 2, (hr + 11) % 12 + 1 .. (hr % 24 < 12 and 'a' or 'p'), fs) end
   local function ypos(t)
     local s = math.max(h0 * 3600, math.min(t - base, h1 * 3600)) - h0 * 3600
     return top + s * ph // 3600
@@ -1127,7 +1132,7 @@ function V.day(gg, env, day, x, y, w, h, opts)
       boxes[#boxes + 1] = { bx, by + 1, cw - 3, bh }
       local inner = cw - 13
       if bh >= ls + lm + 6 then
-        text(gg, bx + 5, by + 3, C.hm(ev.s) .. (ev.e > ev.s and (' - ' .. C.hm(ev.e)) or ''), fs)
+        text(gg, bx + 5, by + 3, ev.e > ev.s and C.from_to(ev.s, ev.e) or C.hm(ev.s), fs)
         local lines = C.wrap(fm, ev.sum, inner)
         local maxl = math.max(1, (bh - ls - 6) // lm)
         for n = 1, math.min(maxl, #lines) do
@@ -1200,12 +1205,13 @@ local HEAD_H, ROW1_H, ROW2_H = 38, 34, 56
 
 local function row_h(r) return r.it and ((r.it.loc and r.it.loc ~= '') and ROW2_H or ROW1_H) or HEAD_H end
 
--- an event's time on its day, on one line: "10:30 - 11:30", "all day", "... - 09:00" when it began
--- the day before, "22:00 - ..." when it goes on past midnight
+-- an event's time on its day, on one line: "10:30 - 11:30 am", "all day", "... - 9:00 am" when it began
+-- the day before, "10:00 pm - ..." when it goes on past midnight
 local function span(it, day)
   if it.ad then return 'all day' end
   local a = it.s < day * DAY and '...' or C.hm(it.s)
   if it.e == it.s then return a end
+  if it.s >= day * DAY and it.e <= (day + 1) * DAY then return C.from_to(it.s, it.e) end
   return a .. ' - ' .. (it.e > (day + 1) * DAY and '...' or C.hm(it.e))
 end
 
@@ -1213,7 +1219,7 @@ end
 function V.agenda(gg, env, rows, from, x, y, w, h)
   local hits = {}
   local fs, fm = env.font('small'), env.font('medium')
-  local tw = C.width(fs, '00:00 - 00:00') + 16           -- the time column
+  local tw = C.width(fs, '10:00 am - 10:00 pm') + 16           -- the time column
   local ty, k = y, from
   while k <= #rows do
     local r = rows[k]
@@ -1315,13 +1321,13 @@ local function load_cals()
   return cals, oldest
 end
 
--- when the calendars were synced, by the wall clock ("synced 14:05", "synced yesterday 19:00"):
+-- when the calendars were synced, by the wall clock ("synced 2:05 pm", "synced yesterday 7:00 pm"):
 -- a time, not an age, so the screen does not change between syncs
 local function synced(oldest, e, off)
   if oldest == 0 then return 'not synced yet' end
   local wall, at = e + off, oldest + off
   local days = wall // DAY - at // DAY
-  local hm = string.format('%02d:%02d', at % DAY // 3600, at % 3600 // 60)
+  local hm = C.hm(at)
   if days <= 0 then return 'synced ' .. hm end
   return days == 1 and ('synced yesterday ' .. hm) or ('synced ' .. days .. ' days ago')
 end

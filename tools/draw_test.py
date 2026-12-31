@@ -56,7 +56,7 @@ for a, nav in APPS.items():
             lay = [[v[k] for k in range(1, int(v['n']) + 1)] for v in G.layer_rec.values()]
             render.paint(lay + c[i + 1:]).save(f'{OUT}/{a}_live.png')
         ev('up', 300, y); full = g.commands(); g.check(); assert full < 950, full
-        assert asked >= 28, asked
+        assert 3 <= asked <= 10, asked                                    # 750 ms of drawing: a screen now and then, the finger's points in between
         if OUT: render.shot(g, f'{OUT}/{a}.png')
         if a not in OWN:
             n = lambda: len(g.api.pad().strokes) if g.api.pad else None

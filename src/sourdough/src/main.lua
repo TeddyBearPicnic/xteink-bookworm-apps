@@ -10,7 +10,7 @@ local STAGES = { { 'mix', 'Mixed' }, { 'fold', 'Folded' }, { 'shape', 'Shaped' }
 local VERDICTS = { 'Flat', 'Dense', 'Good', 'Best yet' }
 
 local function now() local n = U.now(); if n.hour then return U.today() * 1440 + n.hour * 60 + (n.minute or 0) end; return (tonumber(n.local_sec) or 0) // 60 end
-local function clock(t) return ('%d:%02d'):format(t % 1440 // 60, t % 60) end
+local function clock(t) local h = t % 1440 // 60; return ('%d:%02d %s'):format((h + 11) % 12 + 1, t % 60, h < 12 and 'am' or 'pm') end
 local function span(m) m = math.max(0, m); return m < 60 and m .. ' min' or m < 1440 and (m // 60 .. ' h' .. (m % 60 > 0 and m < 600 and ' ' .. m % 60 .. ' min' or '')) or U.n(m // 1440, 'day') end
 local function when(t) local d = U.today() - t // 1440; return (d <= 0 and 'today' or d == 1 and 'yesterday' or U.date(t // 1440)) .. ', ' .. clock(t) end
 local function save()
@@ -180,11 +180,12 @@ function S.bakes(gg)
   U.bar(gg, { { 'Back', U.back } })
 end
 local function set_time(title, t, fn)
-  U.ask(title .. ' at? Like 14:05', clock(t), function(s)
-    local h, m = s:match('^(%d+)%D+(%d+)$'); h, m = tonumber(h), tonumber(m)
-    if not h or h > 23 or m > 59 then U.say('I did not get that time', 'Write it like 14:05.'); return end
+  U.ask(title .. ' at? Like 2:05 pm', clock(t), function(s)
+    local h, m, half = s:lower():match('^%s*(%d+)[:. h]*(%d*)%s*([ap]?)[.m ]*$'); h, m = tonumber(h), tonumber(m) or m == '' and 0
+    if not h or h > 23 or m > 59 or half ~= '' and (h < 1 or h > 12) then U.say('I did not get that time', 'Write it like 2:05 pm.'); return end
+    if half ~= '' then h = h % 12 + (half == 'p' and 12 or 0) end
     fn(t // 1440 * 1440 + h * 60 + m); save_bakes()
-  end, 5)
+  end, 8)
 end
 function S.bake(gg)
   local b = bk

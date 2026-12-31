@@ -39,9 +39,11 @@ function on_draw(c, gg)
     local now = try(function() return ctx.clock:now() end) or {}
     local hh, mm = tonumber(now.hour), tonumber(now.minute)
     if hh and mm then
-      local s = string.format('%d:%02d', (now.hour12 and ((hh + 11) % 12 + 1)) or hh, mm)
+      local s = string.format('%d:%02d', (hh + 11) % 12 + 1, mm)
       local f = try(function() return ctx.fonts:size(72) end) or font('large')
       gg:text(M, 40, s, { font = f })
+      local w = try(function() return f:measure(s) end) or 150
+      gg:text(M + w + 10, 82, hh < 12 and 'am' or 'pm', { font = font('medium') })
     end
     if tonumber(now.local_sec) then
       local day = tonumber(now.local_sec) // 86400

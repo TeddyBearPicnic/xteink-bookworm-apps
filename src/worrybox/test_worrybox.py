@@ -15,7 +15,7 @@ at(25, 7); T('Take one out'); assert 'The letter.' in g.check(); helped(); T('Ke
 assert 'One worry is in the box.' in g.check(); T('Plans'); g.check(); helped(); g.tap(40, 110); g.restart(); assert any(w.done for w in g.api.worries().values())
 T('Open the lid early'); T('Open it'); assert 'The letter.' in g.check(); T('Let it go'); m = [v for v in g.draw() if str(v.s) == 'Let it go'][-1]; g.tap(int(m.x) + 2, int(m.y) + 5)
 g.check(); g.restart(); assert len(g.api.gone()) == 1 and not any('letter' in str(g.store[k]) for k in g.store)
-T('Look back'); assert any('One worry let go' in x for x in g.check()); helped(); g.key('back'); T('Opens'); helped(); T('9:00'); g.restart(); assert 'Opens 9:00' in g.check()
+T('Look back'); assert any('One worry let go' in x for x in g.check()); helped(); g.key('back'); T('Opens'); helped(); T('9 am'); g.restart(); assert 'Opens 9 am' in g.check()
 g.type('   '); T('Write a worry'); T('Save'); assert len(g.api.worries()) == 1
 for i in range(14):
     g.type('Worry number'); T('Write a worry' if g.api.screen() == 'home' else 'One more'); g.key('back')

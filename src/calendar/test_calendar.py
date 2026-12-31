@@ -177,7 +177,7 @@ assert sums == ['Birthday Ana', 'Book club', 'Call', 'Dentist', 'Holiday', 'Late
 dentist = [ev for ev in cals[0].events.values() if ev.sum == 'Dentist'][0]
 assert dentist.loc == 'Clinic, 2nd floor', dentist.loc
 assert dentist.desc == 'Bring the card.\nAsk about the\nfilling & the x-ray.', repr(dentist.desc)
-assert C.hm(dentist.s) == '14:00' and C.hm(dentist.e) == '15:00'
+assert C.hm(dentist.s) == '2:00 pm' and C.hm(dentist.e) == '3:00 pm'
 lunch = [ev for ev in cals[0].events.values() if ev.sum == 'Late lunch'][0]
 assert lunch.desc == 'with Bora', lunch.desc
 call = [ev for ev in cals[0].events.values() if ev.sum == 'Call'][0]
@@ -187,7 +187,7 @@ assert 'calendars.txt' in store and 'Personal|' + URL1 + '|on' in store['calenda
 assert any(str(k).startswith('c') and str(k).endswith('.txt') and k != 'calendars.txt' for k in store.keys())
 t = texts()
 assert any('Personal' in s for s in t) and any('10 events' in s for s in t), t
-assert 'Clock: Tue 27 Oct 12:00, UTC+3' in t, t
+assert 'Clock: Tue 27 Oct 12:00 pm, UTC+3' in t, t
 g.tap_label('Back')
 
 # ---- the week (Monday first): the moved meeting, the skipped Wednesday, standups, all-day days
@@ -195,10 +195,10 @@ assert A().mode() == 'week'
 t = texts()
 assert '26 - 1 Nov 2026' not in t
 assert any(s.startswith('26 Oct - 1 Nov') for s in t), t
-assert '14:00 Team meeting (moved)' in t and '10:00 Team meeting' not in t, t
-assert sum(s == '09:00 Standup' for s in t) == 5, t      # COUNT=5 from Monday
-assert t.count('Holiday') == 2 and '19:00 Book club' not in t   # Friday is full: Holiday, Standup, review, book club
-assert '01:00 Night train' in t
+assert '2:00 pm Team meeting (moved)' in t and '10:00 am Team meeting' not in t, t
+assert sum(s == '9:00 am Standup' for s in t) == 5, t      # COUNT=5 from Monday
+assert t.count('Holiday') == 2 and '7:00 pm Book club' not in t   # Friday is full: Holiday, Standup, review, book club
+assert '1:00 am Night train' in t
 assert any(s.startswith('+') and 'more' in s for s in t), t
 assert 'Pay rent' in t, t                                 # Sunday 1 Nov
 assert g.commands() < 900, g.commands()
@@ -210,8 +210,8 @@ assert A().mode() == 'day' and has('Tuesday 27 October 2026')
 bw = sorted((int(r.x), int(r.w)) for r in g.rects() if int(r.y) == 716)
 assert [w for _x, w in bw] == [64, 98, 64, 98, 98] and bw[-1][0] + bw[-1][1] <= 468, bw
 t = texts()
-assert t.count('14:00 Dentist') == 1, t                  # one hour is one line at this height
-assert '14:30 Late lunch' in t and '16:00 Call' in t and '22:00 Late show' in t and '07' in t and '22' in t, t
+assert t.count('2:00 pm Dentist') == 1, t                  # one hour is one line at this height
+assert '2:30 pm Late lunch' in t and '4:00 pm Call' in t and '10:00 pm Late show' in t and '7a' in t and '10p' in t, t
 hits = [h for h in A().hits().values() if h.it]
 boxes = {str(h.it.sum): h for h in hits}
 assert boxes['Dentist'].x != boxes['Late lunch'].x and boxes['Dentist'].w < 300, (boxes['Dentist'].x, boxes['Late lunch'].x)
@@ -221,9 +221,9 @@ h = boxes['Dentist']
 g.tap(h.x + 5, h.y + 5)
 t = texts()
 assert 'Dentist' in t and any('At Clinic, 2nd floor' in s for s in t) and any('Bring the card.' in s for s in t), t
-assert any('Tue 27 Oct, 14:00 - 15:00' in s for s in t) and any('Calendar: Personal' in s for s in t), t
+assert any('Tue 27 Oct, 2:00 - 3:00 pm' in s for s in t) and any('Calendar: Personal' in s for s in t), t
 assert not any('Alarm' in s for s in t)
-assert '16:00 Call' not in t and '07' not in t and 'Sync' not in t, t   # the box has no fill: nothing under it
+assert '4:00 pm Call' not in t and '7a' not in t and 'Sync' not in t, t   # the box has no fill: nothing under it
 g.key('back')
 assert not has('Close')
 # a reader that decodes the white JPEG: the view stays, the image blanks the box's area
@@ -236,7 +236,7 @@ g.tap(h.x + 5, h.y + 5)
 t = texts()
 im = list(g.g.images.values())
 box = [r for r in g.rects() if r.w > 300 and r.h > 100][0]
-assert '16:00 Call' in t and 'Close' in t and len(im) == 1, (t, len(im))
+assert '4:00 pm Call' in t and 'Close' in t and len(im) == 1, (t, len(im))
 assert (im[0].x, im[0].y, im[0].w, im[0].h) == (box.x, box.y, box.w, box.h), (im[0].x, im[0].y, box.x, box.y)
 g.key('back')
 g.L.execute("ctx.image = nil; ctx.capabilities = nil; rawset(gg, 'image', nil)")
@@ -324,11 +324,11 @@ def friday():
     g.tap(row.x + 100, row.y + 10)
     assert has('Friday 30 October 2026'), texts()
 g.tap_label('Back'); friday()
-assert not has('11:00 Quarterly review') and has('19:00 - 21:00') and has('Book club'), texts()
+assert not has('11:00 am Quarterly review') and has('7:00 - 9:00 pm') and has('Book club'), texts()
 g.tap_label('More')
 y = [s for s in g.draw() if str(s.s).startswith('example.org')][0].y
 g.tap(40, int(y) + 5); g.tap_label('Show'); g.tap_label('Back'); friday()
-assert has('11:00 Quarterly review'), texts()
+assert has('11:00 am Quarterly review'), texts()
 
 # ---- the lock screen: Off -> Agenda asks the firmware once, -> Off clears it
 g.tap_label('More')
@@ -374,17 +374,17 @@ for lock in ('agenda', 'day', 'week', 'month'):
         assert any(s.startswith('synced') for s in t), t
     if lock == 'day':
         # from 12:00 on, past midnight: tomorrow's 01:00 train shows under a date line
-        assert '14:00 Dentist' in t and '14:30 Late lunch' in t and '22:00 Late show' in t, t
-        assert '12' in t and '11' not in t and 'Wed 28 Oct' in t and '01:00 Night train' in t, t
+        assert '2:00 pm Dentist' in t and '2:30 pm Late lunch' in t and '10:00 pm Late show' in t, t
+        assert '12p' in t and '11a' not in t and 'Wed 28 Oct' in t and '1:00 am Night train' in t, t
         assert not any('later today' in s for s in t), t
-        assert 'Earlier: 09:00 Standup' in t, t          # over already, but still there
+        assert 'Earlier: 9:00 am Standup' in t, t          # over already, but still there
     if lock == 'week':
-        assert '14:00 Team meeting (moved)' in t, t
+        assert '2:00 pm Team meeting (moved)' in t, t
 # at 08:00 the hours end before the evening: the rest of the day is one line at the bottom
 t, n, _L = lock_texts('day', f'now_sec = {NOW - 4 * 3600}')
-assert '08' in t and '07' not in t and '14:00 Dentist' in t, t
-assert any(s.startswith('+1 later today: 22:00 Late show') for s in t), t
-assert '22:00 Late show' not in t and not any('Night train' in s for s in t), t
+assert '8a' in t and '7a' not in t and '2:00 pm Dentist' in t, t
+assert any(s.startswith('+1 later today: 10:00 pm Late show') for s in t), t
+assert '10:00 pm Late show' not in t and not any('Night train' in s for s in t), t
 assert not any(s.startswith('Earlier') for s in t), t
 # an old cache, the first session (drawn at once): the lock screen fetches again (once, from on_load),
 # draws the old data saying when it was synced, then the new data, and only then ends the session
@@ -392,15 +392,15 @@ man = json.load(open(os.path.join(HERE, 'manifest.json'), encoding='utf-8'))
 assert tuple(map(int, man['api'].split('.'))) >= (2, 26) and man['lockscreen'].get('net') is True and 'net' in man['permissions'], man
 t, n, L = lock_texts('agenda', f'now_sec = {NOW + 15 * 3600}')   # the caches are from NOW + 7 h (19:00)
 fetch = L.eval('function() local f, r = pending_fn, pending_resp; pending_fn = nil; if f then f(ctx, r) end; return f ~= nil end')
-assert 'synced yesterday 19:00' in t and int(L.globals().done_calls) == 0, t
+assert 'synced yesterday 7:00 pm' in t and int(L.globals().done_calls) == 0, t
 assert fetch() and fetch() and not fetch()
 L.execute('drawn = {}; on_draw(ctx, gg)')
 t2 = [str(d.s) for d in L.globals().drawn.values()]
-assert 'synced 03:00' in t2 and int(L.globals().done_calls) == 1, t2
+assert 'synced 3:00 am' in t2 and int(L.globals().done_calls) == 1, t2
 assert not fetch()                       # asked once a session
 # a timer wake: the frame waits for the answers, so its one frame is already new
 t, n, L = lock_texts('agenda', f'now_sec = {NOW + 15 * 3600}', answer_first=True)
-assert 'synced 03:00' in t and int(L.globals().done_calls) == 1, t
+assert 'synced 3:00 am' in t and int(L.globals().done_calls) == 1, t
 assert int(L.globals().wake) == 3600     # synced now: the next in 6 h, but at most an hour away
 
 # fresh caches: no request; the next wake always an hour away: the reader aligns wakes to the interval
@@ -408,7 +408,7 @@ assert int(L.globals().wake) == 3600     # synced now: the next in 6 h, but at m
 # early still syncs (seen: up to a minute)
 n0 = len(requests)
 t, n, L = lock_texts('agenda', f'now_sec = {NOW + 7 * 3600 + 20 * 60}')     # 19:20, synced 19:00
-assert len(requests) == n0 and 'synced 19:00' in t and int(L.globals().done_calls) == 1, t
+assert len(requests) == n0 and 'synced 7:00 pm' in t and int(L.globals().done_calls) == 1, t
 assert int(L.globals().wake) == 3600, L.globals().wake
 t, n, L = lock_texts('day', f'now_sec = {NOW + 7 * 3600 + 35 * 60}')
 assert len(requests) == n0 and int(L.globals().wake) == 3600, L.globals().wake
@@ -467,7 +467,7 @@ t, n, L = lock_texts('agenda', f'now_sec = {NOW + 15 * 3600}', answer_first=True
 net['big'] = False
 cache = L.globals().store[A().C.cache_name(URL1)]
 assert cache != store[A().C.cache_name(URL1)] and 'Dentist' in cache and 'old5@x' not in cache, cache[:300]
-assert 'synced 03:00' in t and int(L.globals().done_calls) == 1, t
+assert 'synced 3:00 am' in t and int(L.globals().done_calls) == 1, t
 log = L.globals().store['wakes.txt']
 assert re.search(r'\d\d:\d\d:\d\d timer elapsed \S+ interval \S+ lock\.net true: fetch 2', log) and re.search(r'Personal: \d+ KB -> \d+ KB, \d+ events, \d+ ms', log), log
 
@@ -641,6 +641,7 @@ assert P('2026-10-27') == C.days(2026, 10, 27) and P('27.10.2026') == C.days(202
 assert P('2026-02-30') is None and P('tomorrow') is None
 T = A().parse_time
 assert T('9') == 540 and T('9:30') == 570 and T('0930') == 570 and T('14.05') == 845 and T('') is False
+assert T('2:05 pm') == 845 and T('12am') == 0 and T('12:30 PM') == 750 and T('9 a.m.') == 540 and T('13 pm') is None
 assert T('25:00') is None and T('9:75') is None
 g.tap_label('Back')
 g.tap_label('Day')
@@ -658,7 +659,7 @@ g.tap_label('Save')
 assert A().status() == 'Type a title first.' and A().screen() == 'edit'
 row_tap(1); typed('Piano lesson')
 row_tap(3, '>')
-assert has('09:30'), texts()
+assert has('9:30 am'), texts()
 row_tap(3); typed('16:15')
 row_tap(4, '>')
 assert has('1 h 30 min'), texts()
@@ -676,7 +677,7 @@ for want in ('DTSTART:20261027T161500', 'DTEND:20261027T174500', 'RRULE:FREQ=WEE
              'LOCATION:Music school\\, room 3', 'DESCRIPTION:Bring the book\\; scales\\nand the new piece'):
     assert want in ics, (want, ics)
 assert 'My calendar|local://My calendar.ics|on' in store['calendars.txt'], store['calendars.txt']
-assert has('16:15 - 17:45') and has('Piano lesson'), texts()
+assert has('4:15 - 5:45 pm') and has('Piano lesson'), texts()
 # adding an event rewrites Reading Home's file
 assert ('2026-10-27 16:15', 'Piano lesson') in reading_home() and ('2026-11-03 16:15', 'Piano lesson') in reading_home()
 n_req = len(requests)
@@ -708,7 +709,7 @@ def event_hit(name):
 g.tap(*event_hit('Piano class'))
 assert has('Edit') and has('Delete'), texts()
 g.tap_label('Edit')
-assert has('Edit event') and has('16:15') and has('Every week') and has('Music school, room 3'), texts()
+assert has('Edit event') and has('4:15 pm') and has('Every week') and has('Music school, room 3'), texts()
 row_tap(2, '>')
 g.tap_label('Save')
 assert 'DTSTART:20261028T161500' in files['My calendar.ics'] and has('Wednesday 28 October 2026'), texts()

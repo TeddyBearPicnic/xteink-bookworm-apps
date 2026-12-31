@@ -13,5 +13,6 @@ for a in sorted(os.listdir(f'{t}/apps')):
         print('ok  ' if r.returncode == 0 else 'FAIL', a, os.path.basename(f)); bad += r.returncode != 0
         if r.returncode: print((r.stdout + r.stderr)[-600:])
 r = subprocess.run([sys.executable, f'{t}/tools/draw_test.py', f'{t}/apps'], cwd=t, capture_output=True, text=True); print(r.stdout + r.stderr[-600:]); bad += r.returncode != 0
+r = subprocess.run([sys.executable, f'{t}/tools/touch_test.py', f'{t}/apps'], cwd=t, capture_output=True, text=True); print(r.stdout + r.stderr[-600:]); bad += r.returncode != 0
 subprocess.run([sys.executable, f'{ROOT}/look/build.py'], check=True, stdout=subprocess.DEVNULL)
 shutil.rmtree(t); sys.exit(bad)

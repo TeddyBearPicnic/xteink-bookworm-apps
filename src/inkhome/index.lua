@@ -207,6 +207,8 @@ __mods['fromapps'] = function()
 -- tomorrow's first).
 
 local M = {}
+-- "14:05" from the calendar's file -> "2:05 pm"
+local function clock(tm) local h, m = (tm or ''):match('^(%d+):(%d+)$'); h = tonumber(h); return h and string.format('%d:%s %s', (h + 11) % 12 + 1, m, h < 12 and 'am' or 'pm') or tm or '' end
 local FROM = { 'anki', 'tasks', 'calendar', 'hlreview' }
 local function try(fn) local ok, r = pcall(fn); if ok then return r end end
 
@@ -254,8 +256,8 @@ function M.lines(pub, today, tomorrow, hm)
             end
           end
         end
-        if now_ev then line = 'Calendar: ' .. (now_ev.tm == 'all-day' and 'today, ' or (now_ev.tm .. ' ')) .. now_ev.text
-        elseif tom_ev then line = 'Calendar: tomorrow' .. (tom_ev.tm == 'all-day' and ', ' or (' ' .. tom_ev.tm .. ' ')) .. tom_ev.text end
+        if now_ev then line = 'Calendar: ' .. (now_ev.tm == 'all-day' and 'today, ' or (clock(now_ev.tm) .. ' ')) .. now_ev.text
+        elseif tom_ev then line = 'Calendar: tomorrow' .. (tom_ev.tm == 'all-day' and ', ' or (' ' .. clock(tom_ev.tm) .. ' ')) .. tom_ev.text end
       end
       if line then out[#out + 1] = { id = info.id ~= '' and info.id or f, text = line } end
     end
@@ -1149,7 +1151,7 @@ local function draw_header(gg, y)
   local t = try(function() return ctx.clock:now() end)
   local time, date = '', ''
   if type(t) == 'table' and t.valid then
-    time = string.format('%02d:%02d', t.hour or 0, t.minute or 0)
+    time = string.format('%d:%02d %s', ((t.hour or 0) + 11) % 12 + 1, t.minute or 0, (t.hour or 0) < 12 and 'am' or 'pm')
     date = (DAYS[(t.weekday or 0) + 1] or '') .. ' ' .. (t.day or '') .. ' ' .. (MONTHS[t.month or 1] or '')
   end
   if batt == nil then batt = try(function() return ctx.device:battery() end) or false end

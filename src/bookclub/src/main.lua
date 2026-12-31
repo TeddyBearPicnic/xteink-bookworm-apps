@@ -146,7 +146,7 @@ function S.home(gg)
     U.text(gg, 104, y + 8, label); U.text(gg, 104, y + 30, U.fit(val, W - 150, 'medium'), 'medium'); U.hit(24, y, W - 48, 68, fn)
   end
   row(202, 'When', meet.day and long_day(meet.day) .. (meet.time ~= '' and ', ' .. meet.time or '') or 'tap to choose a day', function()
-    U.menu('When do you meet?', { { 'Choose the day', function() choose_day('When do you meet?', meet.day, function(d) meet.day = d; save() end, true) end }, { 'Set the time', function() U.ask('What time? Like 19:30', meet.time, function(s) meet.time = s; save() end, 20) end } })
+    U.menu('When do you meet?', { { 'Choose the day', function() choose_day('When do you meet?', meet.day, function(d) meet.day = d; save() end, true) end }, { 'Set the time', function() U.ask('What time? Like 7:30 pm', meet.time, function(s) meet.time = s; save() end, 20) end } })
   end, function(d) d.box(8, 14, 84, 78, 5, 8); d.fill(8, 14, 84, 22, 4); d.line({ 28, 4, 28, 20 }, 7); d.line({ 72, 4, 72, 20 }, 7); d.fill(54, 58, 20, 18) end)
   row(270, 'Where', meet.place ~= '' and meet.place or 'tap to write', function() U.ask('Where do you meet?', meet.place, function(s) meet.place = s; save() end, 60) end, function(d) d.box(20, 44, 60, 48, 5); d.white({ 8, 48, 50, 8, 92, 48 }, 5); d.fill(42, 62, 16, 30) end)
   local function pass(who) return function() if #members == 0 then U.go('members') else U.page.who = 1; U.go('who', who) end end end

@@ -1,28 +1,55 @@
-"""Draw the apps' icons (96 x 96, one bit): solid white shapes on a black tile, so that they stay clear at
-48 pixels on the home screen.   python look/icons.py      (pip install cairocffi pillow)"""
+"""Draw the apps' icons (96 x 96, one bit): a light tile, white shapes with a thick black outline.
+Most are drawn as white shapes on a black tile and turned light by light(); the ones that begin with i.paper() are
+drawn light by hand.   python look/icons.py [app ...]      (pip install cairocffi pillow numpy scipy)"""
 import math, os
 import cairocffi as C
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage as N
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 
+def disc(r): y, x = np.ogrid[-r:r + 1, -r:r + 1]; return x * x + y * y <= r * r
+def light(im):
+    """white shapes on black (384 x 384) become white shapes with an outline on white; thin white lines become black ones"""
+    a = np.array(im) > 127; n = 384
+    m = Image.new('L', (n, n), 0); ImageDraw.Draw(m).rounded_rectangle((4, 4, n - 5, n - 5), 80, 255); tile = np.array(m) > 0
+    w, k = a & tile, ~a & tile
+    lab, _ = N.label(k); bg = np.isin(lab, list(set(np.unique(lab[N.binary_dilation(~tile, iterations=3) & k])) - {0}))      # the black that reaches the edge is only the tile
+    thin = w & ~(N.binary_dilation(N.binary_opening(w, disc(16)), disc(9)) & w)
+    tl, _ = N.label(thin); keep = np.zeros_like(w)
+    for t, q in enumerate(N.find_objects(tl), 1):
+        on = tl[q] == t
+        ring = N.binary_dilation(np.pad(on, 3), iterations=3)[3:-3, 3:-3] & ~on
+        if (bg[q] & ring).sum() > .45 * max(1, ring.sum()):
+            if on.sum() >= 400: keep[q] |= on
+            else: w[q] &= ~on; bg[q] |= on                         # a crumb left over from a corner
+    shape = w & ~keep; d = N.distance_transform_edt(~shape)
+    return Image.fromarray((~((k & ~bg) | (bg & (d > 0) & (d <= 14)) | keep) * 255).astype('u1'))
+def rim(im, w=9): im = im.copy(); ImageDraw.Draw(im).rounded_rectangle((5, 5, 378, 378), 80, None, 0, w); return im
 def page_icon(g):
-    """the same icon for the page on GitHub, 256 x 256: clear corners and a fine rim, so it stands on a light page and on a dark one"""
-    from PIL import ImageDraw
-    import numpy as np
-    n = 1024; g = np.asarray(g.resize((n, n), Image.LANCZOS)).astype(float)/255
-    def r(o, w=None):
-        m = Image.new('L', (n, n), 0); ImageDraw.Draw(m).rounded_rectangle((o, o, n-1-o, n-1-o), 214-o, None if w else 255, 255, w or 0); return np.asarray(m)[..., None]/255
-    a, b = np.array((33, 31, 38.)), np.array((255, 252, 244.)); c = a+(b-a)*g[..., None]*r(26); q = r(10, 18); c = c*(1-q)+np.array((128, 122, 138.))*q
-    return Image.fromarray(np.dstack([c, r(10)[..., 0]*255]).astype('u1'), 'RGBA').resize((256, 256), Image.LANCZOS)
+    """the same icon for the page on GitHub, 256 x 256: warm paper and dark ink, clear corners"""
+    n = 1024; g = np.asarray(g.resize((n, n), Image.LANCZOS)).astype(float)[..., None] / 255
+    m = Image.new('L', (n, n), 0); ImageDraw.Draw(m).rounded_rectangle((12, 12, n - 13, n - 13), 214, 255)
+    c = np.array((38, 34, 40.)) * (1 - g) + np.array((255, 250, 238.)) * g
+    return Image.fromarray(np.dstack([c, np.asarray(m)]).astype('u1'), 'RGBA').resize((256, 256), Image.LANCZOS)
 
 
 class I:
     def __init__(s):
         s.sf = C.ImageSurface(C.FORMAT_ARGB32, 384, 384); c = s.c = C.Context(s.sf); c.scale(4, 4)
         c.set_source_rgb(1, 1, 1); c.paint(); c.set_line_cap(C.LINE_CAP_ROUND); c.set_line_join(C.LINE_JOIN_ROUND)
-        s.box(1, 1, 94, 94, 20, 0)
+        s.box(1, 1, 94, 94, 20, 0); s.hand = False
+    def paper(s): s.hand = True; s.box(0, 0, 96, 96, 0, 1)            # a white sheet: from here on it is drawn as it will look
+    def out(s, fn, *a, lw=3.8, fill=1): fn(*a, v=fill); fn(*a, v=0, lw=lw)            # a shape with its outline
+    def path(s, d, v=0, lw=3.8):                         # M, C, Z as in SVG, numbers only
+        c = s.c; c.new_path()
+        for k in d:
+            if len(k) == 2: c.move_to(*k) if not c.has_current_point() else c.line_to(*k)
+            else: c.curve_to(*k)
+        if lw is None: c.close_path()
+        s._do(v, lw)
     def _do(s, v, lw=None):
         s.c.set_source_rgb(v, v, v)
         if lw: s.c.set_line_width(lw); s.c.stroke()
@@ -46,7 +73,7 @@ class I:
         for k in (-1, 1): s.poly([(x, y), (x + k * w * .45, y - h * .16), (x + k * w, y), (x + k * w, y + h), (x + k * w * .45, y + h * .84), (x, y + h)])
         s.line([(x, y + 2), (x, y + h)], 0, 3)
     def save(s, name):
-        im = Image.frombuffer('RGBA', (384, 384), bytes(s.sf.get_data()), 'raw', 'BGRA', 0, 1).convert('L')
+        im = Image.frombuffer('RGBA', (384, 384), bytes(s.sf.get_data()), 'raw', 'BGRA', 0, 1).convert('L'); im = rim(im if s.hand else light(im))
         page_icon(im).save(f'{ROOT}/docs/icons/{name}.png', optimize=True)
         im.resize((96, 96), Image.LANCZOS).point(lambda v: 255 if v > 127 else 0).convert('1').save(f'{ROOT}/src/{name}/icon.png')
 
@@ -84,8 +111,10 @@ def notes(i):
 def tbr(i):
     for x, y, w in ((14, 65, 66), (20, 48, 60), (13, 31, 62)): i.box(x, y, w, 14, 4); i.box(x + 8, y + 5, 14, 4, 1, 0)
     i.box(47, 10, 20, 26, 0, 0); i.poly([(50, 12), (64, 12), (64, 38), (57, 32), (50, 38)])
-def timekeeper(i):
-    i.box(41, 9, 14, 8, 2); i.box(45, 14, 6, 10, 0); i.line([(74, 24), (79, 29)], 1, 7); i.el(48, 53, 31); i.el(48, 53, 24, v=0); i.poly([(48, 53), (48, 33), (60, 37), (67, 48), (67, 53)]); i.el(48, 53, 4)
+def timekeeper(i):                                       # a stopwatch
+    i.paper(); i.out(i.box, 41, 9, 14, 8, 2); i.box(45, 16, 6, 9, 0, 0); i.line([(74, 22), (80, 28)], 0, 7); i.out(i.el, 48, 53, 30, lw=5)
+    i.poly([(48, 53), (48, 31), (59, 34), (67, 43), (70, 53)], 0); i.el(48, 53, 4, v=0)
+    for x, y in ((48, 77), (24, 53)): i.el(x, y, 2.4, v=0)
 def wikipedia(i):                                        # an encyclopedia: a globe on an open book
     i.book(48, 62, 36, 20); i.el(48, 38, 31, v=0); i.el(48, 38, 27)
     i.line([(48, 11), (48, 65)], 0, 3); i.line([(21, 38), (75, 38)], 0, 3)

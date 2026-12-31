@@ -280,7 +280,7 @@ function rec(action, book, text, at, kind)
 end
 ''')
 AT = 1765100000
-when = (datetime.datetime.fromtimestamp(AT, datetime.timezone.utc) + datetime.timedelta(minutes=180)).strftime('%Y-%m-%d %H:%M')
+when = (datetime.datetime.fromtimestamp(AT, datetime.timezone.utc) + datetime.timedelta(minutes=180)).strftime('%Y-%m-%d %-I:%M ') + ('pm' if (AT // 3600 + 3) % 24 >= 12 else 'am')
 rec = L.eval('rec')
 rec('save', 'Dune', 'Fear is the mind-killer.', AT)
 rec('save', 'Dune', 'The spice must flow.', AT)

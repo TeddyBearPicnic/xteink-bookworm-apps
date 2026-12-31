@@ -7,6 +7,8 @@
 -- tomorrow's first).
 
 local M = {}
+-- "14:05" from the calendar's file -> "2:05 pm"
+local function clock(tm) local h, m = (tm or ''):match('^(%d+):(%d+)$'); h = tonumber(h); return h and string.format('%d:%s %s', (h + 11) % 12 + 1, m, h < 12 and 'am' or 'pm') or tm or '' end
 local FROM = { 'anki', 'tasks', 'calendar', 'hlreview' }
 local function try(fn) local ok, r = pcall(fn); if ok then return r end end
 
@@ -54,8 +56,8 @@ function M.lines(pub, today, tomorrow, hm)
             end
           end
         end
-        if now_ev then line = 'Calendar: ' .. (now_ev.tm == 'all-day' and 'today, ' or (now_ev.tm .. ' ')) .. now_ev.text
-        elseif tom_ev then line = 'Calendar: tomorrow' .. (tom_ev.tm == 'all-day' and ', ' or (' ' .. tom_ev.tm .. ' ')) .. tom_ev.text end
+        if now_ev then line = 'Calendar: ' .. (now_ev.tm == 'all-day' and 'today, ' or (clock(now_ev.tm) .. ' ')) .. now_ev.text
+        elseif tom_ev then line = 'Calendar: tomorrow' .. (tom_ev.tm == 'all-day' and ', ' or (' ' .. clock(tom_ev.tm) .. ' ')) .. tom_ev.text end
       end
       if line then out[#out + 1] = { id = info.id ~= '' and info.id or f, text = line } end
     end

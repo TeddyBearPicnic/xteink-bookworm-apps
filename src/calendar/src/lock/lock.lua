@@ -67,13 +67,13 @@ local function load_cals()
   return cals, oldest
 end
 
--- when the calendars were synced, by the wall clock ("synced 14:05", "synced yesterday 19:00"):
+-- when the calendars were synced, by the wall clock ("synced 2:05 pm", "synced yesterday 7:00 pm"):
 -- a time, not an age, so the screen does not change between syncs
 local function synced(oldest, e, off)
   if oldest == 0 then return 'not synced yet' end
   local wall, at = e + off, oldest + off
   local days = wall // DAY - at // DAY
-  local hm = string.format('%02d:%02d', at % DAY // 3600, at % 3600 // 60)
+  local hm = C.hm(at)
   if days <= 0 then return 'synced ' .. hm end
   return days == 1 and ('synced yesterday ' .. hm) or ('synced ' .. days .. ' days ago')
 end

@@ -113,7 +113,7 @@ local function write_today()
       local day = it.s // DAY
       if it.ad and day < today then day = today end      -- all day since before today: today too
       if day >= today then
-        rows[#rows + 1] = 'event\t' .. TD.ymd(day) .. ' ' .. (it.ad and 'all-day' or C.hm(it.s)) .. '\t' .. TD.clean(it.sum)
+        rows[#rows + 1] = 'event\t' .. TD.ymd(day) .. ' ' .. (it.ad and 'all-day' or C.hm24(it.s)) .. '\t' .. TD.clean(it.sum)
       end
     end
     TD.write('calendar', 'Calendar', rows)
@@ -441,14 +441,16 @@ local function parse_date(s)
   if not y or m < 1 or m > 12 or d < 1 or d > C.month_len(y, m) or y < 1971 or y > 2037 then return nil end
   return C.days(y, m, d)
 end
--- "9", "9:30", "0930", "9.30" -> minutes; "" -> false (all day); nil when it is not a time
+-- "9", "9:30 pm", "0930", "9.30", "14:00" -> minutes; "" -> false (all day); nil when it is not a time
 local function parse_time(s)
-  s = (s or ''):gsub('%s', '')
+  s = (s or ''):gsub('%s', ''):lower()
   if s == '' then return false end
+  local half; s = s:gsub('([ap])%.?m?%.?$', function(x) half = x; return '' end)
   local h, mi = s:match('^(%d%d?)[:.]?(%d%d)$')
   if not h then h, mi = s:match('^(%d%d?)$'), '0' end
   h, mi = tonumber(h), tonumber(mi)
-  if not h or h > 23 or mi > 59 then return nil end
+  if not h or h > 23 or mi > 59 or half and (h < 1 or h > 12) then return nil end
+  if half then h = h % 12 + (half == 'p' and 12 or 0) end
   return h * 60 + mi
 end
 
@@ -463,7 +465,7 @@ local function freq_label(f)
 end
 
 local function form_rows(f)
-  local hm = string.format('%02d:%02d', f.min // 60, f.min % 60)
+  local hm = C.hm(f.min * 60)
   return {
     { 'sum', 'Title', f.sum ~= '' and f.sum or '(tap to type)' },
     { 'day', 'Date', C.date(f.day, true), true },
@@ -514,7 +516,7 @@ local function type_form(key)
       if day then f.day = day elseif s then status = 'Not a date: ' .. kit.short(s, 20) end
     end)
   elseif key == 'time' then
-    ask_text('Time (9:30, 14:00; empty for all day)', f.ad and '' or string.format('%02d:%02d', f.min // 60, f.min % 60), function(s)
+    ask_text('Time (9:30 am, 2:00 pm; empty for all day)', f.ad and '' or C.hm(f.min * 60), function(s)
       if not s then return end
       local t = parse_time(s)
       if t == false then f.ad = true

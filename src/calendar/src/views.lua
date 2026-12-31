@@ -225,7 +225,7 @@ function V.day(gg, env, day, x, y, w, h, opts)
     ph = (y + h - top - 4) // (h1 - h0)
   end
   local gx = x + 50
-  for hr = h0, h1 - 1 do text(gg, x + 6, top + (hr - h0) * ph + 2, string.format('%02d', hr % 24), fs) end
+  for hr = h0, h1 - 1 do text(gg, x + 6, top + (hr - h0) * ph + 2, (hr + 11) % 12 + 1 .. (hr % 24 < 12 and 'a' or 'p'), fs) end
   local function ypos(t)
     local s = math.max(h0 * 3600, math.min(t - base, h1 * 3600)) - h0 * 3600
     return top + s * ph // 3600
@@ -261,7 +261,7 @@ function V.day(gg, env, day, x, y, w, h, opts)
       boxes[#boxes + 1] = { bx, by + 1, cw - 3, bh }
       local inner = cw - 13
       if bh >= ls + lm + 6 then
-        text(gg, bx + 5, by + 3, C.hm(ev.s) .. (ev.e > ev.s and (' - ' .. C.hm(ev.e)) or ''), fs)
+        text(gg, bx + 5, by + 3, ev.e > ev.s and C.from_to(ev.s, ev.e) or C.hm(ev.s), fs)
         local lines = C.wrap(fm, ev.sum, inner)
         local maxl = math.max(1, (bh - ls - 6) // lm)
         for n = 1, math.min(maxl, #lines) do
@@ -334,12 +334,13 @@ local HEAD_H, ROW1_H, ROW2_H = 38, 34, 56
 
 local function row_h(r) return r.it and ((r.it.loc and r.it.loc ~= '') and ROW2_H or ROW1_H) or HEAD_H end
 
--- an event's time on its day, on one line: "10:30 - 11:30", "all day", "... - 09:00" when it began
--- the day before, "22:00 - ..." when it goes on past midnight
+-- an event's time on its day, on one line: "10:30 - 11:30 am", "all day", "... - 9:00 am" when it began
+-- the day before, "10:00 pm - ..." when it goes on past midnight
 local function span(it, day)
   if it.ad then return 'all day' end
   local a = it.s < day * DAY and '...' or C.hm(it.s)
   if it.e == it.s then return a end
+  if it.s >= day * DAY and it.e <= (day + 1) * DAY then return C.from_to(it.s, it.e) end
   return a .. ' - ' .. (it.e > (day + 1) * DAY and '...' or C.hm(it.e))
 end
 
@@ -347,7 +348,7 @@ end
 function V.agenda(gg, env, rows, from, x, y, w, h)
   local hits = {}
   local fs, fm = env.font('small'), env.font('medium')
-  local tw = C.width(fs, '00:00 - 00:00') + 16           -- the time column
+  local tw = C.width(fs, '10:00 am - 10:00 pm') + 16           -- the time column
   local ty, k = y, from
   while k <= #rows do
     local r = rows[k]

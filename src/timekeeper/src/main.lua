@@ -76,17 +76,17 @@ end
 local function day_of(sec) return (sec + utc_offset()) // 86400 end
 local function today() return day_of(now()) end
 
--- "14:37": the wall time of a moment
+-- "2:37 pm": the wall time of a moment
 local function hm(sec)
   if not clock_ok then return '' end
   local s = (sec + utc_offset()) % 86400
-  return string.format('%02d:%02d', s // 3600, s // 60 % 60)
+  return string.format('%d:%02d %s', (s // 3600 + 11) % 12 + 1, s // 60 % 60, s < 43200 and 'am' or 'pm')
 end
 
 local function hms(sec)
   if not clock_ok or not sec then return '' end
   local s = (sec + utc_offset()) % 86400
-  return string.format('%02d:%02d:%02d', s // 3600, s // 60 % 60, s % 60)
+  return string.format('%d:%02d:%02d %s', (s // 3600 + 11) % 12 + 1, s // 60 % 60, s % 60, s < 43200 and 'am' or 'pm')
 end
 
 local function mmss(s)

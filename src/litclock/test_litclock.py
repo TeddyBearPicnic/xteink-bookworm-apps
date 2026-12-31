@@ -98,10 +98,10 @@ for x, y, s, px in t:                                     # punctuation sits rig
         left = max((p for p in t if p[1] == y and p[0] < x), key=lambda p: p[0])
         assert x - (left[0] + len(left[2]) * px * 0.52) < 3, (s, left, x)
 assert q[5][:20] in ' '.join(words) and q[6] in words
-assert '21:15  ·  Thursday 29 October' in words, words
+assert '9:15 pm  ·  Thursday 29 October' in words, words
 L.execute("store['settings.txt'] = 'timeline=0\\n'")
 words = [s for _, _, s, _ in check_layout(L, 21, 15)]
-assert ('21:15  ·  Thursday 29 October' in words) == (q[1] == 'n'), words
+assert ('9:15 pm  ·  Thursday 29 October' in words) == (q[1] == 'n'), words
 L.execute("clock.hour12 = true")
 L.execute("store['settings.txt'] = 'timeline=1\\n'")
 assert '9:15 pm  ·  Thursday 29 October' in [s for _, _, s, _ in check_layout(L, 21, 15)]

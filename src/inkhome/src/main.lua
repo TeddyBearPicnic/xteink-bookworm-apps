@@ -622,7 +622,7 @@ local function draw_header(gg, y)
   local t = try(function() return ctx.clock:now() end)
   local time, date = '', ''
   if type(t) == 'table' and t.valid then
-    time = string.format('%02d:%02d', t.hour or 0, t.minute or 0)
+    time = string.format('%d:%02d %s', ((t.hour or 0) + 11) % 12 + 1, t.minute or 0, (t.hour or 0) < 12 and 'am' or 'pm')
     date = (DAYS[(t.weekday or 0) + 1] or '') .. ' ' .. (t.day or '') .. ' ' .. (MONTHS[t.month or 1] or '')
   end
   if batt == nil then batt = try(function() return ctx.device:battery() end) or false end

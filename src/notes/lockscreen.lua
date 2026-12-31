@@ -110,7 +110,7 @@ function on_draw(c, gg)
     end
     if flag ~= 'noclock' then
       local okc, t = pcall(function() return ctx.clock:now() end)
-      local when = (okc and type(t) == 'table') and string.format('%02d:%02d', tonumber(t.hour) or 0, tonumber(t.minute) or 0) or ''
+      local when = (okc and type(t) == 'table' and tonumber(t.hour)) and string.format('%d:%02d %s', (tonumber(t.hour) + 11) % 12 + 1, tonumber(t.minute) or 0, tonumber(t.hour) < 12 and 'am' or 'pm') or ''
       local okb, b = pcall(function() return ctx.device:battery() end)
       local bat = (okb and type(b) == 'table' and b.percent) and (tostring(b.percent) .. '%') or ''
       local f = F and F.large

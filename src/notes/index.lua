@@ -223,9 +223,111 @@ local function draw_tool_menu(gg, F)
   end
 end
 
--- While the finger draws, the page is kept as one picture (a layer) and only the new line is put on
--- it: two things to draw instead of the whole page, so the line follows the finger sooner.
+-- leave out the points that lie within tol of the line between their neighbours
+local function simplify(p, tol)
+  local n = #p // 2
+  if n < 3 then return p end
+  local keep, todo = { [1] = true, [n] = true }, { 1, n }
+  while #todo > 0 do
+    local b, a = table.remove(todo), table.remove(todo)
+    local ax, ay = p[a * 2 - 1], p[a * 2]
+    local dx, dy = p[b * 2 - 1] - ax, p[b * 2] - ay
+    local l = dx * dx + dy * dy
+    local far, at = tol * tol, nil
+    for i = a + 1, b - 1 do
+      local ux, uy = p[i * 2 - 1] - ax, p[i * 2] - ay
+      local t = l > 0 and math.max(0, math.min(1, (ux * dx + uy * dy) / l)) or 0
+      ux, uy = ux - t * dx, uy - t * dy
+      local d = ux * ux + uy * uy
+      if d > far then far, at = d, i end
+    end
+    if at then keep[at] = true; todo[#todo + 1] = a; todo[#todo + 1] = at; todo[#todo + 1] = at; todo[#todo + 1] = b end
+  end
+  local o = {  }
+  for i = 1, n do if keep[i] then o[#o + 1] = p[i * 2 - 1]; o[#o + 1] = p[i * 2] end end
+  return o
+end
+-- A finger's line comes as a few points, sometimes far apart: a curve goes through all of them. Only a sharp turn that
+-- was seen closely (short steps on both sides), or a turn right back, stays a corner.
+local function smooth(p, tol)
+  local n = #p // 2
+  if n < 3 then return p end
+  local function at(i) return p[i * 2 - 1], p[i * 2] end
+  local len, d = {}, {}                                          -- how far apart the points are (square root: even curves whatever the gaps)
+  for i = 1, n - 1 do local x1, y1 = at(i); local x2, y2 = at(i + 1); len[i] = math.max(1, math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)); d[i] = math.sqrt(len[i]) end
+  -- a hole: the reader looked away between i and i + 1, while it saw the points before (or after) it closely
+  local function hole(i, near) return len[i] > 24 and near >= 1 and near < n and len[i] > 2.5 * len[near] end
+  local function corner(i)
+    if i <= 1 or i >= n then return true end
+    if hole(i, i - 1) or hole(i - 1, i) then return false end
+    local ax, ay = at(i - 1); local bx, by = at(i); local cx, cy = at(i + 1)
+    local c = ((bx - ax) * (cx - bx) + (by - ay) * (cy - by)) / (len[i - 1] * len[i])
+    return c < -0.6 or c < 0.25 and len[i - 1] < 40 and len[i] < 40
+  end
+  -- across a hole the line goes on the way it was going, and comes back the way it is seen again: an arc
+  local function arc(i, ax, ay, bx, by)
+    local ux, uy, x1, y1 = bx - ax, by - ay, at(i)
+    local x2, y2 = at(i + 1)
+    local l = math.max(1, math.sqrt(ux * ux + uy * uy))
+    local c = (ux * (x2 - x1) + uy * (y2 - y1)) / (l * len[i])
+    local m = len[i] * math.min(2, 2 / (1 + math.max(0, c)))
+    return ux / l * m, uy / l * m
+  end
+  local o = { p[1], p[2] }
+  for i = 1, n - 1 do
+    local x1, y1 = at(i); local x2, y2 = at(i + 1)
+    local mx1, my1, mx2, my2 = x2 - x1, y2 - y1, x2 - x1, y2 - y1   -- the direction at both ends
+    local c1, c2 = corner(i), corner(i + 1)
+    if hole(i, i - 1) then local a = math.max(1, i - 2); local ax, ay = at(a); mx1, my1 = arc(i, ax, ay, x1, y1)
+    elseif not c1 then
+      local x0, y0 = at(i - 1); local a, b = d[i - 1], d[i]
+      if hole(i - 1, i) then mx1, my1 = x2 - x1, y2 - y1
+      else mx1 = ((x1 - x0) / a - (x2 - x0) / (a + b) + (x2 - x1) / b) * b; my1 = ((y1 - y0) / a - (y2 - y0) / (a + b) + (y2 - y1) / b) * b end
+    end
+    if hole(i, i + 1) then local b = math.min(n, i + 3); local bx, by = at(b); mx2, my2 = arc(i, x2, y2, bx, by)
+    elseif not c2 then
+      local x3, y3 = at(i + 2); local b, c = d[i], d[i + 1]
+      if not hole(i + 1, i) then mx2 = ((x2 - x1) / b - (x3 - x1) / (b + c) + (x3 - x2) / c) * b; my2 = ((y2 - y1) / b - (y3 - y1) / (b + c) + (y3 - y2) / c) * b end
+    end
+    if c1 and not c2 then mx1, my1 = (3 * (x2 - x1) - mx2) / 2, (3 * (y2 - y1) - my2) / 2      -- the first and last pieces bend too
+    elseif c2 and not c1 then mx2, my2 = (3 * (x2 - x1) - mx1) / 2, (3 * (y2 - y1) - my1) / 2 end
+    local k = math.max(1, math.min(24, math.max(math.abs(x2 - x1), math.abs(y2 - y1)) // 6))
+    for j = 1, k do
+      local t = j / k; local t2, t3 = t * t, t * t * t
+      local h1, h2, h3, h4 = 2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, -2 * t3 + 3 * t2, t3 - t2
+      o[#o + 1] = math.floor(h1 * x1 + h2 * mx1 + h3 * x2 + h4 * mx2 + 0.5); o[#o + 1] = math.floor(h1 * y1 + h2 * my1 + h3 * y2 + h4 * my2 + 0.5)
+    end
+  end
+  return simplify(o, tol or 0.8)
+end
+local function now_ms() local ok, t = pcall(function() return ctx.clock:millis() end); return ok and tonumber(t) or nil end
+-- How often the screen is drawn while a finger moves. The reader does not look at the finger while it draws: every screen
+-- costs points of the line. So the first one waits a little, and when the finger's points come with a hole after a screen,
+-- the next screens come further apart (about five times as long as the hole). The line itself loses nothing: it is a curve.
+local pace = { wait = 120, at = 0, asked = nil }
+local function pace_start() pace.at, pace.asked, pace.t = now_ms() or 0, nil, nil end
+local function paced(ev)                                              -- true: draw now
+  local now = now_ms()
+  if not now then return true end
+  local t = tonumber(ev and ev.time_ms) or now
+  if pace.asked then
+    local hole = t - pace.asked
+    if hole >= 0 and hole < 1500 then pace.wait = math.max(120, math.min(1500, (pace.wait + math.max(0, hole - 30) * 5) // 2)) end
+    pace.asked = nil
+    pace.at = now
+  end
+  local x, y, slow = ev and ev.x or 0, ev and ev.y or 0, false     -- a finger that hardly moves misses nothing
+  if pace.t and t - pace.t >= 60 then slow = math.abs(x - pace.x) + math.abs(y - pace.y) < 5; pace.x, pace.y, pace.t = x, y, t
+  elseif not pace.t then pace.x, pace.y, pace.t = x, y, t end
+  if now - pace.at >= 0 and now - pace.at < (slow and math.min(200, pace.wait) or pace.wait) then return false end
+  pace.at, pace.asked = now, t
+  return true
+end
+-- While the finger draws, the page is kept as one picture (a layer) and only the new line is put on it. When the finger
+-- lifts, the line is added to that picture for good: the next line can start at once. The page is written to the card, and
+-- drawn afresh, when the finger has rested for a moment.
 local sheet, sheet_ok = nil, false
+local held, turn_no, unsaved = false, 0, false
 local building = false
 
 local function draw_impl(gg)
@@ -244,7 +346,7 @@ local function draw_impl(gg)
       gg:text(x + 6, 13, name, { font = small })
     end
   end
-  gg:text(6, 46, 'page ' .. page .. '/' .. NPAGES .. '  ' .. #items .. ' items  ' .. status, { font = small })
+  gg:text(6, 46, 'page ' .. page .. '/' .. NPAGES .. '  ' .. status, { font = small })
   gg:line(0, TOP + 8, W, TOP + 8)
   if modal then draw_modal(gg, F); return end
   if tool_menu then draw_tool_menu(gg, F); return end
@@ -254,28 +356,40 @@ local function draw_impl(gg)
   if ERR then gg:text(6, H - 30, short('ERR ' .. ERR, 46), { font = small }) end
 end
 
-local function draw_quick(gg)
-  if not sheet_ok then
-    if sheet == nil then
-      local ok, l = pcall(function() return ctx.layers:create(W, H) end)
-      sheet = ok and l or false
-    end
-    if not sheet then return false end
-    building = true
-    local ok = pcall(function() sheet:draw(function(lg) if __PAINT then __PAINT(lg, draw_impl) else draw_impl(lg) end end) end)
-    building = false
-    if not ok then pcall(function() sheet:release() end); sheet = false; return false end
-    sheet_ok = true
+local function refresh() if not rawget(_G, '__QUIET') then pcall(function() ctx:invalidate() end) end end
+local function after(ms, fn) local ok, t = pcall(function() return ctx:after(ms, fn) end); return ok and t ~= nil and t ~= false end
+local function on_sheet(fn) return pcall(function() sheet:draw(function(lg) if __PAINT then __PAINT(lg, fn) else fn(lg) end end) end) end
+local function build_sheet()
+  if sheet == nil then
+    local ok, l = pcall(function() return ctx.layers:create(W, H) end)
+    sheet = ok and l or false
   end
-  gg:image(sheet, 0, 0)
-  draw_stroke(gg, cur.pts, cur.w)
-  return true
+  if not sheet then return end
+  building = true
+  sheet_ok = on_sheet(draw_impl)
+  building = false
+  if not sheet_ok then pcall(function() sheet:release() end); sheet = false end
 end
+local function live_points() return shape and cur.pts or smooth(cur.pts) end
+local function settle() held = false; if unsaved then unsaved = false; save_page() end end
 
 function on_draw(c, gg)
   G = gg or G
   if not G then return end
-  local ok, e = pcall(function() if not (cur and not ERR and draw_quick(G)) then draw_impl(G) end end)
+  local ok, e = pcall(function()
+    if (cur or held) and sheet_ok and sheet and not ERR and not modal and not tool_menu then
+      G:image(sheet, 0, 0)
+      if cur then draw_stroke(G, live_points(), cur.w) end
+      return
+    end
+    sheet_ok = false
+    draw_impl(G)
+    if tool == 'draw' and not cur and not modal and not tool_menu then           -- the picture for the next line, made while nothing happens
+      turn_no = turn_no + 1
+      local mine = turn_no
+      after(150, function() if mine == turn_no and not cur and not sheet_ok then build_sheet() end end)
+    end
+  end)
   if not ok then pcall(function() G:text(6, H - 60, short('draw ERR ' .. tostring(e), 46)) end) end   -- this frame only
 end
 
@@ -291,8 +405,6 @@ local function shaped(kind, x0, y0, x, y)
   end
   return p
 end
-
-local function refresh() if not rawget(_G, '__QUIET') then pcall(function() ctx:invalidate() end) end end
 
 ------------------------------------------------------------------ actions
 
@@ -345,6 +457,22 @@ local function near_segment(px, py, x1, y1, x2, y2, r2)
   return qx * qx + qy * qy <= r2
 end
 
+-- a point at least every 8 pixels, so a long straight piece can be cut anywhere
+local function dense(p)
+  local o = { p[1], p[2] }
+  for i = 3, #p - 1, 2 do
+    local dx, dy = p[i] - p[i - 2], p[i + 1] - p[i - 1]
+    local n = math.max(1, math.max(math.abs(dx), math.abs(dy)) // 8)
+    for k = 1, n do o[#o + 1] = p[i - 2] + dx * k // n; o[#o + 1] = p[i - 1] + dy * k // n end
+  end
+  return o
+end
+local function touches(p, x, y, r2)
+  if #p == 2 then return (p[1] - x) ^ 2 + (p[2] - y) ^ 2 <= r2 end
+  for i = 1, #p - 3, 2 do if near_segment(x, y, p[i], p[i + 1], p[i + 2], p[i + 3], r2) then return true end end
+  return false
+end
+
 local function erase_at(x, y)
   local r2 = ERASE_R * ERASE_R
   local out, changed = {}, false
@@ -359,6 +487,7 @@ local function erase_at(x, y)
     elseif it.k == 's' then
       local pts = it.pts
       local r2 = (ERASE_R + (it.w or 1) - 1) ^ 2
+      if touches(pts, x, y, r2) then pts = dense(pts) end
       local function gone(i) local dx, dy = pts[i] - x, pts[i + 1] - y; return dx * dx + dy * dy <= r2 end
       local piece, pieces, hit = {}, {}, false
       for i = 1, #pts - 1, 2 do
@@ -380,7 +509,7 @@ local function erase_at(x, y)
       else
         changed = true
         if #piece >= 4 then pieces[#pieces + 1] = piece end
-        for _, pc in ipairs(pieces) do out[#out + 1] = { k = 's', pts = pc, w = it.w } end
+        for _, pc in ipairs(pieces) do out[#out + 1] = { k = 's', pts = simplify(pc, 0.6), w = it.w } end
       end
     else
       out[#out + 1] = it
@@ -447,6 +576,7 @@ local function button(i)
 end
 
 function on_input(c, ev)
+  local redraw = true
   ERR = nil   -- a new interaction clears the last error; a new one sets it again
   local handled = true
   local ok, e = pcall(function()
@@ -454,6 +584,7 @@ function on_input(c, ev)
     if ev.type == 'key' then
       -- Back acts on its release (the host reads only the up event's answer): it closes a box or
       -- the tool list; on the page it is left to the host, which offers to exit
+      settle()
       if ev.key ~= 'back' or (ev.phase ~= 'up' and ev.phase ~= nil) then return end
       if modal then modal = nil
       elseif tool_menu then tool_menu = false
@@ -462,6 +593,10 @@ function on_input(c, ev)
     end
     if ev.type ~= 'pointer' then return end
     local x, y, ph = ev.x or 0, ev.y or 0, ev.phase
+    if ph == 'down' then
+      pace_start()
+      if held and not (tool == 'draw' and y > TOP + 8) then settle() end
+    end
     if modal then
       if ph == 'up' then
         local btns, h = modal_buttons()
@@ -499,12 +634,17 @@ function on_input(c, ev)
         local steps = math.max(1, math.ceil(math.sqrt((x - px) ^ 2 + (y - py) ^ 2) / (ERASE_R / 2)))
         for k = 1, steps do erase_at(math.floor(px + (x - px) * k / steps), math.floor(py + (y - py) * k / steps)) end
         eraser_at = { x, y }
+        if ph ~= 'down' then redraw = paced(ev) end
       end
       return
     end
     if ph == 'down' then
-      if y > TOP + 8 and tool == 'draw' then cur = { k = 's', pts = { x, y }, w = pen }; cur.x, cur.y = x, y; sheet_ok = false end
-    elseif ph == 'move' then
+      if y > TOP + 8 and tool == 'draw' then cur = { k = 's', pts = { x, y }, w = pen }; cur.x, cur.y = x, y; held = false; turn_no = turn_no + 1
+        if not sheet_ok then build_sheet() end
+        redraw = false                                          -- the first points of a line matter more than its first dot
+      end
+    elseif ph == 'move' or ph == 'hold' then
+      redraw = cur ~= nil and paced(ev)
       if cur and shape then cur.pts = shaped(shape, cur.x, cur.y, x, math.max(TOP + 9, y))
       elseif cur then
         local n = #cur.pts
@@ -516,8 +656,18 @@ function on_input(c, ev)
         local n = #cur.pts
         if shape then cur.pts = shaped(shape, cur.x, cur.y, x, math.max(TOP + 9, y))
         elseif x ~= cur.pts[n - 1] or y ~= cur.pts[n] then cur.pts[n + 1] = x; cur.pts[n + 2] = y end
-        items[#items + 1] = cur; cur = nil
-        save_page()
+        cur.pts = live_points()
+        local line = cur
+        items[#items + 1] = line; cur = nil
+        unsaved, turn_no = true, turn_no + 1
+        local mine = turn_no
+        if sheet_ok and sheet and on_sheet(function(lg) draw_stroke(lg, line.pts, line.w) end) then
+          held = after(1500, function()
+            if mine ~= turn_no or cur then return end
+            settle(); sheet_ok = false; refresh()
+          end)
+        end
+        if not held then settle(); sheet_ok = false end
       elseif y < 46 then
         local i = math.floor((x - 4) / (BW + 1)) + 1
         if i >= 1 and i <= #BTNS then button(i) end
@@ -529,7 +679,7 @@ function on_input(c, ev)
     end
   end)
   if not ok then ERR = tostring(e) end
-  refresh()
+  if redraw then refresh() end
   return handled
 end
 
@@ -543,5 +693,6 @@ end
 function on_leave()
   if sheet then pcall(function() sheet:release() end) end
   sheet, sheet_ok = nil, false
-  save_page()
+  turn_no = turn_no + 1
+  settle()
 end

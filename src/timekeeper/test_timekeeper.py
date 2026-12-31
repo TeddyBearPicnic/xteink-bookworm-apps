@@ -85,12 +85,12 @@ g.tap_label('Close')
 assert [str(t.name) for t in A().timers().values()] == ['Tea', 'Eggs', 'Nap']
 g.no_err()
 # the clock in the header: the time, and a wake on the next minute; off for the rest of the test
-assert '00:20' in g.texts(), g.texts()                 # 21:20 UTC at UTC+3
+assert '12:20 am' in g.texts(), g.texts()                 # 21:20 UTC at UTC+3
 assert wake_in() == 60, wake_in()
 g.tap_label('More')
 g.tap_label('Clock: on')
 g.tap_label('Close')
-assert '00:20' not in g.texts()
+assert '12:20 am' not in g.texts()
 assert wake_in() is None, 'nothing runs: no wake'
 
 # ---- Timer: Tea (4 min) runs; whole minutes; it ends while nobody looks

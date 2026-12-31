@@ -304,14 +304,14 @@ U.run(S, {
     local inside = x >= 0 and y >= 0 and x < z[1] and y < z[2]
     if ev.phase == 'down' then
       if not inside or full then return false end
-      if tool ~= 'stamp' then live = { w = tool == 'ink' and 114 or gouge, op = next_op(), x, y }; shown = { x, y }; U.quick(live, function(gg) draw_cuts(gg, { live }, px, py, 1, nil, pale); trim(gg, px, py, z[1], z[2], 8) end) end
+      if tool ~= 'stamp' then live = { w = tool == 'ink' and 114 or gouge, op = next_op(), x, y }; shown = { x, y }; U.quick(live, function(gg) if not live then return end; local s = U.smooth(live, 0.9); s.w, s.op = live.w, live.op; draw_cuts(gg, { s }, px, py, 1, nil, pale); trim(gg, px, py, z[1], z[2], 8) end) end
       return true
     end
     if tool == 'stamp' then if ev.phase == 'up' and inside and not full then place(x, y); return true end return false end
     if not live then return false end
     x, y = math.max(0, math.min(z[1] - 1, x)), math.max(0, math.min(z[2] - 1, y))
     if math.abs(x - live[#live - 1]) + math.abs(y - live[#live]) >= 4 then live[#live + 1] = x; live[#live + 1] = y end
-    if ev.phase == 'up' then local w, op = live.w, live.op; local z = U.smooth(live, 0.9); z.w, z.op = w, op; cuts[#cuts + 1] = z; U.inked = true; live, redo = nil, {}; U.quick(nil); changed()
+    if ev.phase == 'up' then local w, op = live.w, live.op; local z = U.smooth(live, 0.9); z.w, z.op = w, op; cuts[#cuts + 1] = z; U.inked = true; U.commit(); live, redo = nil, {}; U.quick(nil); count_full(); U.soon(save)
     elseif math.abs(x - shown[1]) + math.abs(y - shown[2]) >= 6 then shown = { x, y }
     else hush = true end
     return true

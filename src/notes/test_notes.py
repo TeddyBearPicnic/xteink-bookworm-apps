@@ -153,7 +153,7 @@ assert left[0] == (100, 400) and right[-1] == (300, 400)
 g.store['page1.txt'] = 'S 10,500 400,500'
 g.on_load(g.ctx); pick('Erase')
 ev('down', 200, 480); ev('move', 200, 520); ev('up', 200, 520)
-assert strokes() == [], g.store['page1.txt']               # both halves are single points: gone
+s = strokes(); assert len(s) == 2 and s[0].startswith('S 10,500 1') and s[1].endswith('400,500'), s      # the two ends stay
 # text touched is removed whole; Undo brings the last erase back, then removes items as before
 g.store['page1.txt'] = 'S 10,300 50,300 90,300' + chr(10) + 'T 100 700 2 note'
 g.on_load(g.ctx); pick('Erase')
@@ -167,10 +167,10 @@ assert 'note' not in g.store['page1.txt']
 g.store['page1.txt'] = 'S 10,300 50,300 90,300'
 g.on_load(g.ctx); pick('Erase')
 tap(50, 300)
-assert strokes() == [], g.store['page1.txt']
+left = strokes(); assert len(left) == 2, g.store['page1.txt']
 pick('Draw S'); ev('down', 10, 600); ev('move', 60, 600); ev('up', 90, 600)
 tap(*B(1))
-assert strokes() == []
+assert strokes() == left
 tap(*B(1))
 assert strokes() == ['S 10,300 50,300 90,300'], strokes()
 # the Tool button shows the current tool and opens the list; a tap elsewhere closes it unchanged
@@ -261,6 +261,7 @@ assert not any('ERR' in str(t) for t in g.drawn.values()), list(g.drawn.values()
 for k in list(g.store.keys()): g.store[k] = None
 g.ctx.state = L.table(); g.on_load(g.ctx); pick('Draw S')
 # shapes and the extra thick pen, with the page kept as one picture while the finger draws
+g.on_leave(g.ctx)
 L.execute('''made, freed = 0, 0; ctx.layers = { create = function(self, w, h) made = made + 1; return { draw = function(self, fn) local c = cmds; fn(gg); cmds = c end, release = function() freed = freed + 1 end } end }''')
 for name, n in (('Line', 2), ('Box', 5), ('Circle', 26)):
     pick(name); ev('down', 100, 300); ev('move', 150, 330); assert draw() == 2; ev('move', 200, 400); assert draw() == 2; ev('up', 200, 400); draw()
@@ -279,7 +280,7 @@ g.on_load()
 assert g.intervals is None                       # with the clock the minute redraw stays
 draw()
 texts = list(g.drawn.values())
-assert 'good morning' in texts and '09:05' in texts and '77%' in texts, texts
+assert 'good morning' in texts and '9:05 am' in texts and '77%' in texts, texts
 # without the clock: no time, no battery, and the reader wakes once an hour, the longest it allows
 g.store['lock.txt'] = '1\nnoclock'
 g.on_load()

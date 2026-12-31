@@ -127,8 +127,9 @@ local function open(m)
       w.w, w.n, w.m = l.w, set.n, set.mirror
       pad.strokes[#pad.strokes] = w
     end
-    changed()
+    U.soon(changed)
   end
+  pad.now = true                                                 -- the count of lines left is needed at once; only the writing waits
   pad.full = function(quiet)
     if left() > 0 then return false end
     if quiet then return true end

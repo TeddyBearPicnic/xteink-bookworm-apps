@@ -38,13 +38,7 @@ end
 local function time_line(t)
   if not t then return '' end
   local hh, mm = t.hour, t.minute
-  local clock
-  if t.hour12 then
-    local h12 = hh % 12 == 0 and 12 or hh % 12
-    clock = string.format('%d:%02d %s', h12, mm, hh < 12 and 'am' or 'pm')
-  else
-    clock = string.format('%02d:%02d', hh, mm)
-  end
+  local clock = string.format('%d:%02d %s', (hh + 11) % 12 + 1, mm, hh < 12 and 'am' or 'pm')
   local date = ''
   if t.weekday and t.day and t.month then
     date = '  ·  ' .. DAYS[t.weekday + 1] .. ' ' .. t.day .. ' ' .. MONTHS[t.month]

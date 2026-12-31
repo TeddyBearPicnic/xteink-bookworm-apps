@@ -329,10 +329,15 @@ function C.clock()
   return e, ((off + 450) // 900) * 900
 end
 
-function C.hm(t)
+-- a time of day: "9:05 am"; bare: without am or pm; hm24 is for files
+function C.hm(t, bare)
   local s = t % DAY
-  return string.format('%02d:%02d', s // 3600, s % 3600 // 60)
+  local h = s // 3600
+  return string.format('%d:%02d', (h + 11) % 12 + 1, s % 3600 // 60) .. (bare and '' or h < 12 and ' am' or ' pm')
 end
+function C.hm24(t) local s = t % DAY; return string.format('%02d:%02d', s // 3600, s % 3600 // 60) end
+-- from one time to another; am or pm once when both have the same
+function C.from_to(a, b) return C.hm(a, a % DAY // 43200 == b % DAY // 43200) .. ' - ' .. C.hm(b) end
 -- "Tue 27 Oct" / "Tuesday 27 October 2026"
 function C.date(day, long)
   local y, m, d = C.civil(day)
@@ -349,7 +354,7 @@ function C.when(it)
   end
   local d1 = it.e // DAY
   if it.e == it.s then return C.date(d0) .. ', ' .. C.hm(it.s) end
-  if d1 == d0 or (d1 == d0 + 1 and it.e % DAY == 0) then return C.date(d0) .. ', ' .. C.hm(it.s) .. ' - ' .. C.hm(it.e) end
+  if d1 == d0 or (d1 == d0 + 1 and it.e % DAY == 0) then return C.date(d0) .. ', ' .. C.from_to(it.s, it.e) end
   return C.date(d0) .. ' ' .. C.hm(it.s) .. ' - ' .. C.date(d1) .. ' ' .. C.hm(it.e)
 end
 
@@ -1334,7 +1339,7 @@ function V.day(gg, env, day, x, y, w, h, opts)
     ph = (y + h - top - 4) // (h1 - h0)
   end
   local gx = x + 50
-  for hr = h0, h1 - 1 do text(gg, x + 6, top + (hr - h0) * ph + 2, string.format('%02d', hr % 24), fs) end
+  for hr = h0, h1 - 1 do text(gg, x + 6, top + (hr - h0) * ph + 2, (hr + 11) % 12 + 1 .. (hr % 24 < 12 and 'a' or 'p'), fs) end
   local function ypos(t)
     local s = math.max(h0 * 3600, math.min(t - base, h1 * 3600)) - h0 * 3600
     return top + s * ph // 3600
@@ -1370,7 +1375,7 @@ function V.day(gg, env, day, x, y, w, h, opts)
       boxes[#boxes + 1] = { bx, by + 1, cw - 3, bh }
       local inner = cw - 13
       if bh >= ls + lm + 6 then
-        text(gg, bx + 5, by + 3, C.hm(ev.s) .. (ev.e > ev.s and (' - ' .. C.hm(ev.e)) or ''), fs)
+        text(gg, bx + 5, by + 3, ev.e > ev.s and C.from_to(ev.s, ev.e) or C.hm(ev.s), fs)
         local lines = C.wrap(fm, ev.sum, inner)
         local maxl = math.max(1, (bh - ls - 6) // lm)
         for n = 1, math.min(maxl, #lines) do
@@ -1443,12 +1448,13 @@ local HEAD_H, ROW1_H, ROW2_H = 38, 34, 56
 
 local function row_h(r) return r.it and ((r.it.loc and r.it.loc ~= '') and ROW2_H or ROW1_H) or HEAD_H end
 
--- an event's time on its day, on one line: "10:30 - 11:30", "all day", "... - 09:00" when it began
--- the day before, "22:00 - ..." when it goes on past midnight
+-- an event's time on its day, on one line: "10:30 - 11:30 am", "all day", "... - 9:00 am" when it began
+-- the day before, "10:00 pm - ..." when it goes on past midnight
 local function span(it, day)
   if it.ad then return 'all day' end
   local a = it.s < day * DAY and '...' or C.hm(it.s)
   if it.e == it.s then return a end
+  if it.s >= day * DAY and it.e <= (day + 1) * DAY then return C.from_to(it.s, it.e) end
   return a .. ' - ' .. (it.e > (day + 1) * DAY and '...' or C.hm(it.e))
 end
 
@@ -1456,7 +1462,7 @@ end
 function V.agenda(gg, env, rows, from, x, y, w, h)
   local hits = {}
   local fs, fm = env.font('small'), env.font('medium')
-  local tw = C.width(fs, '00:00 - 00:00') + 16           -- the time column
+  local tw = C.width(fs, '10:00 am - 10:00 pm') + 16           -- the time column
   local ty, k = y, from
   while k <= #rows do
     local r = rows[k]
@@ -1604,7 +1610,7 @@ local function write_today()
       local day = it.s // DAY
       if it.ad and day < today then day = today end      -- all day since before today: today too
       if day >= today then
-        rows[#rows + 1] = 'event\t' .. TD.ymd(day) .. ' ' .. (it.ad and 'all-day' or C.hm(it.s)) .. '\t' .. TD.clean(it.sum)
+        rows[#rows + 1] = 'event\t' .. TD.ymd(day) .. ' ' .. (it.ad and 'all-day' or C.hm24(it.s)) .. '\t' .. TD.clean(it.sum)
       end
     end
     TD.write('calendar', 'Calendar', rows)
@@ -1932,14 +1938,16 @@ local function parse_date(s)
   if not y or m < 1 or m > 12 or d < 1 or d > C.month_len(y, m) or y < 1971 or y > 2037 then return nil end
   return C.days(y, m, d)
 end
--- "9", "9:30", "0930", "9.30" -> minutes; "" -> false (all day); nil when it is not a time
+-- "9", "9:30 pm", "0930", "9.30", "14:00" -> minutes; "" -> false (all day); nil when it is not a time
 local function parse_time(s)
-  s = (s or ''):gsub('%s', '')
+  s = (s or ''):gsub('%s', ''):lower()
   if s == '' then return false end
+  local half; s = s:gsub('([ap])%.?m?%.?$', function(x) half = x; return '' end)
   local h, mi = s:match('^(%d%d?)[:.]?(%d%d)$')
   if not h then h, mi = s:match('^(%d%d?)$'), '0' end
   h, mi = tonumber(h), tonumber(mi)
-  if not h or h > 23 or mi > 59 then return nil end
+  if not h or h > 23 or mi > 59 or half and (h < 1 or h > 12) then return nil end
+  if half then h = h % 12 + (half == 'p' and 12 or 0) end
   return h * 60 + mi
 end
 
@@ -1954,7 +1962,7 @@ local function freq_label(f)
 end
 
 local function form_rows(f)
-  local hm = string.format('%02d:%02d', f.min // 60, f.min % 60)
+  local hm = C.hm(f.min * 60)
   return {
     { 'sum', 'Title', f.sum ~= '' and f.sum or '(tap to type)' },
     { 'day', 'Date', C.date(f.day, true), true },
@@ -2005,7 +2013,7 @@ local function type_form(key)
       if day then f.day = day elseif s then status = 'Not a date: ' .. kit.short(s, 20) end
     end)
   elseif key == 'time' then
-    ask_text('Time (9:30, 14:00; empty for all day)', f.ad and '' or string.format('%02d:%02d', f.min // 60, f.min % 60), function(s)
+    ask_text('Time (9:30 am, 2:00 pm; empty for all day)', f.ad and '' or C.hm(f.min * 60), function(s)
       if not s then return end
       local t = parse_time(s)
       if t == false then f.ad = true
