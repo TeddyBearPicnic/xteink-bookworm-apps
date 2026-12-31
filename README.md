@@ -38,7 +38,7 @@ No custom firmware. It takes a few minutes.
 
 These use the same app IDs as the originals, so each one installs over the original and keeps your data. **Don't uninstall first:** that deletes the app's files. An update from Xteink's app store may bring the original look back; just install the package again.
 
-**Older versions** are kept on the [releases page](https://github.com/TeddyBearPicnic/xteink-bookworm-apps/releases), back to 1.0. To go back, install the older package over the newer one.
+**Older versions** are kept on the [releases page](https://github.com/TeddyBearPicnic/xteink-bookworm-apps/releases), back to 1.0.
 
 ## The apps
 
