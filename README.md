@@ -27,13 +27,13 @@ A set of apps for the X4 Pro's stock XTOS Licorice firmware, with a small bookwo
 
 **Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library, thirty-nine small apps for reading, making and home, and sixteen story apps. If you like the apps, star the original.
 
-> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests, and this set has been installed on a real X4 Pro. **Not yet tried on a reader:** the newest finger drawing, which now makes curves. If something looks off, please open an issue with a photo.
+> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests, and this set has been installed on a real X4 Pro. The newest finger drawing, which now makes curves, has only been tested on a computer. If something looks off, please open an issue with a photo.
 
 ## Install
 
 No custom firmware. It takes a few minutes.
 
-1. Download from the [latest release](https://github.com/TeddyBearPicnic/xteink-bookworm-apps/releases/latest): one zip has the main fourteen apps, one the thirty-nine small ones, and one the fifteen story apps. Or take single ones from [`packages`](packages).
+1. Download from the [latest release](https://github.com/TeddyBearPicnic/xteink-bookworm-apps/releases/latest): one zip has the main fourteen apps, one the thirty-nine small ones, and one the sixteen story apps. Or take single ones from [`packages`](packages).
 2. Connect the reader in USB mode and copy the `.xtapp` files to the top of its card, not inside a folder.
 3. On the reader, open **Files** (called **All Files** on some versions) with the **All** filter, tap a package, then **Install**.
 
