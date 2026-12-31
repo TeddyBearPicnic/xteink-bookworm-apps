@@ -1,19 +1,32 @@
-# Bookworm & friends: a cosy look for the Xteink X4 Pro
+<p align="center"><img src="docs/icons/bookworm.png" width="120" alt="A smiling bookworm with an open book"></p>
 
-More than sixty apps for the **Xteink X4 Pro** e-reader (stock XTOS Licorice firmware), restyled to look like one set and to be quick to use on e-ink. A small bookworm lives in most of them.
+<h1 align="center">Bookworm &amp; friends</h1>
+
+<p align="center"><b>68 cosy apps for the Xteink X4 Pro, on its own firmware.</b><br>Reading, study, drawing and stories, made to look like one set and to be quick on e-ink.</p>
+
+<p align="center">
+<a href="https://github.com/TeddyBearPicnic/xteink-bookworm-apps/releases/latest"><img src="https://img.shields.io/github/v/release/TeddyBearPicnic/xteink-bookworm-apps?label=release&color=26222a" alt="Latest release"></a>
+<img src="https://img.shields.io/badge/device-Xteink_X4_Pro-26222a" alt="Device: Xteink X4 Pro">
+<img src="https://img.shields.io/badge/apps-68-26222a" alt="68 apps">
+<a href="#licences"><img src="https://img.shields.io/badge/licence-MIT,_AGPL,_GPL-26222a" alt="Licences: MIT, AGPL, GPL"></a>
+</p>
+
+<p align="center"><a href="#what-this-is">What this is</a> · <a href="#install">Install</a> · <a href="#the-apps">The apps</a> · <a href="#build-it-yourself">Build it yourself</a> · <a href="#licences">Licences</a></p>
 
 ![Bookworm](docs/bookworm.png)
-![My Library and Reading Home](docs/library-home.png)
-![Anki, Dictionary, Highlight Review](docs/study.png)
-![Wikipedia, Calendar, Timekeeper, TBR Planner](docs/tools.png)
+![My Library](docs/library-home.png)
+![Timekeeper, Wikipedia, Notebook, Notes](docs/main-apps.png)
 ![Six of the small apps](docs/ten-new.png)
 ![Twelve more of the small apps](docs/more-apps.png)
 ![Twelve of the story apps](docs/story-apps.png)
-![Notebook, Highlight Review, Literary Clock, Word Clock](docs/notes-clocks.png)
+
+## What this is
+
+A set of apps for the X4 Pro's stock XTOS Licorice firmware, with a small bookworm living in most of them.
 
 **Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library, thirty-nine small apps for reading, making and home, and fifteen story apps. If you like the apps, star the original.
 
-> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests and the earlier versions have been tried on a real X4 Pro. **Not yet tried on a reader:** version 1.3's faster redrawing, version 1.5's quicker finger drawing, new pens and new design, Bookworm 2.6 and the first-page pictures, now drawn like an old cartoon film, My Library filling itself, all thirty-nine small apps, and all fifteen story apps. If something looks off, please open an issue with a photo.
+> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests, and this set has been installed on a real X4 Pro. **Not yet tried on a reader:** the newest finger drawing, which now makes curves. If something looks off, please open an issue with a photo.
 
 ## Install
 
