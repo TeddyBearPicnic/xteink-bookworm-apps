@@ -26,8 +26,8 @@ def icons():
         if app == 'inkhome' or not (os.path.isfile(icon) and os.path.isfile(man)):
             continue
         m = json.load(open(man, encoding='utf-8'))
-        img = Image.open(icon).convert('L').resize((SIZE, SIZE), Image.LANCZOS)
-        img = img.point(lambda v: 0 if v < 160 else 255).convert('1')
+        small = os.path.join(APPS, '..', 'look', 'small', app + '-48.png')      # drawn for this size (look/icons.py)
+        img = Image.open(small).convert('1') if os.path.isfile(small) else Image.open(icon).convert('L').resize((SIZE, SIZE), Image.LANCZOS).point(lambda v: 0 if v < 160 else 255).convert('1')
         buf = io.BytesIO()
         img.save(buf, 'PNG', optimize=True)
         name = str(m.get('display_name', app)).replace('\t', ' ')

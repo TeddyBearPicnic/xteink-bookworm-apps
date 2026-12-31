@@ -50,3 +50,6 @@ Each quote names its book and author on screen.
 ## Story apps
 
 The texts in Dracula As It Happens (Bram Stoker), Frankenstein by Post (Mary Shelley) and Margin Ghost (Emily Brontë), and the lines in Book Oracle (Austen, Emily and Charlotte Brontë, Dickens, Mary Shelley, Stoker, Wilde), are in the public domain. They were taken from the [Standard Ebooks](https://standardebooks.org) editions, which are dedicated to the public domain (CC0). Everything else in the story apps was written for them and is MIT.
+
+Most app icons use signs from [Phosphor Icons](https://phosphoricons.com) (fill weight), Copyright (c) 2023 Phosphor
+Icons, MIT licence: see `look/glyphs/LICENSE`. The others are drawn in `look/icons.py`.

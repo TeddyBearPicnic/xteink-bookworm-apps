@@ -214,9 +214,9 @@ The mood picker needs moods, which EPUBs don't have. Add them yourself in `books
 ## Build it yourself
 
 - `src/` has each app, `look/` has the shared look.
-- The pictures are drawn in Python with a brush like that of old cartoon films (`pip install cairocffi scipy`): Bookworm's in `src/bookworm/art`, the other apps' in `look/cels.py`, the icons in `look/icons.py`.
+- The pictures are drawn in Python with a brush like that of old cartoon films (`pip install cairocffi scipy`): Bookworm's in `src/bookworm/art`, the other apps' in `look/cels.py`.
 - `python look/build.py` puts them together in `build/`. Add `--xtpack PATH` to make packages, with `xtpack.py` from the [original repo](https://github.com/omer-faruq-xteink/touch-licorice-apps).
-- `python look/icons.py` redraws the app icons.
+- `python look/icons.py` redraws the app icons, most of them from [Phosphor](https://phosphoricons.com) signs.
 - `python tools/run_tests.py` runs the offline tests (`pip install lupa pillow segno`).
 
 To give another app the same look, put it in `src/` and add a line to `APPS` in `look/build.py`.
