@@ -328,11 +328,16 @@ local function plain_cover(gg, b, x, y, w, h)
     text(gg, x + (w - width(font('large'), c)) // 2, y + h // 2 - 18, c, 'large')
     return
   end
-  gg:rect(x + 8, y + 8, w - 16, h - 16, { line_width = 1 })
-  local ty = y + 26
-  for _, l in ipairs(wrap('small', b.t, w - 32, 5)) do text(gg, x + (w - width(font('small'), l)) // 2, ty, l); ty = ty + 24 end
-  gg:line(x + w // 2 - 20, ty + 8, x + w // 2 + 20, ty + 8, { line_width = 2 })
-  local a = fit('small', b.a, w - 28)
+  local thin = w < 130                                  -- twelve to a page: no inner frame, the writer's last name only
+  if not thin then gg:rect(x + 8, y + 8, w - 16, h - 16, { line_width = 1 }) end
+  local ty, rows = y + (thin and 30 or 26), wrap('small', b.t, w - (thin and 12 or 32), thin and 4 or 5)
+  for _, l in ipairs(rows) do
+    l = fit('small', l, w - 10); text(gg, x + (w - width(font('small'), l)) // 2, ty, l); ty = ty + (thin and 23 or 24)
+  end
+  if not (thin and #rows > 3) then gg:line(x + w // 2 - 20, ty + 8, x + w // 2 + 20, ty + 8, { line_width = 2 }) end
+  local a = b.a
+  if thin then a = a == 'Unknown author' and 'Unknown' or a:match('(%S+)$') or a end
+  a = fit('small', a, w - (thin and 12 or 28))
   text(gg, x + (w - width(font('small'), a)) // 2, y + h - 40, a)
 end
 -- the reader's own cover of a book: slow (0.7 s), so only for one book on a page

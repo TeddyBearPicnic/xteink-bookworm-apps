@@ -25,7 +25,7 @@ assert 'No books yet' in g.texts(), g.texts()
 g = run('''{ { id = 'a', title = 'Dracula', author = 'Bram Stoker', percent = 50, read_sec = 7200, sec = 7200 },
             { id = 'b', title = 'Emma', author = '', percent = 0, read_sec = 0, sec = 0 } }''')
 t = g.texts()
-assert 'Dracula' in t and 'Emma' in t and any(x.startswith('Bram') for x in t) and any(x.startswith('Unk') for x in t), t
+assert 'Dracula' in t and 'Emma' in t and 'Stoker' in t and 'Unknown' in t, t
 to_list(g)
 t = g.texts()
 assert any('2 h left' in x for x in t), t
