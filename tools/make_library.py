@@ -93,19 +93,21 @@ def main():
     os.makedirs(o.out, exist_ok=True)
     tab = lambda s: re.sub(r'[\t\r\n]+', ' ', str(s))
     save = lambda n, t: open(os.path.join(o.out, n), 'w', encoding='utf-8', newline='\n').write(t)
-    rows, blurbs = [], []
+    rows = []
+    for f in os.listdir(o.out):                     # one description file for each book; the single blurbs.tsv of older versions goes
+        if re.fullmatch(r'bl_\d+\.txt|blurbs\.tsv', f): os.remove(os.path.join(o.out, f))
     for k, b in enumerate(found, 1):
         i = f'{k:02d}'
         rows.append('\t'.join(map(tab, (i, b['title'], b['author'], b['series'], b['number'], ','.join(b['subjects']), '', b['words'], len(b['chapters'])))))
         if b['blurb']:
             t = b['blurb'] if len(b['blurb']) <= 900 else b['blurb'][:900].rsplit(' ', 1)[0] + ' ...'
-            blurbs.append(tab(b['title']) + '\t' + tab(t))
+            save(f'bl_{i}.txt', tab(t))
         save(f'ch_{i}.txt', ''.join(f'{tab(t)[:60]}\t{n}\n' for t, n in b['chapters']))
         for kind, size in (('cs', (48, 72)), ('cl', (150, 225))):
             f = os.path.join(o.out, f'{kind}_{i}.jpg')
             if b['cover']: ImageOps.autocontrast(ImageOps.fit(b['cover'], size, Image.LANCZOS), cutoff=1).save(f, quality=80)
             elif os.path.exists(f): os.remove(f)
-    save('books.tsv', '\n'.join(rows) + '\n'); save('blurbs.tsv', '\n'.join(blurbs) + '\n')
+    save('books.tsv', '\n'.join(rows) + '\n')
     print(f'{len(found)} books written to {o.out}')
 
 

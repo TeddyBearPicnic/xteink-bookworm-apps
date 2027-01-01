@@ -4,7 +4,8 @@
 -- reading stats with a streak calendar and month wrap-up, a yearly goal, Year in Books, badges,
 -- wishlist, quote jar, to-buy list, reading order, a lock screen and a desk widget.
 -- Data the reader can't give lives in the app's folder (XTApps\mylibrary\files, made on the PC by
--- tools/make_library.py): books.tsv, blurbs.tsv, authors.tsv, buy.tsv, ch_NN.txt, cs_/cl_NN.jpg.
+-- tools/make_library.py): books.tsv, blurbs.tsv or (for a big library) a bl_NN.txt for each book,
+-- authors.tsv, buy.tsv, ch_NN.txt, cs_/cl_NN.jpg.
 -- What you enter is kept there too: user.txt, notes.txt, wish.txt, quotes.txt, set.txt.
 -- Every ctx.* function is a method: colon calls. Nothing large is filled black (e-ink ghosting).
 
@@ -223,6 +224,14 @@ local function save_notes()
 end
 local function save_list(name, list) local out = {}; for _, x in ipairs(list) do out[#out + 1] = esc(x) end; wr(name, table.concat(out, '\n')) end
 local function save_set() local out = {}; for k, v in pairs(SET) do out[#out + 1] = k .. '=' .. tostring(v) end; table.sort(out); wr('set.txt', table.concat(out, '\n')) end
+
+-- a book's description: read only when its page is open, so a big library does not fill the memory
+local BLURB = {}
+local function blurb_of(b)
+  if b.b ~= '' then return b.b end
+  if BLURB.id ~= b.id then BLURB = { id = b.id, t = b.auto and '' or (rd('bl_' .. b.id .. '.txt') or ''):gsub('%s+$', '') } end
+  return BLURB.t
+end
 
 local function user(b) local u = U[b.t]; if not u then u = { r = 0, rev = '' }; U[b.t] = u end; return u end
 local function status(b) local u = U[b.t]; return u and u.st or nil end
@@ -639,7 +648,8 @@ local function draw_book(gg)
   -- blurb and review
   local by = math.max(296, sy + 46)
   local rev_lines = (u.rev or '') ~= '' and wrap('small', 'Your review: ' .. u.rev, W - 28, 3) or {}
-  local blurb = b.b ~= '' and b.b or 'No description for this one.'
+  local blurb = blurb_of(b)
+  if blurb == '' then blurb = 'No description for this one.' end
   local room = math.max(2, (446 - by) // 24 - #rev_lines)
   for _, l in ipairs(wrap('small', blurb, W - 28, room)) do text(gg, 14, by, l); by = by + 24 end
   for _, l in ipairs(rev_lines) do text(gg, 14, by, l); by = by + 24 end
@@ -855,7 +865,7 @@ local function draw_pick(gg)
   for _, m in ipairs(MOODS) do if b.m[m] then ms[#ms + 1] = MOOD_LABEL[m] end end
   text(gg, 178, y, fit('small', table.concat(ms, ', '), W - 190))
   local by = 470
-  for _, l in ipairs(wrap('small', b.b, W - 28, 8)) do text(gg, 14, by, l); by = by + 24 end
+  for _, l in ipairs(wrap('small', blurb_of(b), W - 28, 8)) do text(gg, 14, by, l); by = by + 24 end
   local hw = (W - 18) // 2
   button(gg, 6, H - 104, hw, 56, 'Another one', false, 'medium'); hit(6, H - 104, hw, 56, new_pick)
   button(gg, 12 + hw, H - 104, hw, 56, 'Open it', false, 'medium'); hit(12 + hw, H - 104, hw, 56, function() open_book(picked) end)

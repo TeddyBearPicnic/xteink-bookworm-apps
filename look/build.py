@@ -23,7 +23,7 @@ APPS = {
     'timekeeper': ('Timekeeper', '1.4.4', [['Tap Start', 'time', 420]]),
     'litclock': (None, '1.3.3', []),
     'wordclock': (None, '1.3.3', []),
-    'mylibrary': (None, '2.6.4', [['Nothing here', 'look', 330]]),
+    'mylibrary': (None, '2.6.5', [['Nothing here', 'look', 330]]),
     'bookworm': (None, '2.6.3', []),
     'comicmaker': (None, '1.4.4', []),
     'sketchprompts': (None, '1.2.3', []),

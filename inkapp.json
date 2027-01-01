@@ -21,7 +21,7 @@
     {
       "app_id": "mylibrary",
       "name": "My Library",
-      "version": "2.6.4",
+      "version": "2.6.5",
       "package": "packages/mylibrary.xtapp",
       "devices": [
         "X4 Pro"

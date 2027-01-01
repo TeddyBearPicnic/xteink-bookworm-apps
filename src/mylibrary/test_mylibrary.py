@@ -30,4 +30,20 @@ assert '50%' in t and 'left' in t and 'started' in t, t
 g.key('back'); g.tap_label('Emma')
 t = g.texts()
 assert 'Emma' in t and '-' in t and not any('about' in x and 'min' in x for x in t), t
+
+# a big library: 260 books with their descriptions in files of their own
+g = Game(HERE, before_load=lambda g: g.L.execute('''
+local rows = {}
+for i = 1, 260 do
+  local id = string.format('%02d', i)
+  rows[i] = table.concat({ id, 'Book number ' .. id, 'Writer ' .. (i % 40), '', '', 'Novel', 'cozy', '90000', '20' }, '\\t')
+  store['bl_' .. id .. '.txt'] = 'The story of number ' .. id .. '.'
+end
+store['books.tsv'] = table.concat(rows, '\\n')
+'''))
+g.tap_label('See as list')
+g.tap(200, 150)
+t = ' '.join(g.texts())
+assert 'The story of number' in t, t
+assert g.commands() < 950, g.commands()
 print('my library tests passed')
