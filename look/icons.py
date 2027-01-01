@@ -1,6 +1,7 @@
-"""The apps' icons, in the manner of a phone's: one fine-lined sign with a little shade on a clean light tile.
-The signs are look/glyphs/<light|thin|duotone>/<app>.svg (Phosphor Icons, MIT: look/glyphs/LICENSE) or drawn below.
-Each size is drawn for its size, so a line is about two dots wide on the reader everywhere.
+"""The apps' icons, in the manner of a phone's: one sign in even lines on a clean light tile.
+The signs are look/glyphs/<app>.svg (Phosphor Icons, regular weight, MIT: look/glyphs/LICENSE) or drawn below.
+Each size is drawn for its size, and every line is exactly as wide as the next: 4 dots in the grid, 3 in the small ones. The signs keep their own
+grid (16 of 256 units a line, edges on every 8th), so they are never scaled one by one.
 python look/icons.py [app ...]      (pip install cairocffi pillow numpy scipy; rsvg-convert)"""
 import glob, io, math, os, re, subprocess, sys
 import cairocffi as C
@@ -58,19 +59,18 @@ def draculadays(g):                                      # a bat
 def quiltplanner(g):                                     # an eight-pointed star block
     g.box(12, 12, 72, 72, 12); q = 15; g.box(48 - q, 48 - q, 2 * q, 2 * q, 0, 0)
     for a in range(0, 360, 90): g.turned(a, 48, 48, lambda: (g.path([(-q, -q + 1), (-q, -2 * q), (0, -q + 1)], 0), g.path([(q, -q + 1), (q, -2 * q), (0, -q + 1)], 0)))
-def teacupboard(g):                                      # a teapot
-    g.el(44, 56, 25, 22); g.box(27, 74, 34, 7, 3); g.path([(66, 60), (76, 58, 76, 42, 86, 38), (82, 34), (70, 38, 68, 44, 64, 48)]); g.path([(22, 48), (4, 44, 6, 72, 24, 66)], 1, 6); g.path([(27, 38), (34, 28, 54, 28, 61, 38)]); g.el(44, 26, 5); g.path([(25, 42), (36, 45, 52, 45, 63, 42)], 0, 3)
 class Pen:
     """for the signs drawn in lines: each shape covers what is behind it, may have shade, and gets a line of the same width"""
     def __init__(s, w): s.l, s.s, s.w = G(), G(), w
+    def q(s, v): return round(v / 1.5) * 1.5
     def put(s, fn, shade=False, solid=True):             # fn(sheet, v, lw)
         if solid: fn(s.l, 0, None); fn(s.s, 0, None)
         if shade: fn(s.s, 1, None)
         fn(s.l, 1, s.w)
-    def shape(s, d, shade=False, solid=True): s.put(lambda g, v, lw: g.path(d + [d[0]] * bool(lw), v, lw), shade, solid)
-    def line(s, d): s.l.path(d, 1, s.w)
-    def box(s, x, y, w, h, r=3, shade=False): s.put(lambda g, v, lw: g.box(x, y, w, h, r, v, lw), shade)
-    def el(s, x, y, rx, ry=None, shade=False): s.put(lambda g, v, lw: g.el(x, y, rx, ry, v, lw), shade)
+    def shape(s, d, shade=False, solid=True): d = [tuple(map(s.q, k)) for k in d]; s.put(lambda g, v, lw: g.path(d + [d[0]] * bool(lw), v, lw), shade, solid)
+    def line(s, d): s.l.path([tuple(map(s.q, k)) for k in d], 1, s.w)
+    def box(s, x, y, w, h, r=3, shade=False): x, y, w, h = map(s.q, (x, y, w, h)); s.put(lambda g, v, lw: g.box(x, y, w, h, r, v, lw), shade)
+    def el(s, x, y, rx, ry=None, shade=False): x, y, rx = map(s.q, (x, y, rx)); s.put(lambda g, v, lw: g.el(x, y, rx, ry, v, lw), shade)
     def dot(s, x, y, r): s.l.el(x, y, r)
     def turned(s, a, x, y, fn):
         for g in (s.l, s.s): g.c.save(); g.c.translate(x, y); g.c.rotate(math.radians(a))
@@ -80,12 +80,11 @@ class Pen:
 
 def pages(p, y, h, shade=True):                          # an open book
     for k in (-1, 1): p.shape([(48, y + 6), (48 + k * 10, y - 1, 48 + k * 26, y - 2, 48 + k * 40, y + 2), (48 + k * 40, y + h), (48 + k * 26, y + h - 4, 48 + k * 10, y + h - 3, 48, y + h + 4)], shade)
-def bookworm(p):                                         # a smiling worm behind an open book
-    p.el(80, 52, 10, shade=True); p.el(66, 44, 14, shade=True)
-    for k in (-1, 1): p.line([(44 + k * 8, 18), (44 + k * 9, 12, 44 + k * 11, 9, 44 + k * 14, 7)]); p.dot(44 + k * 15.5, 6, 3.6)
-    p.el(44, 40, 23)
-    for x in (36, 52): p.dot(x, 36, p.w * .8)
-    p.line([(36, 46), (40, 52, 48, 52, 52, 46)]); pages(p, 60, 26)
+def bookworm(p):                                         # a small caterpillar lying on a book
+    p.shape([(86, 66), (16, 66), (4, 66, 4, 90, 16, 90), (86, 90)]); p.line([(20, 78), (86, 78)])
+    p.el(76, 51, 13); p.el(56, 47, 15); p.el(31, 38, 22)
+    for k in (-1, 1): p.line([(31 + k * 6, 17), (31 + k * 7, 11, 31 + k * 9, 7, 31 + k * 13, 5)]); p.dot(31 + k * 8, 35, p.w * .62)
+    p.line([(23, 45), (27, 51, 35, 51, 39, 45)])
 def wordclock(p):                                        # the words of a clock, one of them lit
     for y, r in ((20, (30, 34)), (40, (20, 44)), (60, (44, 20)), (80, (26, 38))):
         x = 13
@@ -116,59 +115,55 @@ def bottle(p):                                           # a letter in a bottle,
     def b(): p.shape([(-12, -13), (20, -13), (30, -13, 30, 13, 20, 13), (-12, 13), (-20, 13, -20, 6, -28, 6), (-34, 6), (-34, -6), (-28, -6), (-20, -6, -20, -13, -12, -13)]); p.box(-41, -5, 7, 10, 2, True); p.box(-7, -5, 24, 10, 2, True)
     p.turned(-24, 50, 36, b)
     p.line([(8, 78), (17, 68, 26, 88, 35, 78), (44, 68, 53, 88, 62, 78), (71, 68, 80, 88, 89, 78)])
-LINES = dict(bookworm=bookworm, wordclock=wordclock, foldit=foldit, lettering=lettering, littlelibraries=littlelibraries, stitchchart=stitchchart, sourdough=sourdough, storytime=storytime, bottle=bottle)
-OWN = dict(teacupboard=teacupboard, comicmaker=comicmaker, draculadays=draculadays, quiltplanner=quiltplanner)
+def teacupboard(p):                                      # a teapot
+    p.line([(24, 46), (4, 40, 4, 74, 26, 70)]); p.shape([(66, 62), (78, 60, 76, 44, 90, 40), (82, 34), (72, 36, 70, 44, 62, 46)])
+    p.shape([(20, 56), (20, 42, 30, 36, 45, 36), (60, 36, 70, 42, 70, 56), (70, 70, 62, 80, 56, 82), (34, 82), (28, 80, 20, 70, 20, 56)]); p.line([(25, 46), (65, 46)]); p.el(45, 29, 5.5)
+def calendar(p):                                         # a month, as a little grid
+    p.box(10, 16, 76, 70, 7)
+    p.shape([(10, 36), (10, 23), (10, 19, 13, 16, 17, 16), (79, 16), (83, 16, 86, 19, 86, 23), (86, 36)], True)
+    for x in (30, 66): p.line([(x, 8), (x, 22)])
+    for x in (35.3, 60.7): p.line([(x, 36), (x, 86)])
+    p.line([(10, 61), (86, 61)])
+LINES = dict(teacupboard=teacupboard, calendar=calendar, bookworm=bookworm, wordclock=wordclock, foldit=foldit, lettering=lettering, littlelibraries=littlelibraries, stitchchart=stitchchart, sourdough=sourdough, storytime=storytime, bottle=bottle)
+OWN = dict(comicmaker=comicmaker, draculadays=draculadays, quiltplanner=quiltplanner)
 
 
-def svg(app, weight, only_shade=False):
-    t = open(f'{ROOT}/look/glyphs/{weight}/{app}.svg', encoding='utf-8').read()
-    if only_shade: t = re.sub(r'<path (?![^>]*opacity=)[^>]*/>', '', t).replace('opacity="0.2"', '')
-    return np.asarray(Image.open(io.BytesIO(subprocess.run(['rsvg-convert', '-w', str(N), '-h', str(N)], input=t.encode(), capture_output=True, check=True).stdout)))[..., 3] > 127
+def sign(app):
+    """the sign's lines on its own grid, N x N; never scaled by itself, which would change the width of its lines"""
+    if app in LINES: p = Pen(6); LINES[app](p); return p.l.mask() > 127
+    if app in OWN:                                       # the edge of a solid sign, as a line
+        g = G(); OWN[app](g); m = g.mask() > 127; t = 3 / 96 * N
+        return (ndimage.distance_transform_edt(m) <= t) & (ndimage.distance_transform_edt(~m) <= t)
+    return np.asarray(Image.open(io.BytesIO(subprocess.run(['rsvg-convert', '-w', str(N), '-h', str(N), f'{ROOT}/look/glyphs/{app}.svg'], capture_output=True, check=True).stdout)))[..., 3] > 127
 
 
-def sign(app, weight='light', share=.66):
-    """two sheets, the lines and the shade inside them; centred, and all of them looking equally big"""
-    if app in LINES: p = Pen({'light': 4.7, 'thin': 3.2}[weight]); LINES[app](p); line, shade = p.l.mask() > 127, p.s.mask() > 127
-    elif app in OWN:
-        g = G(); OWN[app](g); m = g.mask() > 127
-        t = {'light': 12, 'thin': 8}[weight] / 256 * N / 2 * 1.05
-        far = ndimage.distance_transform_edt(m); near = ndimage.distance_transform_edt(~m)
-        line, shade = (far <= t) & (near <= t), m & (far > t)                  # the edge of the solid sign, as a line
-    else: line, shade = svg(app, weight), svg(app, 'duotone', True)
-    ys, xs = np.where(line); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
-    w, h = x1 - x0, y1 - y0; side = share * N * (max(w, h) / math.sqrt(w * h)) ** .35; k = min(side, .74 * N) / max(w, h)
-    out = []
-    for m in (line, shade):
-        im = Image.fromarray(m[y0:y1, x0:x1].astype('u1') * 255).resize((round(w * k), round(h * k)), Image.LANCZOS)
-        o = Image.new('L', (N, N), 0); o.paste(im, ((N - im.width) // 2, (N - im.height) // 2)); out.append(o)
-    return out
-
-
-def dots(line, shade, n, cut=105):
-    """black and white dots: the lines solid, the shade as an even screen of single dots"""
-    l = np.asarray(line.resize((n, n), Image.BOX)) > cut; s = np.asarray(shade.resize((n, n), Image.BOX)) > 127
-    s &= ~ndimage.binary_dilation(l, iterations=1)       # air between a line and the first dot
-    y, x = np.mgrid[:n, :n]; s &= ((x + 2 * (y // 2 % 2)) % 4 == 0) & (y % 2 == 0)
-    return Image.fromarray(np.where(l | s, 0, 255).astype('u1')).convert('1')
+def dots(m, n, grid):
+    """the sign at grid x grid dots, in the middle of n x n"""
+    k = 16; im = Image.fromarray(m.astype('u1') * 255).resize((grid * k, grid * k), Image.BOX)
+    a = np.roll(np.asarray(im), (k // 4, k // 4), (0, 1)) if grid % 32 else np.asarray(im)      # a quarter dot aside: no edge falls in the middle of a dot
+    a = np.asarray(Image.fromarray(a).resize((grid, grid), Image.BOX)) > 127
+    ys, xs = np.where(a); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; h, w = a.shape
+    out = np.full((n, n), 255, 'u1'); y, x = (n - h) // 2, (n - w) // 2; out[max(y, 0):y + h, max(x, 0):x + w][a[max(-y, 0):, max(-x, 0):][:n, :n]] = 0
+    return Image.fromarray(out).convert('1')
 
 
 def make(app):
+    m = sign(app)
     # the reader: 88 x 88 dots, which is what its grid shows dot for dot (another size is stretched and gets ragged edges);
     # it draws the tile's corners and rim itself, so there is only the sign
-    dots(*sign(app, 'thin'), 88).save(f'{ROOT}/src/{app}/icon.png')
-    # Reading Home's button (it draws the tile), and the sign alone by a title
-    dots(*sign(app, 'thin', .68), 64).save(f'{ROOT}/look/small/{app}-64.png')
-    l, d = sign(app, 'light', .74); b = l.getbbox(); m = max(b[2] - b[0], b[3] - b[1]) / 2 * 1.05; x, y = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
-    at = lambda im: im.transform((N, N), Image.EXTENT, (x - m, y - m, x + m, y + m), Image.BILINEAR)
-    dots(at(l), at(d), 40).save(f'{ROOT}/look/small/{app}-40.png')
+    dots(m, 88, 64).save(f'{ROOT}/src/{app}/icon.png')
+    dots(m, 64, 48).save(f'{ROOT}/look/small/{app}-64.png')      # Reading Home's button (it draws the tile)
+    dots(m, 40, 46).save(f'{ROOT}/look/small/{app}-40.png')      # the sign alone, by a title
     # the page: the same sign in graphite on white, lit from above
-    tile = squircle(N, 4); line, shade = (np.asarray(im).astype(float)[..., None] / 255 for im in sign(app, 'light'))
+    ys, xs = np.where(m); k = round(N * .74); im = Image.fromarray(m.astype('u1') * 255).resize((k, k), Image.LANCZOS); o = Image.new('L', (N, N), 0)
+    o.paste(im, (round(N / 2 - (xs.min() + xs.max()) / 2 * .74), round(N / 2 - (ys.min() + ys.max()) / 2 * .74)))
+    tile = squircle(N, 4); line = np.asarray(o).astype(float)[..., None] / 255
     y = np.linspace(0, 1, N)[:, None, None]
-    c = np.array((255, 255, 255.)) * (1 - y) + np.array((240, 241, 245.)) * y
-    c = c * (1 - shade) + np.array((206, 209, 219.)) * shade; c = c * (1 - line) + np.array((58, 60, 70.)) * line
+    c = np.array((255, 255, 255.)) * (1 - y) + np.array((236, 238, 243.)) * y
+    c = c * (1 - line) + (np.array((74, 76, 86.)) * (1 - y) + np.array((34, 35, 42.)) * y) * line
     edge = (tile - squircle(N, 10))[..., None] * .16; c = c * (1 - edge)
-    Image.fromarray(np.dstack([np.broadcast_to(c, (N, N, 3)), tile * 255]).astype('u1'), 'RGBA').resize((256, 256), Image.LANCZOS).save(f'{ROOT}/docs/icons/{app}.png', optimize=True)
+    Image.fromarray(np.dstack([c, tile * 255]).astype('u1'), 'RGBA').resize((256, 256), Image.LANCZOS).save(f'{ROOT}/docs/icons/{app}.png', optimize=True)
 
 
 if __name__ == '__main__':
-    for app in sys.argv[1:] or sorted({os.path.basename(f)[:-4] for f in glob.glob(f'{ROOT}/look/glyphs/light/*.svg')} | set(OWN) | set(LINES)): make(app)
+    for app in sys.argv[1:] or sorted({os.path.basename(f)[:-4] for f in glob.glob(f'{ROOT}/look/glyphs/*.svg')} | set(OWN) | set(LINES)): make(app)

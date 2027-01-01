@@ -25,7 +25,7 @@ lock screen and on the way back from the reader, the bookshelf and other apps.
 - **Recent books:** the next three, a tap opens one.
 - **Highlight and cards:** a passage from `Public/MyClippings.txt` (the reading apps' and Highlight
   Review's file), from another article than the last one, on one wake; on the next a card: a record
-  ("8 days to beat your best streak of 12"), what you read a year ago today, a book nearly done, one
+  ("8 days to match your best streak of 12"), what you read a year ago today, a book nearly done, one
   to pick up again (read 10 minutes or more, not opened for two weeks), one not started yet. The
   cards are worked out once a day. A new one also comes after an hour. A tap opens Highlight Review
   on the highlight, or the card's book (the record: the stats).

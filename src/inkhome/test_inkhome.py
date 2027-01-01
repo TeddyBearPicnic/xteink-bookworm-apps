@@ -194,7 +194,7 @@ check(any(x.startswith('This week') and '2 h 34 min' in x for x in t) and t.coun
       f'This week: the total and the day letters ({[x for x in t if x.startswith("This week")]})')
 check(any('2025: 2 / 24 books' in x for x in t), f'the yearly goal in Today: {[x for x in t if "books" in x]}')
 check(all(x in t for x in ('Shelf', 'Files', 'Apps', 'Settings')), 'the system buttons')
-check('Set as home screen' in t, 'not the home screen yet: Set as home screen shown')
+check('Set as home screen' not in t, 'not the home screen yet: no big button for it (it is in Options)')
 check(int(L.globals().imgs_live) <= 8, f'runtime images: {int(L.globals().imgs_live)}')
 check(g.commands() < 300, f'draw commands: {g.commands()}')
 
@@ -278,8 +278,9 @@ g.tap_label('Settings')
 check(opened()[-1] == 'settings', 'Settings opens the system settings')
 
 # set as home
-g.tap_label('Set as home screen')
-check(L.globals().home is True and 'Set as home screen' not in texts(), 'Set as home screen; then the hint goes')
+g.tap_label('Options'); g.tap_label('Set as home screen')
+check(L.globals().home is True and 'Clear home screen' in texts(), 'Options > Set as home screen')
+back()
 check(back() is False, 'Back on the home screen is the host\'s (it opens the function list)')
 
 # options: goal, sections, pinned apps
@@ -448,7 +449,7 @@ for _ in range(12):
 check(set(LABELS) <= set(seen), f'every kind of card comes round on the wakes: {seen}')
 check(seen.get('Nearly done') == 'Emma, 90%' and seen.get('Pick up again') == 'Middlemarch, last read 9 weeks ago'
       and seen.get('A year ago today') == 'You were reading Old Friend' and seen.get('Not started yet') == 'Unread Book'
-      and seen.get('Your reading') == '29 days to beat your best streak of 41', f'the cards say: {seen}')
+      and seen.get('Your reading') == '29 days to match your best streak of 41', f'the cards say: {seen}')
 check(int(L.globals().n_library) == 1, f'worked out once a day (library read {int(L.globals().n_library)} times)')
 check('calendars' not in str(g.store['cards.txt']), 'a file opened for a moment (a text file, 40 s) is not a book to pick up again')
 for _ in range(12):

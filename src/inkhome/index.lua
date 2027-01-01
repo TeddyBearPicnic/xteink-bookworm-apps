@@ -807,7 +807,7 @@ local function make_cards(day)
   local s = sum or try(function() return ctx.reader:summary() end)
   if type(s) == 'table' then
     local st, best = tonumber(s.streak_days) or 0, tonumber(s.best_streak_days) or 0
-    if st > 0 and best > st then add('record', '', 'Your reading', (best - st) .. ' days to beat your best streak of ' .. best)
+    if st > 0 and best > st then add('record', '', 'Your reading', (best - st) .. (best - st == 1 and ' day' or ' days') .. ' to match your best streak of ' .. best)
     elseif st > 1 then add('record', '', 'Your reading', 'Your best streak yet: ' .. st .. ' days')
     else
       local h = math.floor((tonumber(s.total_sec) or 0) / 3600)
@@ -1186,14 +1186,6 @@ local function draw_header(gg, y)
   kit.button(gg, W - 128, y + 4, 116, 40, 'Options', { font = 'small', line_width = 1 })
   hit(W - 128, y + 4, 116, 40, function() screen = 'options' end)
   y = y + 52
-  if not is_home() then
-    kit.button(gg, 16, y, W - 32, 40, 'Set as home screen', { font = 'medium' })
-    hit(16, y, W - 32, 40, function()
-      local ok, e = pcall(function() return ctx.system:set_home(function(c, done) if done then home_now = true end; kit.refresh() end) end)
-      if not ok then status = short(e, 40) end
-    end)
-    y = y + 48
-  end
   return y
 end
 
