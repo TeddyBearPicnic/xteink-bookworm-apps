@@ -1,6 +1,6 @@
 """The apps' icons, in the manner of a phone's: one sign in even lines on a clean light tile.
 The signs are look/glyphs/<app>.svg (Phosphor Icons, regular weight, MIT: look/glyphs/LICENSE) or drawn below.
-Each size is drawn for its size, and every line is exactly as wide as the next: 4 dots in the grid, 3 in the small ones. The signs keep their own
+Each size is drawn for its size, and the set has one rule: the main shape's outline is 4 dots wide, its details 2 (3 and 2 in the small ones). The signs keep their own
 grid (16 of 256 units a line, edges on every 8th), so they are never scaled one by one.
 python look/icons.py [app ...]      (pip install cairocffi pillow numpy scipy; rsvg-convert)"""
 import glob, io, math, os, re, subprocess, sys
@@ -86,14 +86,12 @@ def bookworm(p):                                         # a small caterpillar l
     for k in (-1, 1): p.line([(31 + k * 6, 17), (31 + k * 7, 11, 31 + k * 9, 7, 31 + k * 13, 5)]); p.dot(31 + k * 8, 35, p.w * .62)
     p.line([(23, 45), (27, 51, 35, 51, 39, 45)])
 def wordclock(p):                                        # the words of a clock, one of them lit
-    for y, r in ((20, (30, 34)), (40, (20, 44)), (60, (44, 20)), (80, (26, 38))):
-        x = 13
-        for w in r: p.line([(x + 2, y), (x + w - 2, y)]); x += w + 7
-    p.box(8, 49, 55, 22, 8, True); p.line([(18, 60), (53, 60)])
+    for y, a, b in ((15, 12, 42), (15, 54, 84), (33, 12, 30), (33, 42, 84), (58.5, 75, 84), (84, 12, 48), (84, 60, 84)): p.line([(a, y), (b, y)])
+    p.box(9, 46.5, 54, 24, 9); p.line([(21, 58.5), (51, 58.5)])
 def foldit(p):                                           # a paper boat
     p.shape([(48, 12), (48, 54), (22, 54)], True); p.shape([(48, 12), (48, 54), (74, 54)]); p.shape([(8, 46), (24, 57), (48, 57), (72, 57), (88, 46), (76, 82), (20, 82)], True)
 def lettering(p):                                        # a letter between its guide lines
-    for y in (20, 76): p.line([(8, y), (88, y)])
+    for y in (15, 84): p.line([(8, y), (88, y)])
     p.el(43, 52, 19, 21, True); p.line([(64, 31), (64, 64), (64, 72, 70, 74, 76, 71)])
 def littlelibraries(p):                                  # a house of books on a post
     p.box(43, 72, 10, 18, 1); p.box(20, 36, 56, 36, 3); p.shape([(48, 10), (86, 37), (10, 37)], True)
@@ -137,10 +135,28 @@ def sign(app):
     return np.asarray(Image.open(io.BytesIO(subprocess.run(['rsvg-convert', '-w', str(N), '-h', str(N), f'{ROOT}/look/glyphs/{app}.svg'], capture_output=True, check=True).stdout)))[..., 3] > 127
 
 
-def dots(m, n, grid):
+def weigh(m, thin):
+    """the theme of the set: the main shape's outline keeps its thick line; what is inside it, and the small things
+    beside it, get a line of `thin` parts of it"""
+    u = N / 256; w = 16 * u; cut = w * (1 - thin) / 2
+    lab, n = ndimage.label(m); full = [ndimage.binary_fill_holes(lab == i + 1) for i in range(n)]; big = max(f.sum() for f in full)
+    far = ndimage.distance_transform_edt(m); out = np.zeros_like(m)
+    body = np.zeros_like(m)                              # every main shape, filled
+    for f in full:
+        if f.sum() >= .30 * big: body |= f
+    body = ndimage.binary_fill_holes(body); edge = body & (ndimage.distance_transform_edt(body) <= w * 1.04)
+    for i, f in enumerate(full):
+        c = lab == i + 1; ys, xs = np.where(c)
+        if max(np.ptp(ys), np.ptp(xs)) < 27 * u: out |= c                      # a dot stays a dot
+        elif f.sum() >= .30 * big: out |= (c & edge) | (c & (far > cut))
+        else: out |= c & (far > cut)
+    return out
+
+
+def dots(m, n, grid, thin=.56):
     """the sign at grid x grid dots, in the middle of n x n"""
-    k = 16; im = Image.fromarray(m.astype('u1') * 255).resize((grid * k, grid * k), Image.BOX)
-    a = np.roll(np.asarray(im), (k // 4, k // 4), (0, 1)) if grid % 32 else np.asarray(im)      # a quarter dot aside: no edge falls in the middle of a dot
+    k = 16; im = Image.fromarray(weigh(m, thin).astype('u1') * 255).resize((grid * k, grid * k), Image.BOX)
+    a = np.roll(np.asarray(im), (k // 4, k // 4), (0, 1))      # a quarter dot aside: no edge falls in the middle of a dot
     a = np.asarray(Image.fromarray(a).resize((grid, grid), Image.BOX)) > 127
     ys, xs = np.where(a); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; h, w = a.shape
     out = np.full((n, n), 255, 'u1'); y, x = (n - h) // 2, (n - w) // 2; out[max(y, 0):y + h, max(x, 0):x + w][a[max(-y, 0):, max(-x, 0):][:n, :n]] = 0
@@ -152,10 +168,10 @@ def make(app):
     # the reader: 88 x 88 dots, which is what its grid shows dot for dot (another size is stretched and gets ragged edges);
     # it draws the tile's corners and rim itself, so there is only the sign
     dots(m, 88, 64).save(f'{ROOT}/src/{app}/icon.png')
-    dots(m, 64, 48).save(f'{ROOT}/look/small/{app}-64.png')      # Reading Home's button (it draws the tile)
-    dots(m, 40, 46).save(f'{ROOT}/look/small/{app}-40.png')      # the sign alone, by a title
+    dots(m, 64, 48, .66).save(f'{ROOT}/look/small/{app}-64.png')      # Reading Home's button (it draws the tile)
+    dots(m, 40, 46, .68).save(f'{ROOT}/look/small/{app}-40.png')      # the sign alone, by a title
     # the page: the same sign in graphite on white, lit from above
-    ys, xs = np.where(m); k = round(N * .74); im = Image.fromarray(m.astype('u1') * 255).resize((k, k), Image.LANCZOS); o = Image.new('L', (N, N), 0)
+    m = weigh(m, .6); ys, xs = np.where(m); k = round(N * .74); im = Image.fromarray(m.astype('u1') * 255).resize((k, k), Image.LANCZOS); o = Image.new('L', (N, N), 0)
     o.paste(im, (round(N / 2 - (xs.min() + xs.max()) / 2 * .74), round(N / 2 - (ys.min() + ys.max()) / 2 * .74)))
     tile = squircle(N, 4); line = np.asarray(o).astype(float)[..., None] / 255
     y = np.linspace(0, 1, N)[:, None, None]
