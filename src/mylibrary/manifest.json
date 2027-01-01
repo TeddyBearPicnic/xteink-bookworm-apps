@@ -7,6 +7,7 @@
   "entry": "index.lua",
   "api": "2.39",
   "permissions": ["reader"],
+  "home": true,
   "lockscreen": { "enabled": true, "entry": "lockscreen.lua", "interval_sec": 300 },
   "widgets": [
     { "id": "current", "name": "Reading now", "layouts": { "2x1": "current_2x1.json" } }

@@ -7,7 +7,7 @@ The first path is your EPUB folder (subfolders too), the second the app's folder
 folder, to look first). Everything is read from the books themselves: title, author, series, subjects, blurb,
 cover, chapters and their length. Ratings and notes you made in the app are never touched.
 """
-import argparse, html, io, os, posixpath, re, sys, zipfile
+import argparse, html, io, os, posixpath, re, struct, sys, zipfile, zlib
 import xml.etree.ElementTree as ET
 from urllib.parse import unquote
 from PIL import Image, ImageOps
@@ -79,6 +79,20 @@ def read_book(path):
                 number=number, subjects=subjects[:2], blurb=one('description'), words=sum(count.values()), chapters=chapters, cover=pic)
 
 
+def piece(cover, out, w=112, h=165):
+    """A cover in black and white dots as a finished part of a PNG: for a page of 12, My Library puts three of them
+    in one picture without working on the dots. 4 bytes: Adler-32 of the rows; then an IDAT chunk whose deflate
+    data ends on a byte and looks back at nothing before it."""
+    page = Image.new('1', (w, h), 1)
+    page.paste(ImageOps.autocontrast(ImageOps.fit(cover, (110, h), Image.LANCZOS), cutoff=1).convert('1'), (1, 0))
+    n, d = w // 8, page.tobytes()
+    raw = b''.join(b'\0' + d[y * n:(y + 1) * n] for y in range(h))
+    c = zlib.compressobj(9, zlib.DEFLATED, -15)
+    z = c.compress(raw) + c.flush(zlib.Z_FULL_FLUSH)
+    with open(out, 'wb') as f:
+        f.write(struct.pack('>II', zlib.adler32(raw), len(z)) + b'IDAT' + z + struct.pack('>I', zlib.crc32(b'IDAT' + z)))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('books'); p.add_argument('out'); o = p.parse_args()
@@ -103,10 +117,13 @@ def main():
             t = b['blurb'] if len(b['blurb']) <= 900 else b['blurb'][:900].rsplit(' ', 1)[0] + ' ...'
             save(f'bl_{i}.txt', tab(t))
         save(f'ch_{i}.txt', ''.join(f'{tab(t)[:60]}\t{n}\n' for t, n in b['chapters']))
-        for kind, size in (('cs', (48, 72)), ('cl', (150, 225))):
+        for kind, size in (('cs', (48, 72)), ('cl', (150, 225)), ('cb', (170, 255))):
             f = os.path.join(o.out, f'{kind}_{i}.jpg')
             if b['cover']: ImageOps.autocontrast(ImageOps.fit(b['cover'], size, Image.LANCZOS), cutoff=1).save(f, quality=80)
             elif os.path.exists(f): os.remove(f)
+        f = os.path.join(o.out, f'cp_{i}.bin')
+        if b['cover']: piece(b['cover'], f)
+        elif os.path.exists(f): os.remove(f)
     save('books.tsv', '\n'.join(rows) + '\n')
     print(f'{len(found)} books written to {o.out}')
 

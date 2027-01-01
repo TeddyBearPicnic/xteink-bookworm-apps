@@ -5,7 +5,7 @@
 -- wishlist, quote jar, to-buy list, reading order, a lock screen and a desk widget.
 -- Data the reader can't give lives in the app's folder (XTApps\mylibrary\files, made on the PC by
 -- tools/make_library.py): books.tsv, blurbs.tsv or (for a big library) a bl_NN.txt for each book,
--- authors.tsv, buy.tsv, ch_NN.txt, cs_/cl_NN.jpg.
+-- authors.tsv, buy.tsv, ch_NN.txt, cs_/cl_NN.jpg (and cp_NN.bin, cb_NN.jpg for the walls of 12 and of 4 covers).
 -- What you enter is kept there too: user.txt, notes.txt, wish.txt, quotes.txt, set.txt.
 -- Every ctx.* function is a method: colon calls. Nothing large is filled black (e-ink ghosting).
 
@@ -149,7 +149,7 @@ local function load_books()
     local f = split(l, '\t')
     if #f >= 9 then
       local b = { id = f[1], t = f[2], a = f[3], s = f[4], n = tonumber(f[5]), g = {}, m = {},
-                  w = tonumber(f[8]) or 0, ch = tonumber(f[9]) or 0, b = blurbs[f[2]] or '' }
+                  w = tonumber(f[8]) or 0, ch = tonumber(f[9]) or 0, b = blurbs[f[2]] or '', k = (f[10] or '') ~= '' and f[10] or nil }
       for x in (f[6] .. ','):gmatch('([^,]*),') do if x ~= '' then b.g[#b.g + 1] = x end end
       for x in (f[7] .. ','):gmatch('([^,]*),') do if x ~= '' then b.m[x] = true end end
       BOOKS[#BOOKS + 1] = b
@@ -345,6 +345,10 @@ local function reader_cover(b)
   if im then IMG_N = IMG_N + 1 end
   return im
 end
+local function draw_cover_at(gg, b, x, y, w, h, file)
+  local im = not b.auto and (cover(file .. b.id .. '.jpg') or cover('cl_' .. b.id .. '.jpg')) or nil
+  if not (im and pcall(function() gg:image(im, x, y, { w = w, h = h }) end)) then plain_cover(gg, b, x, y, w, h) end
+end
 local function draw_cover(gg, b, x, y, small, one)
   if b.auto then
     local im = one and reader_cover(b)
@@ -360,8 +364,10 @@ end
 ------------------------------------------------------------------ state
 
 local view, back = 'shelf', {}
-local page = { shelf = 1, list = 1, chapters = 1, year = 1, badges = 1, similar = 1, author = 1, notes = 1, tags = 1, authors = 1 }
+local page = { shelf = 1, list = 1, chapters = 1, year = 1, badges = 1, similar = 1, author = 1, notes = 1, tags = 1, authors = 1, writers = 1 }
 local show, sort, tag, query = 'all', 'title', nil, ''
+local kind, writer = nil, nil   -- the type of book and the author the shelf is narrowed to
+local slim = false         -- past the first page of the shelf: one small bar, the rest is books
 local sel = nil            -- book index on the book page
 local author_sel = nil
 local list_kind = nil      -- 'wish' | 'quotes' | 'buy' | 'order'
@@ -370,7 +376,7 @@ local pick_mood, pick_len, picked = 'any', 'any', nil
 local seed = 7
 local hits = {}            -- this frame's tappable boxes: { x, y, w, h, fn }
 
-local function hit(x, y, w, h, fn) hits[#hits + 1] = { x, y, w, h, fn } end
+local function hit(x, y, w, h, fn, hold) hits[#hits + 1] = { x, y, w, h, fn, hold } end
 local function go(v) back[#back + 1] = { view = view, sel = sel, author = author_sel, kind = list_kind }; view = v; release_all() end
 local function go_back()
   local b = table.remove(back)
@@ -380,6 +386,56 @@ local function go_back()
   return true
 end
 local function open_book(i) go('book'); sel = i end
+
+-- Reading a book from here needs the reader's own id for it. ids.tsv (made on the computer from the reader's
+-- index) has it for books whose cover the reader has drawn once; the reader's library knows the rest.
+local X = {}            -- this app's newer parts, in one table: a file may hold 200 local names
+local remember          -- keeps the shelf as it is now, for coming back from the book
+local read_book
+do
+local RID
+local function base(t) return norm((tostring(t or ''):gsub('%s*[:(].*$', ''))) end
+local function reader_ids(i)
+  local b, out, seen = BOOKS[i], {}, {}
+  local function add(id) if type(id) == 'string' and id ~= '' and not seen[id] then seen[id] = true; out[#out + 1] = id end end
+  if b.auto then add(b.id); return out end
+  if not RID then
+    RID = {}
+    for _, l in ipairs(lines(rd('ids.tsv'))) do local f = split(l, '\t'); if f[1] and f[2] then RID[f[1]] = f[2] end end
+  end
+  pcall(function() ctx.budget:extend() end)
+  local who = norm(b.a)
+  for _, call in ipairs({ function() return ctx.reader:library({ sort = 'added', limit = 500 }) end, function() return ctx.reader:all_books() end }) do
+    local list = try(call)
+    if type(list) == 'table' then
+      for _, same in ipairs({ norm, base }) do
+        for _, x in ipairs(list) do
+          if type(x) == 'table' and same(x.title) == same(b.t) then
+            local a = norm(x.author)
+            if a == '' or a:find(who, 1, true) or who:find(a, 1, true) then add(x.id) end
+          end
+        end
+        if #out > 0 then break end
+      end
+    end
+    if #out > 0 then break end
+  end
+  add(RID[b.id])
+  return out
+end
+read_book = function(i)
+  if not ctx.system then return false end
+  if remember then remember() end
+  for _, id in ipairs(reader_ids(i)) do
+    local ok, res, err = pcall(function() return ctx.system:open('book', { id = id }) end)
+    if ok and res ~= false and not (res == nil and err ~= nil) then return true end
+  end
+  pcall(function() ctx.dialog:toast('The reader does not know this book yet. Scroll past it once in its own library, then try again.') end)
+  return false
+end
+end
+-- a tap reads the book; when that cannot be, its page opens instead
+local function tap_book(i) if not read_book(i) then open_book(i) end end
 local function ask(title, initial, fn)
   pcall(function() ctx.input:text({ title = title, text = initial or '' }, function(_, s) if s then fn(trim(s)) end; pcall(function() ctx:invalidate() end) end) end)
 end
@@ -391,7 +447,7 @@ end
 ------------------------------------------------------------------ frame: tabs and footer
 
 local TABS = { { 'Shelf', 'shelf' }, { 'Pick', 'pick' }, { 'Stats', 'stats' }, { 'More', 'more' } }
-local ROOT = { shelf = 'shelf', book = 'shelf', chapters = 'shelf', similar = 'shelf', notes = 'shelf', tags = 'shelf',
+local ROOT = { shelf = 'shelf', book = 'shelf', chapters = 'shelf', similar = 'shelf', notes = 'shelf', tags = 'shelf', types = 'shelf', writers = 'shelf', layout = 'shelf',
                pick = 'pick', stats = 'stats', year = 'stats', badges = 'stats',
                more = 'more', list = 'more', author = 'more', authors = 'more' }
 local function draw_tabs(gg)
@@ -405,6 +461,10 @@ end
 local function count(st) local n = 0; for _, b in ipairs(BOOKS) do if status(b) == st then n = n + 1 end end; return n end
 local function draw_footer(gg, msg)
   gg:line(0, H - 40, W, H - 40)
+  if ctx.system then                                 -- the way out, on every page
+    gg:rect(W - 92, H - 36, 86, 32, { line_width = 1, radius = 6 }); ctext(gg, W - 92, 86, H - 30, 'Apps')
+    hit(W - 110, H - 44, 110, 44, function() pcall(function() ctx.system:open('apps') end) end)
+  end
   text(gg, 10, H - 30, msg or (#BOOKS .. ' books   read ' .. count('read') .. '   reading ' .. count('reading') .. '   want ' .. count('want')))
 end
 local function pager(gg, y, n, per, key, short)
@@ -430,17 +490,18 @@ local function cycle(list, v) for k, x in ipairs(list) do if x == v then return 
 local function sortkey(t) return (t:lower():gsub('^the ', ''):gsub('^a ', ''):gsub('^an ', '')) end
 local function has_tag(b, t) for _, g in ipairs(b.g) do if g == t then return true end end; return false end
 
+-- is a book on the shelf as it is narrowed now? skip: one filter left out, to count what its choices would show
+local function fits(b, skip)
+  local st = status(b)
+  if skip ~= 'show' and not (show == 'all' or st == show or (show == 'unread' and not st)) then return false end
+  if skip ~= 'kind' and kind and b.k ~= kind then return false end
+  if skip ~= 'writer' and writer and b.a ~= writer then return false end
+  if tag and not has_tag(b, tag) then return false end
+  return query == '' or (b.t .. ' ' .. b.a .. ' ' .. b.s .. ' ' .. table.concat(b.g, ' ')):lower():find(query:lower(), 1, true) ~= nil
+end
 local function shelf_list()
-  local out, q = {}, query:lower()
-  for i, b in ipairs(BOOKS) do
-    local st = status(b)
-    local ok = show == 'all' or st == show or (show == 'unread' and not st)
-    if ok and tag and not has_tag(b, tag) then ok = false end
-    if ok and q ~= '' then
-      ok = (b.t .. ' ' .. b.a .. ' ' .. b.s .. ' ' .. table.concat(b.g, ' ')):lower():find(q, 1, true) ~= nil
-    end
-    if ok then out[#out + 1] = i end
-  end
+  local out = {}
+  for i, b in ipairs(BOOKS) do if fits(b) then out[#out + 1] = i end end
   local function recent(i) local u, r = U[BOOKS[i].t], R[i]; return math.max(u and (u.s1 or u.s0) or 0, r and r.last or 0) end
   table.sort(out, function(a, c)
     local A, C = BOOKS[a], BOOKS[c]
@@ -472,62 +533,206 @@ local function book_line2(i)
   return table.concat(parts, ' · ')
 end
 
-local function draw_shelf(gg)
-  local cw = (W - 8) // 4
-  local chips = {
-    { SHOW_LABEL[show], function() show = cycle(SHOWS, show); page.shelf = 1 end },
-    { 'By ' .. SORT_LABEL[sort]:lower(), function() sort = cycle(SORTS, sort); page.shelf = 1 end },
-    { tag or 'Any tag', function() if tag then tag = nil; page.shelf = 1 else go('tags') end end },
-    { query ~= '' and ('"' .. query .. '"') or 'Search', function()
-        if query ~= '' then query = ''; page.shelf = 1 else ask('Search title, author, series or tag', '', function(s) query = s; page.shelf = 1 end) end
-      end },
-  }
-  for k, c in ipairs(chips) do
-    local x = 4 + (k - 1) * cw
-    local on = (k == 1 and show ~= 'all') or (k == 3 and tag ~= nil) or (k == 4 and query ~= '')
-    button(gg, x, 58, cw - 4, 42, c[1], on)
-    hit(x, 58, cw - 4, 42, c[2])
+-- the walls: how many covers, in how many columns, the size of a cover, its place in the cell, and its file
+local GRIDS = {
+  [4] = { cols = 2, cw = 236, ch = 297, w = 170, h = 255, dx = 37, file = 'cb_', name = '4 covers', shape = '2 x 2' },
+  [6] = { cols = 3, cw = 157, ch = 292, w = 150, h = 225, dx = 8, file = 'cl_', name = '6 covers', shape = '3 x 2' },
+  [12] = { cols = 4, cw = 118, ch = 198, w = 110, h = 165, dx = 8, file = 'cl_', name = '12 covers', shape = '4 x 3' },
+}
+local WALL_TOP = 112
+local BAR = 42                -- the one small bar past the first page
+local function grid_n() local n = tonumber(SET.grid); return GRIDS[n] and n or 12 end
+
+-- Only 8 pictures can be decoded at once, and pictures drawn into a layer stay blank on the reader. So the 12
+-- covers are 4 pictures, one a column: cp_NN.bin (made on the computer) is a cover as a finished piece of a
+-- PNG, 112 dots wide, after its 4-byte check number; the pieces are only put one under the other here.
+local CRC
+local function crc(s)
+  if not CRC then
+    CRC = {}
+    for n = 0, 255 do local c = n; for _ = 1, 8 do c = c & 1 == 1 and ((c >> 1) & 0x7FFFFFFF) ~ 0xEDB88320 or (c >> 1) & 0x7FFFFFFF end; CRC[n] = c & 0xFFFFFFFF end
   end
-  local list = shelf_list()
+  local c = 0xFFFFFFFF
+  for i = 1, #s do c = CRC[(c ~ s:byte(i)) & 255] ~ ((c >> 8) & 0xFFFFFF) end
+  return (c ~ 0xFFFFFFFF) & 0xFFFFFFFF
+end
+local function be(n) return string.char((n >> 24) & 255, (n >> 16) & 255, (n >> 8) & 255, n & 255) end
+local function chunk(kind, d) return be(#d) .. kind .. d .. be(crc(kind .. d)) end
+local PW, PH = 112, 165
+local WHITE = {}                                     -- white rows: between two covers, or in place of one
+local function white(h)
+  if not WHITE[h] then
+    local d = string.rep('\0' .. string.rep('\255', PW // 8), h)
+    local a, b = 1, 0
+    for i = 1, #d do a = (a + d:byte(i)) % 65521; b = (b + a) % 65521 end
+    WHITE[h] = { a, b, chunk('IDAT', '\0' .. string.char(#d & 255, #d >> 8, ~#d & 255, (~#d >> 8) & 255) .. d) }
+  end
+  return WHITE[h]
+end
+-- one column: the covers of these books, ch apart. have: gets true for each book whose cover is in it
+local function column(ids, ch, have)
+  local out, h, a, b = { '' }, 0, 1, 0
+  local function add(p, rows)
+    b = (b + p[2] + (rows * (PW // 8 + 1)) % 65521 * ((a - 1) % 65521)) % 65521; a = (a + p[1] - 1) % 65521
+    out[#out + 1] = p[3]; h = h + rows
+  end
+  for k, i in ipairs(ids) do
+    local d = not BOOKS[i].auto and rd('cp_' .. BOOKS[i].id .. '.bin') or nil
+    if d and #d > 20 then
+      have[i] = true
+      add({ d:byte(3) * 256 + d:byte(4), d:byte(1) * 256 + d:byte(2), d:sub(5) }, PH)
+    else add(white(PH), PH) end
+    if k < #ids then add(white(ch - PH), ch - PH) end
+  end
+  out[1] = '\137PNG\r\n\26\n' .. chunk('IHDR', be(PW) .. be(h) .. '\1\0\0\0\0') .. chunk('IDAT', '\120\1')
+  out[#out + 1] = chunk('IDAT', '\1\0\0\255\255' .. be((b << 16) | a)) .. chunk('IEND', '')
+  return table.concat(out)
+end
+X.column = column
+
+local function draw_wall(gg, list)
+  local n = grid_n(); local G = GRIDS[n]
+  local top, ch = WALL_TOP, G.ch
+  if slim then top = 10; ch = (H - BAR - 12) // (n // G.cols) end
+  local ids = {}
+  for r = 1, n do local i = list[(page.shelf - 1) * n + r]; if i then ids[r] = i end end
+  local have = {}
+  if n == 12 then
+    for c = 1, math.min(4, #ids) do
+      local name, mine = 'col:' .. c .. ':' .. ch, {}
+      for r = c, #ids, 4 do mine[#mine + 1] = ids[r]; name = name .. ',' .. ids[r] end
+      if IMG[name] == nil then
+        if IMG_N >= 8 then release_all() end
+        pcall(function() ctx.budget:extend() end)
+        local got = {}
+        local data = column(mine, ch, got)
+        local im = next(got) and ctx.image and try(function() return ctx.image:decode(data) end) or nil
+        IMG[name] = im and { im = im, got = got, release = function() im:release() end } or false
+        if im then IMG_N = IMG_N + 1 end
+      end
+      local col = IMG[name]
+      if col and pcall(function() gg:image(col.im, G.dx + (c - 1) * G.cw - 1, top) end) then for i in pairs(col.got) do have[i] = true end end
+    end
+  end
+  for r, i in ipairs(ids) do
+    local b = BOOKS[i]
+    local x, y = G.dx + ((r - 1) % G.cols) * G.cw, top + ((r - 1) // G.cols) * ch
+    if not have[i] then
+      if n == 12 and r > 4 then plain_cover(gg, b, x, y, G.w, G.h)             -- no picture of its column: the first ones from their own files
+      else draw_cover_at(gg, b, x, y, G.w, G.h, G.file) end
+    end
+    gg:rect(x - 1, y - 1, G.w + 2, G.h + 2, { line_width = 2, radius = 1 })
+    local p, st = pct(i), status(b)
+    if st == 'reading' or (p and p > 0 and p < 100) then bar(gg, x, y + G.h + (n == 12 and -10 or 4), G.w, 10, (p or 0) / 100)
+    elseif st then
+      local m = MARK[st]
+      local mw = width(font('small'), m) + 16
+      gg:rect(x + G.w - mw, y, mw, 26, { fill = true, color = 0 }); gg:rect(x + G.w - mw, y, mw, 26, { line_width = 2, radius = 1 })
+      text(gg, x + G.w + 8 - mw, y + 3, m)
+    end
+    if slim then                                     -- more room: the whole title and the author
+      local ty = y + G.h + (n == 12 and 5 or 18)
+      for _, l in ipairs(wrap('small', b.t, G.w, n == 12 and 2 or 3)) do text(gg, x, ty, l); ty = ty + 21 end
+      text(gg, x, ty, fit('small', b.a, G.w))
+    elseif n == 12 then text(gg, x, y + G.h + 6, fit('small', b.t, G.w))
+    else
+      text(gg, x, y + G.h + 17, fit('small', b.t, G.w))
+      if n == 6 then text(gg, x, y + G.h + 37, fit('small', st == 'read' and stars(U[b.t] and U[b.t].r) ~= '' and stars(U[b.t].r) or b.a, G.w)) end
+    end
+    hit(x - 4, y, G.w + 8, ch - 4, function() tap_book(i) end, function() open_book(i) end)
+  end
+end
+
+-- how the shelf looks: 4, 6 or 12 covers a page, or the list
+function X.draw_layout(gg)
+  text(gg, 14, 66, 'How many books on a page?', 'medium')
+  local now = SET.shelf == 'list' and 'list' or grid_n()
+  for k, c in ipairs({ 4, 6, 12, 'list' }) do
+    local y, G, on = 108 + (k - 1) * 122, GRIDS[c], now == c
+    gg:rect(10, y, W - 20, 110, { line_width = on and 5 or 2, radius = 8 })
+    if G then
+      local rows = c // G.cols
+      local w = (c == 12) and 14 or (c == 6) and 20 or 24
+      local h = w * 3 // 2
+      local gx, gy = 70 - (G.cols * (w + 5) - 5) // 2, y + 55 - (rows * (h + 5) - 5) // 2
+      for r = 0, c - 1 do gg:rect(gx + (r % G.cols) * (w + 5), gy + (r // G.cols) * (h + 5), w, h, { line_width = 2, radius = 1 }) end
+    else
+      for r = 0, 3 do gg:rect(34, y + 20 + r * 19, 10, 14, { line_width = 2 }); gg:line(52, y + 27 + r * 19, 106, y + 27 + r * 19, { line_width = 2 }) end
+    end
+    text(gg, 140, y + 24, G and G.name or 'List', 'medium')
+    text(gg, 140, y + 58, G and G.shape or '7 titles with time left')
+    if on then text(gg, W - 40 - width(font('small'), 'Now'), y + 42, 'Now') end
+    hit(10, y, W - 20, 110, function()
+      if c == 'list' then SET.shelf = 'list' else SET.shelf = 'wall'; SET.grid = c end
+      page.shelf = 1; save_set(); go_back()
+    end)
+  end
+end
+
+function X.per_page() return SET.shelf == 'list' and PER or grid_n() end
+function X.to_shelf() back = {}; view = 'shelf'; page.shelf = 1; release_all() end
+function X.narrowed() return show ~= 'all' or kind ~= nil or writer ~= nil or tag ~= nil or query ~= '' end
+
+-- past the first page: one small bar at the bottom
+function X.bar(gg, n)
+  local y = H - BAR
+  gg:line(0, y, W, y)
+  local pages = math.max(1, math.ceil(n / X.per_page()))
+  text(gg, 14, y + 11, '< Prev'); hit(0, y - 6, 110, BAR + 6, function() page.shelf = math.max(1, page.shelf - 1); release_all() end)
+  ctext(gg, 96, 92, y + 11, page.shelf .. ' / ' .. pages)
+  gg:rect(194, y + 5, 92, BAR - 10, { line_width = 1, radius = 6 }); ctext(gg, 194, 92, y + 11, 'Menu')
+  hit(180, y - 6, 120, BAR + 6, function() page.shelf = 1; release_all() end)
+  if page.shelf < pages then text(gg, W - 14 - width(font('small'), 'Next >'), y + 11, 'Next >') end
+  hit(W - 110, y - 6, 110, BAR + 6, function() page.shelf = math.min(pages, page.shelf + 1); release_all() end)
+end
+
+X.listed = nil           -- this frame's books, worked out before the bars are drawn
+local function draw_shelf(gg)
+  local list = X.listed or shelf_list()
+  if not slim then
+    local cw = (W - 8) // 4
+    local one = kind or (show ~= 'all' and SHOW_LABEL[show]) or tag
+    local chips = {
+      { one or 'Type', function() go('types') end, one ~= nil },
+      { writer and (writer:match('(%S+)$') or writer) or 'Author', function() page.writers = 1; go('writers') end, writer ~= nil },
+      { 'By ' .. SORT_LABEL[sort]:lower(), function() sort = cycle(SORTS, sort); page.shelf = 1 end },
+      { query ~= '' and ('"' .. query .. '"') or 'Search', function()
+          if query ~= '' then query = ''; page.shelf = 1 else ask('Search title, author, series or tag', '', function(s) query = s; page.shelf = 1 end) end
+        end, query ~= '' },
+    }
+    for k, c in ipairs(chips) do
+      local x = 4 + (k - 1) * cw
+      button(gg, x, 58, cw - 4, 42, c[1], c[3])
+      hit(x, 54, cw - 4, 50, c[2])
+    end
+  end
   if #BOOKS == 0 then
     local y = LIST_TOP + 20
     text(gg, 20, y, 'No books yet', 'medium'); y = y + 40
     for _, l in ipairs(wrap('small', 'Open a book on this reader and it appears here, with its cover and how far you are. To see every book at once, with moods and chapters, make a list on a computer: github.com/TeddyBearPicnic/xteink-bookworm-apps', W - 40, 9)) do text(gg, 20, y, l); y = y + 24 end
     return
   end
-  if #list == 0 then text(gg, 20, LIST_TOP + 20, 'Nothing here. Tap a framed chip to clear it.', 'medium'); return end
-  local wall = SET.shelf ~= 'list'                  -- a wall of six covers, or the list
-  local bx = (W - 150) // 2
-  button(gg, bx, H - 92, 150, 40, wall and 'See as list' or 'See covers', false)
-  hit(bx, H - 92, 150, 40, function() SET.shelf = wall and 'list' or 'wall'; page.shelf = 1; save_set(); release_all() end)
-  if wall then
-    pager(gg, H - 92, #list, 6, 'shelf', true)
-    for r = 1, 6 do
-      local i = list[(page.shelf - 1) * 6 + r]
-      if not i then break end
-      local b = BOOKS[i]
-      local x, y = 8 + ((r - 1) % 3) * 157, 112 + ((r - 1) // 3) * 292
-      draw_cover(gg, b, x, y, false)
-      gg:rect(x - 1, y - 1, 152, 227, { line_width = 2, radius = 1 })
-      local p, st = pct(i), status(b)
-      if st == 'reading' or (p and p > 0 and p < 100) then bar(gg, x, y + 230, 150, 10, (p or 0) / 100)
-      elseif st then
-        local m = MARK[st]
-        local mw = width(font('small'), m) + 16
-        gg:rect(x + 150 - mw, y, mw, 26, { fill = true, color = 0 }); gg:rect(x + 150 - mw, y, mw, 26, { line_width = 2, radius = 1 })
-        text(gg, x + 158 - mw, y + 3, m)
-      end
-      text(gg, x, y + 242, fit('small', b.t, 150))
-      text(gg, x, y + 262, fit('small', st == 'read' and stars(U[b.t] and U[b.t].r) ~= '' and stars(U[b.t].r) or b.a, 150))
-      hit(x - 4, y, 157, 288, function() open_book(i) end)
-    end
+  if #list == 0 then
+    text(gg, 20, LIST_TOP + 20, 'Nothing here with these filters.', 'medium')
+    button(gg, 20, LIST_TOP + 64, 220, 50, 'Show all books', false, 'medium')
+    hit(20, LIST_TOP + 64, 220, 50, function() show, kind, writer, tag, query = 'all', nil, nil, nil, ''; page.shelf = 1 end)
     return
   end
-  pager(gg, H - 92, #list, PER, 'shelf', true)
+  local wall = SET.shelf ~= 'list'                  -- a wall of covers, or the list
+  if slim then X.bar(gg, #list)
+  else
+    pager(gg, H - 92, #list, X.per_page(), 'shelf', true)
+    local bx = (W - 150) // 2
+    button(gg, bx, H - 92, 150, 40, 'View: ' .. (wall and grid_n() or 'list'), false)
+    hit(bx, H - 92, 150, 40, function() go('layout') end)
+  end
+  if wall then draw_wall(gg, list); return end
+  local top, row = LIST_TOP, ROW
+  if slim then top = 8; row = (H - BAR - 10) // PER end
   for r = 1, PER do
     local i = list[(page.shelf - 1) * PER + r]
     if not i then break end
-    local b, y = BOOKS[i], LIST_TOP + (r - 1) * ROW
+    local b, y = BOOKS[i], top + (r - 1) * row
     draw_cover(gg, b, 8, y + 2, true)
     text(gg, 66, y + 4, fit('medium', b.t, W - 76), 'medium')
     text(gg, 66, y + 32, fit('small', book_line2(i), W - 76))
@@ -536,12 +741,74 @@ local function draw_shelf(gg)
       bar(gg, 66, y + 56, 260, 12, (p or 0) / 100)
       text(gg, 334, y + 52, (p and (p .. '%') or 'no progress yet'))
     elseif st then text(gg, 66, y + 52, MARK[st]) end
-    gg:line(66, y + ROW - 2, W - 10, y + ROW - 2)
-    hit(0, y, W, ROW, function() open_book(i) end)
+    gg:line(66, y + row - 2, W - 10, y + row - 2)
+    hit(0, y, W, row, function() tap_book(i) end, function() open_book(i) end)
   end
 end
 
-local function draw_tags(gg)
+-- the types of book, and how far you are with them
+function X.types(gg)
+  local counts, names, all = {}, {}, 0
+  for _, b in ipairs(BOOKS) do
+    if b.k and not counts[b.k] then counts[b.k] = 0; names[#names + 1] = b.k end
+    if fits(b, 'kind') then all = all + 1; if b.k then counts[b.k] = counts[b.k] + 1 end end
+  end
+  table.sort(names)
+  local cw, y = (W - 20) // 2, 62
+  if #names > 0 then
+    text(gg, 14, y, 'Type of book', 'medium'); y = y + 34
+    table.insert(names, 1, false)
+    for k, n in ipairs(names) do
+      local x, yy = 10 + ((k - 1) % 2) * cw, y + ((k - 1) // 2) * 58
+      button(gg, x, yy, cw - 8, 50, (n or 'All types') .. ' (' .. (n and counts[n] or all) .. ')', kind == (n or nil), 'medium')
+      hit(x, yy, cw - 8, 54, function() kind = n or nil; X.to_shelf() end)
+    end
+    y = y + ((#names + 1) // 2) * 58 + 12
+  end
+  text(gg, 14, y, 'How far you are', 'medium'); y = y + 34
+  for k, v in ipairs(SHOWS) do
+    local n = 0
+    for _, b in ipairs(BOOKS) do local st = status(b); if fits(b, 'show') and (v == 'all' or st == v or (v == 'unread' and not st)) then n = n + 1 end end
+    local x, yy = 10 + ((k - 1) % 2) * cw, y + ((k - 1) // 2) * 58
+    button(gg, x, yy, cw - 8, 50, SHOW_LABEL[v] .. ' (' .. n .. ')', show == v, 'medium')
+    hit(x, yy, cw - 8, 54, function() show = v; X.to_shelf() end)
+  end
+  y = y + 3 * 58 + 12
+  button(gg, 10, y, cw - 8, 50, tag and ('Tag: ' .. tag) or 'Any tag', tag ~= nil, 'medium')
+  hit(10, y, cw - 8, 54, function() if tag then tag = nil; X.to_shelf() else go('tags') end end)
+  if X.narrowed() then
+    button(gg, 10 + cw, y, cw - 8, 50, 'Clear all', false, 'medium')
+    hit(10 + cw, y, cw - 8, 54, function() show, kind, writer, tag, query = 'all', nil, nil, nil, ''; X.to_shelf() end)
+  end
+end
+
+-- the authors, by last name
+function X.writers(gg)
+  local counts, names, all = {}, {}, 0
+  for _, b in ipairs(BOOKS) do
+    if fits(b, 'writer') then
+      all = all + 1
+      if not counts[b.a] then names[#names + 1] = b.a end
+      counts[b.a] = (counts[b.a] or 0) + 1
+    end
+  end
+  table.sort(names, function(p, q) return ((p:match('(%S+)$') or '') .. p):lower() < ((q:match('(%S+)$') or '') .. q):lower() end)
+  table.insert(names, 1, false)
+  local cw, rows = (W - 12) // 2, 12
+  local per = rows * 2
+  text(gg, 14, 62, 'Author', 'medium')
+  text(gg, 110, 66, kind and ('of ' .. kind:lower()) or 'by last name')
+  pager(gg, H - 92, #names, per, 'writers')
+  for r = 1, per do
+    local n = names[(page.writers - 1) * per + r]
+    if n == nil then break end
+    local x, y = 6 + ((r - 1) // rows) * cw, 96 + ((r - 1) % rows) * 50
+    button(gg, x, y, cw - 6, 44, (n or 'All authors') .. ' (' .. (n and counts[n] or all) .. ')', writer == (n or nil))
+    hit(x, y, cw - 6, 48, function() writer = n or nil; X.to_shelf() end)
+  end
+end
+
+function X.draw_tags(gg)
   local counts, names = {}, {}
   for _, b in ipairs(BOOKS) do for _, g in ipairs(b.g) do if not counts[g] then names[#names + 1] = g end; counts[g] = (counts[g] or 0) + 1 end end
   table.sort(names)
@@ -550,7 +817,7 @@ local function draw_tags(gg)
   for k, g in ipairs(names) do
     local x, y = 6 + ((k - 1) % 3) * cw, 100 + ((k - 1) // 3) * 56
     button(gg, x, y, cw - 6, 48, g .. ' (' .. counts[g] .. ')', tag == g)
-    hit(x, y, cw - 6, 48, function() tag = g; page.shelf = 1; go_back() end)
+    hit(x, y, cw - 6, 48, function() tag = g; X.to_shelf() end)
   end
 end
 
@@ -670,7 +937,7 @@ local function draw_book(gg)
       { 'Chapters', function() page.chapters = 1; go('chapters') end } },
     { { 'More like this', function() go('similar') end },
       { up_next(b) and 'Up next >' or 'Up next: -', function() local n = up_next(b); if n then sel = n; release_all() end end, false, up_next(b) ~= nil },
-      { 'Back', function() go_back() end } },
+      { 'Open book', function() read_book(sel) end, true } },
   }
   for rr, row in ipairs(rows) do
     local yy = 540 + (rr - 1) * 62
@@ -682,7 +949,7 @@ local function draw_book(gg)
   end
 end
 
-local function draw_chapters(gg)
+function X.draw_chapters(gg)
   local b = BOOKS[sel]
   if not b then go_back(); return end
   local ch = {}
@@ -726,7 +993,7 @@ local function similar(i)
   table.sort(out, function(p, q) if p[2] ~= q[2] then return p[2] > q[2] end; return p[1] < q[1] end)
   return out
 end
-local function draw_similar(gg)
+function X.draw_similar(gg)
   local b = BOOKS[sel]
   if not b then go_back(); return end
   text(gg, 14, 60, 'If you liked', 'small')
@@ -743,7 +1010,7 @@ local function draw_similar(gg)
   if #list == 0 then text(gg, 14, 130, 'Nothing close on this reader.', 'medium') end
 end
 
-local function draw_notes(gg)
+function X.draw_notes(gg)
   local b = BOOKS[sel]
   if not b then go_back(); return end
   NOTES[b.t] = NOTES[b.t] or {}
@@ -766,7 +1033,7 @@ end
 
 ------------------------------------------------------------------ authors
 
-local function draw_authors(gg)
+function X.draw_authors(gg)
   local names = {}
   for a in pairs(AUTHORS) do names[#names + 1] = a end
   table.sort(names, function(p, q) return (p:match('(%S+)$') .. p) < (q:match('(%S+)$') .. q) end)
@@ -785,7 +1052,7 @@ local function draw_authors(gg)
   end
 end
 
-local function draw_author(gg)
+function X.draw_author(gg)
   local a = author_sel or ''
   text(gg, 14, 60, a, 'large')
   local y = 100
@@ -834,7 +1101,7 @@ local function new_pick()
   picked = i
   release_all()
 end
-local function draw_pick(gg)
+function X.draw_pick(gg)
   local moods = { 'any', 'cozy', 'funny', 'sad', 'mind-bending', 'tense', 'learn' }
   local cw = (W - 8) // 4
   for k, m in ipairs(moods) do
@@ -919,7 +1186,7 @@ function month_data(y, m)
 end
 function fmt_min(m) m = math.floor(m + 0.5); if m < 60 then return m .. ' min' end; return (m // 60) .. ' h ' .. (m % 60) .. ' min' end
 
-local function draw_stats(gg)
+function X.draw_stats(gg)
   local y0 = civil(TODAY)
   local done = finished_in(y0)
   local goal = tonumber(SET.goal) or 24
@@ -976,7 +1243,7 @@ local function draw_stats(gg)
   button(gg, 12 + hw, H - 98, hw, 52, 'Badges', false, 'medium'); hit(12 + hw, H - 98, hw, 52, function() go('badges') end)
 end
 
-local function draw_year(gg)
+function X.draw_year(gg)
   local y0 = civil(TODAY)
   local done = finished_in(y0)
   text(gg, 14, 60, y0 .. ' in books', 'large')
@@ -1053,7 +1320,7 @@ local function badges()
   end
   return list
 end
-local function draw_badges(gg)
+function X.draw_badges(gg)
   local list = badges()
   local got = 0
   for _, b in ipairs(list) do if b[3] then got = got + 1 end end
@@ -1117,6 +1384,11 @@ local function orders()
   return ORDER
 end
 
+local refresh
+function X.is_home()                             -- nil: this reader has no home screen to set
+  if not (ctx.system and try(function() return ctx.system.set_home end)) then return nil end
+  return try(function() return ctx.system:is_home() end) == true
+end
 local function lock_on() local v = try(function() return ctx.lockscreen:is_default() end); return v == true end
 local function draw_more(gg)
   local rows = {
@@ -1133,13 +1405,36 @@ local function draw_more(gg)
       else pcall(function() ctx.lockscreen:set_default() end) end
     end }
   end
-  for k, r in ipairs(rows) do
-    local y = 62 + (k - 1) * 64
-    button(gg, 10, y, W - 20, 56, r[1], false, 'medium')
-    hit(10, y, W - 20, 56, r[2])
+  local home = X.is_home()
+  if home ~= nil then
+    rows[#rows + 1] = { 'Home screen: ' .. (home and 'My Library' or 'off'), function()
+      if home then pcall(function() ctx.system:clear_home() end)
+      else
+        local ok, res, err = pcall(function() return ctx.system:set_home(function(_, done)
+          if done == false then pcall(function() ctx.dialog:toast('The reader did not change its home screen.') end) end
+          refresh()
+        end) end)
+        if not ok or (res == nil and err) or res == false then pcall(function() ctx.dialog:toast('The reader said no: ' .. tostring(not ok and res or err or ''):sub(1, 80)) end) end
+      end
+    end }
   end
-  local y = 62 + #rows * 64 + 10
-  for _, l in ipairs(wrap('small', 'The lock screen shows the book you are reading, its progress, the time and a line from your quote jar, in place of the sleep pictures. The desk widget shows the current book.', W - 28, 5)) do text(gg, 14, y, l); y = y + 24 end
+  for k, r in ipairs(rows) do
+    local y = 62 + (k - 1) * 58
+    button(gg, 10, y, W - 20, 50, r[1], false, 'medium')
+    hit(10, y, W - 20, 54, r[2])
+  end
+  local y = 62 + #rows * 58 + 6
+  if ctx.system then
+    local cw = (W - 16) // 4
+    for k, t in ipairs({ { 'Library', 'shelf' }, { 'Files', 'files' }, { 'Apps', 'apps' }, { 'Settings', 'settings' } }) do
+      local x = 10 + (k - 1) * cw
+      button(gg, x, y + 24, cw - 6, 46, t[1], false)
+      hit(x, y + 20, cw - 6, 54, function() pcall(function() ctx.system:open(t[2]) end) end)
+    end
+    text(gg, 14, y, "The reader's own pages")
+    y = y + 82
+  end
+  for _, l in ipairs(wrap('small', home ~= nil and 'As the home screen, My Library opens when the reader starts or wakes, and when you leave a book.' or 'The lock screen shows the book you are reading, its progress, the time and a line from your quote jar.', W - 28, 3)) do text(gg, 14, y, l); y = y + 24 end
 end
 
 local function list_items()
@@ -1204,6 +1499,26 @@ end
 
 ------------------------------------------------------------------ outside the app: lock screen file and widget
 
+-- the shelf as it is: its filters, order and page, for when a book is closed again
+remember = function()
+  local new = { f_show = show ~= 'all' and show or nil, f_sort = sort ~= 'title' and sort or nil, f_kind = kind, f_author = writer, f_tag = tag,
+                f_page = page.shelf > 1 and page.shelf or nil }
+  local changed = false
+  for _, k in ipairs({ 'f_show', 'f_sort', 'f_kind', 'f_author', 'f_tag', 'f_page' }) do
+    if tostring(SET[k] or '') ~= tostring(new[k] or '') then changed = true end
+    SET[k] = new[k]
+  end
+  if changed then save_set() end
+end
+function X.restore()
+  local function s(k) local v = SET[k]; if v ~= nil and v ~= '' then return tostring(v) end return nil end
+  if SHOW_LABEL[s('f_show') or ''] then show = s('f_show') end
+  if SORT_LABEL[s('f_sort') or ''] then sort = s('f_sort') end
+  kind, writer, tag = s('f_kind'), s('f_author'), s('f_tag')
+  page.shelf = tonumber(s('f_page')) or 1
+  if #BOOKS > 0 and #shelf_list() == 0 then show, kind, writer, tag, page.shelf = 'all', nil, nil, nil, 1 end
+end
+
 local function current_index()
   local cur = try(function() return ctx.reader:current() end)
   if type(cur) == 'table' and cur.title then
@@ -1247,18 +1562,24 @@ end
 
 ------------------------------------------------------------------ host callbacks
 
-local DRAW = { shelf = draw_shelf, tags = draw_tags, book = draw_book, chapters = draw_chapters, similar = draw_similar,
-               notes = draw_notes, pick = draw_pick, stats = draw_stats, year = draw_year, badges = draw_badges,
-               more = draw_more, list = draw_list, authors = draw_authors, author = draw_author }
+local DRAW = { types = X.types, writers = X.writers, layout = X.draw_layout, shelf = draw_shelf, tags = X.draw_tags, book = draw_book, chapters = X.draw_chapters, similar = X.draw_similar,
+               notes = X.draw_notes, pick = X.draw_pick, stats = X.draw_stats, year = X.draw_year, badges = X.draw_badges,
+               more = draw_more, list = draw_list, authors = X.draw_authors, author = X.draw_author }
 
 local function draw_impl(gg)
   hits = {}
   gg:clear(0)
-  draw_tabs(gg)
+  X.listed, slim = nil, false
+  if view == 'shelf' then
+    X.listed = shelf_list()
+    page.shelf = math.max(1, math.min(page.shelf, math.ceil(#X.listed / X.per_page())))
+    slim = page.shelf > 1
+  end
+  if not slim then draw_tabs(gg) end
   local f = DRAW[view] or draw_shelf
   local ok, e = pcall(f, gg)
   if not ok then ERR = tostring(e) end
-  draw_footer(gg)
+  if not slim then draw_footer(gg, view == 'shelf' and #X.listed > 0 and (#X.listed .. (X.narrowed() and ' of ' .. #BOOKS or '') .. ' books · tap reads, hold: details') or nil) end
   if ERR then text(gg, 6, H - 64, fit('small', 'ERR ' .. ERR, W - 12)) end
 end
 
@@ -1268,10 +1589,10 @@ function on_draw(c, gg)
   if not ok then pcall(function() gg:text(6, H - 60, 'draw ERR ' .. tostring(e):sub(1, 40)) end) end
 end
 
-local function refresh() if not rawget(_G, '__QUIET') then pcall(function() ctx:invalidate() end) end end
+refresh = function() if not rawget(_G, '__QUIET') then pcall(function() ctx:invalidate() end) end end
 
 local function turn(d)
-  local key = ({ shelf = 'shelf', list = 'list', chapters = 'chapters', year = 'year', badges = 'badges', authors = 'authors' })[view]
+  local key = ({ shelf = 'shelf', list = 'list', chapters = 'chapters', year = 'year', badges = 'badges', authors = 'authors', writers = 'writers' })[view]
   if key then page[key] = math.max(1, page[key] + d); release_all()
   elseif view == 'pick' then new_pick()
   elseif view == 'stats' then cal_off = math.max(0, cal_off - d)
@@ -1293,7 +1614,7 @@ local function key_accepted(ev)
   return true
 end
 
-local down_x, down_y = nil, nil
+local down_x, down_y, held = nil, nil, false
 function on_input(c, ev)
   ERR = nil
   local handled = true
@@ -1312,8 +1633,17 @@ function on_input(c, ev)
     end
     if ev.type ~= 'pointer' then return end
     local x, y, ph = ev.x or 0, ev.y or 0, ev.phase
-    if ph == 'down' then down_x, down_y = x, y; return end
+    if ph == 'down' then down_x, down_y, held = x, y, false; return end
+    if ph == 'hold' or (ph == 'up' and ev.gesture == 'long' and not held) then
+      held = true
+      for k = #hits, 1, -1 do
+        local h = hits[k]
+        if x >= h[1] and x < h[1] + h[3] and y >= h[2] and y < h[2] + h[4] then if h[6] then h[6]() end; break end
+      end
+      return
+    end
     if ph ~= 'up' then return end
+    if held then held = false; return end            -- the finger of a hold coming up
     local dx, dy = x - (ev.down_x or down_x or x), y - (ev.down_y or down_y or y)
     down_x, down_y = nil, nil
     if math.abs(dx) > 80 and math.abs(dx) > math.abs(dy) then turn(dx < 0 and 1 or -1); return end
@@ -1334,9 +1664,7 @@ function on_load(c)
     load_books()
     load_user()
     load_reader()
-    local st = ctx.state or {}
-    if st.show then show = st.show end
-    if st.sort then sort = st.sort end
+    X.restore()
     write_outside()
     -- opened from the desk widget: the current book
     local l = try(function() return ctx.launch end)
@@ -1352,5 +1680,5 @@ function on_leave()
   pcall(save_user)
   pcall(write_outside)
   release_all()
-  pcall(function() ctx.state = ctx.state or {}; ctx.state.show = show; ctx.state.sort = sort end)
+  pcall(remember)
 end
