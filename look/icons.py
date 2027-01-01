@@ -89,7 +89,8 @@ def glasses(g, c, lw):                                   # wire frames, much too
     for k in (-1, 1):
         c.el(36 + k * 17.5, 29, 14); g.el(36 + k * 17.5, 29, 14, lw=lw); g.el(36 + k * 12.5, 31, 3.2)
     g.path([(32, 27), (34, 24, 38, 24, 40, 27)], lw=lw)
-WORN = dict(bookworm=glasses)                            # drawn last and always thin, over whatever is behind
+def cord(g, c, lw): g.path([(72, 51), (72, 70)], lw=lw); g.el(72, 72, 3.9); g.path([(42, 51), (54, 51)], lw=6)      # the lamp's, thin, with a ball
+WORN = dict(bookworm=glasses, nightlibrary=cord)                            # drawn last and always thin, over whatever is behind
 def wordclock(p):                                        # the words of a clock, one of them lit
     for y, a, b in ((15, 12, 42), (15, 54, 84), (33, 12, 30), (33, 42, 84), (58.5, 75, 84), (84, 12, 48), (84, 60, 84)): p.line([(a, y), (b, y)])
     p.box(9, 46.5, 54, 24, 9); p.line([(21, 58.5), (51, 58.5)])
@@ -125,7 +126,6 @@ def mylibrary(p):                                        # two books standing, o
     p.turned(-16, 73.5, 53, b)
 def nightlibrary(p):                                     # a lamp, with a cord to pull
     p.shape([(31.5, 12), (64.5, 12), (82.5, 51), (13.5, 51)]); p.line([(48, 51), (48, 84)]); p.line([(31.5, 84), (64.5, 84)])
-    p.line([(67.5, 51), (67.5, 66)]); p.dot(67.5, 69, 6)
 def sketchprompts(p):                                    # a light bulb on its screw
     p.shape([(36, 64.5), (36, 54, 19.5, 51, 19.5, 34.5), (19.5, 18, 33, 7.5, 48, 7.5), (63, 7.5, 76.5, 18, 76.5, 34.5), (76.5, 51, 60, 54, 60, 64.5)])
     p.line([(37.5, 75), (58.5, 75)]); p.line([(42, 84), (54, 84)]); p.line([(51, 19.5), (58.5, 21, 63, 25.5, 64.5, 33)])
