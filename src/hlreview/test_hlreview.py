@@ -55,7 +55,7 @@ L.globals().pub['MyClippings.txt'] = ''.join(hl(i) for i in range(7))
 g.restart()
 t = g.texts()
 assert 'Highlight Review' in t and 'Today: 5 highlights' in t and 'Start' in t, t
-today_file = str(L.globals().pub['Reading Home/hlreview.txt'] or '')
+today_file = str(L.globals().pub['Reading Home/hlreview.dat'] or '')
 assert 'app	Highlight Review' in today_file and 'due	2025-11-29	5' in today_file, today_file
 assert str(g.store['read.txt']) == str(len(L.globals().pub['MyClippings.txt'].encode() if isinstance(L.globals().pub['MyClippings.txt'], str) else L.globals().pub['MyClippings.txt'])), g.store['read.txt']
 first_size = int(str(g.store['read.txt']))

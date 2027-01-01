@@ -13,7 +13,7 @@
 -- elsewhere too) and written after every change, with its c<hash>.txt for the lock screen.
 --
 -- For Reading Home ("From your apps") the events of today and the next 13 days go to
--- Public/Reading Home/calendar.txt (tools/gamekit/today.lua) whenever they change: at the start,
+-- Public/Reading Home/calendar.dat (tools/gamekit/today.lua) whenever they change: at the start,
 -- after a sync and after a change to My calendar (never in on_leave).
 
 local C = require('cal')

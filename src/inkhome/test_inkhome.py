@@ -360,12 +360,12 @@ check(back() is True and A().screen() == 'home', 'Back returns to the home scree
 L.execute("clock_local = 20429 * 86400 + 21 * 3600 + 40 * 60; ctx.reader.current = function() return BOOKS[1] end")
 PUBF = L.globals().PUB
 PUBF['MyClippings.txt'] = CLIPS
-PUBF['Reading Home/anki.txt'] = 'app\tAnki\nid\tanki\nupdated\t2025-12-06\ndue\t2025-12-06\t5\ndue\t2025-12-07\t7\ndue\t2025-12-09\t4\nnew\t15\n'
+PUBF['Reading Home/anki.dat'] = 'app\tAnki\nid\tanki\nupdated\t2025-12-06\ndue\t2025-12-06\t5\ndue\t2025-12-07\t7\ndue\t2025-12-09\t4\nnew\t15\n'
 PUBF['Reading Home/tasks.txt'] = ('app\tTasks\nid\tu-7a7a7a7a\nupdated\t2025-12-06\ntask\t2025-12-06\tPay rent\ntask\t2025-12-07\tCall the bank\n'
                                   'task\t2025-12-07\tBuy milk\ntask\t2025-12-10\tDentist\ntask\t-\tSomeday\n')
-PUBF['Reading Home/calendar.txt'] = ('app\tCalendar\nid\tcalendar\nupdated\t2025-12-07\nevent\t2025-12-07 09:00\tStandup\n'
+PUBF['Reading Home/calendar.dat'] = ('app\tCalendar\nid\tcalendar\nupdated\t2025-12-07\nevent\t2025-12-07 09:00\tStandup\n'
                                      'event\t2025-12-07 22:30\tMovie night\nevent\t2025-12-08 all-day\tHoliday\n')
-PUBF['Reading Home/hlreview.txt'] = 'app\tHighlight Review\nid\thlreview\nupdated\t2025-12-05\ndue\t2025-12-05\t2\ndue\t2025-12-07\t3\ndue\t2025-12-12\t9\n'
+PUBF['Reading Home/hlreview.dat'] = 'app\tHighlight Review\nid\thlreview\nupdated\t2025-12-05\ndue\t2025-12-05\t2\ndue\t2025-12-07\t3\ndue\t2025-12-12\t9\n'
 g.store['settings.txt'] = 'goal=30\nyear=24\npins=\nhide=week,recent'
 g.restart()
 t = texts()
@@ -500,7 +500,7 @@ g.tap_label('Highlight: on')
 g.tap_label('Date: on')
 g.tap_label('From your apps: off')
 check('Book cover: off' in texts() and 'Highlight: off' in texts() and 'Date: off' in texts() and 'From your apps: on' in texts(), 'the choices change')
-PUBF['Reading Home/anki.txt'] = 'app\tAnki\nid\tanki\nupdated\t2025-12-06\ndue\t2025-12-06\t5\ndue\t2025-12-07\t7\n'
+PUBF['Reading Home/anki.dat'] = 'app\tAnki\nid\tanki\nupdated\t2025-12-06\ndue\t2025-12-06\t5\ndue\t2025-12-07\t7\n'
 L.execute("imgs_live = 0; image_calls = 0; rawset(gg, 'image', function(self, ...) image_calls = image_calls + 1; commands = commands + 1 end)")
 L.execute(f"dofile([[{lock_src}]]); on_load(ctx); drawn, rects, commands = {{}}, {{}}, 0; on_draw(ctx, gg)")
 lt = [str(v.s) for v in L.globals().drawn.values()]
@@ -579,7 +579,7 @@ lt, ims, rs, dr = full_lock()
 check(len(ims) == 0 and 'Dune' in lt and any('If found' in x for x in lt), f'full: no cover at all: the usual page, without a picture: {lt[:4]}')
 L.execute('epub_fail = false; no_cover = false')
 g.store['hl.txt'] = None
-PUBF['Reading Home/anki.txt'] = None
+PUBF['Reading Home/anki.dat'] = None
 g.store['sleeptext.txt'] = None
 g.restart()                                          # the app again (the lock entry replaced its callbacks)
 

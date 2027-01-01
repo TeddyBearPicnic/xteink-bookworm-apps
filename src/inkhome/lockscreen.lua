@@ -186,7 +186,7 @@ end)()
 
 local FA = (function()
 -- Reading Home's "From your apps", worked out for today from the files our apps keep in
--- Public/Reading Home/<app>.txt (tools/gamekit/today.lua): used by the home screen (src/main.lua)
+-- Public/Reading Home/<app>.dat (tools/gamekit/today.lua): used by the home screen (src/main.lua)
 -- and by the sleep screen (src/lock/lock.lua, bundled into lockscreen.lua by bundle.py).
 --
 -- "due <date> <n>" (Anki, Highlight Review: by today), "task <date> <text>" (Tasks: today, late;
@@ -204,7 +204,8 @@ local function try(fn) local ok, r = pcall(fn); if ok then return r end end
 function M.lines(pub, today, tomorrow, hm)
   local out = {}
   for _, f in ipairs(FROM) do
-    local text = try(function() return pub:read('Reading Home/' .. f .. '.txt', 0, 16384) end)
+    local text = try(function() return pub:read('Reading Home/' .. f .. '.dat', 0, 16384) end)
+      or try(function() return pub:read('Reading Home/' .. f .. '.txt', 0, 16384) end)       -- other makers' apps
     if type(text) == 'string' then
       local info, rows = {}, {}
       for line in text:gmatch('[^\n]+') do

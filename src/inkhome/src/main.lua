@@ -200,7 +200,7 @@ end
 
 ------------------------------------------------------------------ from your apps
 
--- Our apps write Public/Reading Home/<app>.txt (tools/gamekit/today.lua) when their data changes:
+-- Our apps write Public/Reading Home/<app>.dat (tools/gamekit/today.lua) when their data changes:
 -- "app", "id" and "updated" lines, then a schedule this works out for today, so the counts move on
 -- without the apps being opened: "due <date> <n>" (Anki, Highlight Review: by today), "task <date>
 -- <text>" (Tasks: today, late; "-" undated), "event <date> <HH:MM|all-day> <text>" (Calendar: the

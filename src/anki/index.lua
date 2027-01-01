@@ -199,7 +199,8 @@ end
 
 __mods['today'] = function()
 -- What an app has for today, for Reading Home (apps/inkhome, "From your apps"): written to
--- Public/Reading Home/<file>.txt (permission folders, api 2.31 or later) when the app's data
+-- Public/Reading Home/<file>.dat (not .txt: the reader shows every .txt on the card as a book;
+-- permission folders, api 2.31 or later) when the app's data
 -- changes, never in on_leave (1 s there, not extendable).
 --
 --   app      Anki                    the name shown
@@ -243,8 +244,10 @@ function T.write(file, app, rows)
     local text = 'app\t' .. app .. '\nid\t' .. id .. '\nupdated\t' .. upd .. '\n'
       .. table.concat(rows, '\n') .. (#rows > 0 and '\n' or '')
     pcall(function() pub:mkdir('Reading Home') end)
-    local r = pub:write('Reading Home/' .. file .. '.txt', text)
-    return r ~= nil and r ~= false
+    local r = pub:write('Reading Home/' .. file .. '.dat', text)
+    if r == nil or r == false then return false end
+    pcall(function() pub:remove('Reading Home/' .. file .. '.txt') end)      -- the older version's file, a "book" on the shelf
+    return true
   end)
   return ok and done
 end
@@ -275,7 +278,7 @@ end
 -- Lock screen: long-press a deck, Lock screen. lockscreen.lua then shows its next cards from
 -- lock_cards.txt, which this app rewrites when the deck list shows and when it is left.
 --
--- Reading Home: Public/Reading Home/anki.txt (tools/gamekit/today.lua) holds the cards due on each
+-- Reading Home: Public/Reading Home/anki.dat (tools/gamekit/today.lua) holds the cards due on each
 -- of the next days over all decks and today's new cards, rewritten when the deck list shows.
 
 local TD = require('today')            -- what is due, for Reading Home (tools/gamekit/today.lua)
@@ -903,7 +906,7 @@ local function summary(d, days, td, off)
   return due, math.min(math.max(0, settings.new_per_day - s.new), left)
 end
 
--- Reading Home's "From your apps" (Public/Reading Home/anki.txt): the review cards due on each
+-- Reading Home's "From your apps" (Public/Reading Home/anki.dat): the review cards due on each
 -- day ahead over all decks, so its count stays right while Anki is not opened, and the new cards
 -- still allowed today. Days without cards are left out
 local function write_today(days, td, new)

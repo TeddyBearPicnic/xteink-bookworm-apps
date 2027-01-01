@@ -78,7 +78,7 @@ assert 'Anki' in t and 'English words B2-C1' in t and 'My cards' in t, t
 assert cnt(EN) == (1438, 0, 15), cnt(EN)
 assert 'New/day 15' in t and 'Help' in t
 
-# Reading Home's "From your apps": Public/Reading Home/anki.txt, the review cards due on each day
+# Reading Home's "From your apps": Public/Reading Home/anki.dat, the review cards due on each day
 # ahead (overdue ones on today) over all decks and the new cards still allowed today
 import datetime
 
@@ -88,7 +88,7 @@ def ymd(day):
 
 
 def home():
-    text = str(g.g.pub['Reading Home/anki.txt'] or '')
+    text = str(g.g.pub['Reading Home/anki.dat'] or '')
     rows = [l.split('\t') for l in text.split('\n') if l]
     return text, {r[1]: int(r[2]) for r in rows if r[0] == 'due'}, {r[0]: r[1] for r in rows if len(r) == 2}
 

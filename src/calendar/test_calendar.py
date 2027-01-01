@@ -4,7 +4,7 @@ HTML notes, alarms, cancelled and old events dropped), recurrence (weekly BYDAY 
 moved instance, daily COUNT, monthly last Friday and day 1, yearly), one event shared by two
 calendars shown once, the four views and paging, the event box, the cache after a restart,
 errors, the lock screen (the firmware's question and lockscreen.lua drawing each view), the
-draw-command count, and Reading Home's file (Public/Reading Home/calendar.txt).
+draw-command count, and Reading Home's file (Public/Reading Home/calendar.dat).
 
   python -I apps/calendar/test_calendar.py
 """
@@ -613,8 +613,8 @@ assert man['api'] == '2.39' and 'folders' in man['permissions'] and 'net' in man
 
 
 def reading_home():
-    """the event rows of Public/Reading Home/calendar.txt as (when, text)"""
-    rh = g.L.globals().pub['Reading Home/calendar.txt']
+    """the event rows of Public/Reading Home/calendar.dat as (when, text)"""
+    rh = g.L.globals().pub['Reading Home/calendar.dat']
     assert rh and rh.startswith('app\tCalendar\n'), rh
     return [tuple(l.split('\t')[1:]) for l in rh.split('\n') if l.startswith('event\t')]
 
@@ -632,7 +632,7 @@ key = lambda w: w.replace('all-day', '00:00')
 assert [key(w) for w, _t in rows] == sorted(key(w) for w, _t in rows), rows
 assert len(rows) <= 60
 # a sync writes it again
-g.L.execute("pub['Reading Home/calendar.txt'] = nil")
+g.L.execute("pub['Reading Home/calendar.dat'] = nil")
 g.tap_label('Sync'); answer_all()
 assert ('2026-10-27 14:00', 'Dentist') in reading_home()
 g.tap_label('More')

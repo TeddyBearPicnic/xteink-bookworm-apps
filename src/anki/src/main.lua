@@ -21,7 +21,7 @@
 -- Lock screen: long-press a deck, Lock screen. lockscreen.lua then shows its next cards from
 -- lock_cards.txt, which this app rewrites when the deck list shows and when it is left.
 --
--- Reading Home: Public/Reading Home/anki.txt (tools/gamekit/today.lua) holds the cards due on each
+-- Reading Home: Public/Reading Home/anki.dat (tools/gamekit/today.lua) holds the cards due on each
 -- of the next days over all decks and today's new cards, rewritten when the deck list shows.
 
 local TD = require('today')            -- what is due, for Reading Home (tools/gamekit/today.lua)
@@ -649,7 +649,7 @@ local function summary(d, days, td, off)
   return due, math.min(math.max(0, settings.new_per_day - s.new), left)
 end
 
--- Reading Home's "From your apps" (Public/Reading Home/anki.txt): the review cards due on each
+-- Reading Home's "From your apps" (Public/Reading Home/anki.dat): the review cards due on each
 -- day ahead over all decks, so its count stays right while Anki is not opened, and the new cards
 -- still allowed today. Days without cards are left out
 local function write_today(days, td, new)

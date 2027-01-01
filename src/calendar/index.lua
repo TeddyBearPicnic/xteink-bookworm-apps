@@ -199,7 +199,8 @@ end
 
 __mods['today'] = function()
 -- What an app has for today, for Reading Home (apps/inkhome, "From your apps"): written to
--- Public/Reading Home/<file>.txt (permission folders, api 2.31 or later) when the app's data
+-- Public/Reading Home/<file>.dat (not .txt: the reader shows every .txt on the card as a book;
+-- permission folders, api 2.31 or later) when the app's data
 -- changes, never in on_leave (1 s there, not extendable).
 --
 --   app      Anki                    the name shown
@@ -243,8 +244,10 @@ function T.write(file, app, rows)
     local text = 'app\t' .. app .. '\nid\t' .. id .. '\nupdated\t' .. upd .. '\n'
       .. table.concat(rows, '\n') .. (#rows > 0 and '\n' or '')
     pcall(function() pub:mkdir('Reading Home') end)
-    local r = pub:write('Reading Home/' .. file .. '.txt', text)
-    return r ~= nil and r ~= false
+    local r = pub:write('Reading Home/' .. file .. '.dat', text)
+    if r == nil or r == false then return false end
+    pcall(function() pub:remove('Reading Home/' .. file .. '.txt') end)      -- the older version's file, a "book" on the shelf
+    return true
   end)
   return ok and done
 end
@@ -1510,7 +1513,7 @@ end
 -- elsewhere too) and written after every change, with its c<hash>.txt for the lock screen.
 --
 -- For Reading Home ("From your apps") the events of today and the next 13 days go to
--- Public/Reading Home/calendar.txt (tools/gamekit/today.lua) whenever they change: at the start,
+-- Public/Reading Home/calendar.dat (tools/gamekit/today.lua) whenever they change: at the start,
 -- after a sync and after a change to My calendar (never in on_leave).
 
 local C = require('cal')
