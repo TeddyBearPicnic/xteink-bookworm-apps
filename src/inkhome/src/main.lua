@@ -1,7 +1,7 @@
 -- Reading Home for XTOS Licorice (API 2.34, manifest "home": true; uses tools/gamekit): a home
 -- screen about reading. The book being read (cover, progress, one tap to go on), today's reading
 -- against a daily goal with the streak, the next recent books, a highlight of the day from
--- Public/MyClippings.txt, up to four pinned apps, and the system pages (shelf, files, apps,
+-- Public/MyClippings.txt, three apps (My Library first, unless turned off), and the system pages (shelf, files, apps,
 -- settings, the function list).
 --
 -- As the home screen it opens very often (boot, waking, back from every page) and its session ends
@@ -20,7 +20,7 @@ local NAMES = { book = 'Continue reading', today = 'Today', fromapps = 'From you
                 hl = 'Highlight and cards', apps = 'Pinned apps', recentapps = 'Recent apps' }
 -- sections that start off (turned on in Sections: the "on=" line)
 local OFF_AT_FIRST = { recentapps = true }
-local MAX_PINS, RECENT = 4, 3
+local MAX_PINS, RECENT = 3, 3         -- three apps in a row; My Library holds the first place when cfg.lib is '1'
 local BAR_H = 56
 
 local cfg = { goal = 30, year_goal = 24, pins = {}, names = {}, hide = {}, order = {}, on = {} }
@@ -86,6 +86,23 @@ local function is_home()
   return home_now
 end
 
+-- My Library first: cfg.lib is '1' on, '0' off, 'x' not on this reader, nil not looked for yet
+local function lib_on() return cfg.lib == '1' end
+local function room() return MAX_PINS - (lib_on() and 1 or 0) end
+local function trim_pins()
+  for i = #cfg.pins, 1, -1 do if lib_on() and cfg.pins[i] == cfg.lib_id then table.remove(cfg.pins, i) end end
+  while #cfg.pins > room() do table.remove(cfg.pins) end
+end
+-- looks for My Library among the apps (its store copy has another id), and puts it first when it is there
+local function find_lib()
+  cfg.lib = 'x'
+  for _, a in ipairs(try(function() return ctx.apps:list() end) or {}) do
+    if not a.outdated and (a.id == 'mylibrary' or a.name == 'My Library') then cfg.lib, cfg.lib_id = '1', a.id; break end
+  end
+  trim_pins()
+  return lib_on()
+end
+
 -- pins as "id:Name" (the name kept, so the home screen needs no app list to show it)
 local function pins_out()
   local t = {}
@@ -110,7 +127,7 @@ local function save_cfg()
   local hide = {}
   for k in pairs(cfg.hide) do hide[#hide + 1] = k end
   table.sort(hide)
-  kit.write('settings.txt', 'goal=' .. cfg.goal .. '\nyear=' .. cfg.year_goal .. '\npins=' .. table.concat(pins_out(), ',') .. '\nhide=' .. table.concat(hide, ',') .. '\norder=' .. table.concat(cfg.order, ',') .. '\nsleep=' .. sleep_out() .. '\non=' .. on_out())
+  kit.write('settings.txt', 'goal=' .. cfg.goal .. '\nyear=' .. cfg.year_goal .. '\npins=' .. table.concat(pins_out(), ',') .. '\nhide=' .. table.concat(hide, ',') .. '\norder=' .. table.concat(cfg.order, ',') .. '\nsleep=' .. sleep_out() .. '\non=' .. on_out() .. '\nlib=' .. (cfg.lib or '') .. '\nlibid=' .. cfg.lib_id)
 end
 local function load_cfg()
   local t = kit.kv(kit.read('settings.txt') or '')
@@ -124,6 +141,8 @@ local function load_cfg()
     elseif SLEEP[k] ~= nil then cfg.sleep[k] = v == '1' end
   end
   cfg.pins, cfg.hide = {}, {}
+  cfg.lib = (t.lib == '1' or t.lib == '0' or t.lib == 'x') and t.lib or nil
+  cfg.lib_id = (t.libid or '') ~= '' and t.libid or 'mylibrary'
   cfg.names = {}
   for item in (t.pins or ''):gmatch('[^,]+') do
     local id, name = item:match('^([^:]+):?(.*)$')
@@ -132,6 +151,7 @@ local function load_cfg()
       if name == '' then cfg.unnamed = true end      -- settings of 1.0 kept the ids only
     end
   end
+  trim_pins()
   for k in (t.hide or ''):gmatch('[^,]+') do cfg.hide[k] = true end
   -- the order: known names as saved, then any missing in their default place
   cfg.order = {}
@@ -501,6 +521,7 @@ end
 -- read only for a name not known yet)
 local function load_apps()
   apps = {}
+  if lib_on() then apps[1] = { id = cfg.lib_id, name = 'My Library' } end
   for _, id in ipairs(cfg.pins) do apps[#apps + 1] = { id = id, name = cfg.names[id] or id } end
   recents = {}
   if shown('recentapps') then
@@ -514,6 +535,7 @@ local function refresh_recent()
   local ids = try(function() return ctx.apps:recent(MAX_PINS + #cfg.pins + 2) end) or {}
   local skip = {}
   for _, id in ipairs(cfg.pins) do skip[id] = true end
+  if lib_on() then skip[cfg.lib_id] = true end
   local names = {}
   for line in (kit.read('appnames.txt') or ''):gmatch('[^\n]+') do
     local id, name = line:match('^([^\t]*)\t(.*)$')
@@ -524,7 +546,7 @@ local function refresh_recent()
   if missing then
     local t = {}
     for _, a in ipairs(try(function() return ctx.apps:list() end) or {}) do
-      if not a.outdated and not a.home then names[a.id] = a.name or a.id; t[#t + 1] = a.id .. '\t' .. tostring(a.name or a.id):gsub('[\t\n]', ' ') end
+      if not a.outdated and a.id ~= 'inkhome' and a.name ~= 'Reading Home' then names[a.id] = a.name or a.id; t[#t + 1] = a.id .. '\t' .. tostring(a.name or a.id):gsub('[\t\n]', ' ') end
     end
     kit.write('appnames.txt', table.concat(t, '\n'))
   end
@@ -566,6 +588,7 @@ local function load_all()
         cfg.unnamed = nil; save_cfg(); load_apps()
       end)
     end
+    if cfg.lib == nil then timed('my library', function() find_lib(); save_cfg(); load_apps() end) end      -- once
     load_cover()
     if shown('fromapps') then timed('fromapps', refresh_fromapps) end
     if shown('hl') then timed('cards', refresh_cards) end
@@ -879,13 +902,18 @@ local function draw_row(gg, y, list, pics)
   local tw = (W - 32) // MAX_PINS
   for i, a in ipairs(list) do
     local x = 16 + (i - 1) * tw
-    picture(gg, pics[i] or nil, x + (tw - 48) // 2, y, 48, 48, a.name)
+    local m, px = pics[i] or nil, x + (tw - 64) // 2
+    if m then
+      local big = (tonumber(m.width) or 64) >= 64      -- ours are drawn for 64; others stay at their own size
+      gg:rect(px, y, 64, 64, { line_width = 1, radius = 15 })
+      picture(gg, m, px + (big and 0 or 8), y + (big and 0 or 8), big and 64 or 48, big and 64 or 48, a.name)
+    else picture(gg, nil, px, y, 64, 64, a.name) end
     local name = fit(a.name, 'small', tw - 6)
-    gg:text(x + (tw - kit.width(F('small'), name)) // 2, y + 52, name, { font = F('small') })
+    gg:text(x + (tw - kit.width(F('small'), name)) // 2, y + 67, name, { font = F('small') })
     local id = a.id
-    hit(x, y, tw, 78, function() open('app', { id = id }) end)
+    hit(x, y - 4, tw, 94, function() open('app', { id = id }) end)
   end
-  return y + 84
+  return y + 92
 end
 local function draw_apps(gg, y) return draw_row(gg, y, apps, img.apps) end
 local function draw_recentapps(gg, y) return draw_row(gg, y, recents, img.recents or {}) end
@@ -901,17 +929,23 @@ local function draw_bar(gg)
     local what = s[2]
     local cx, cy = x + bw // 2, y + 14
     if what == 'shelf' then
-      gg:rect(cx - 13, cy - 10, 7, 20, { fill = true }); gg:rect(cx - 4, cy - 7, 7, 17, { line_width = 2 }); gg:polygon({ cx + 6, cy - 7, cx + 11, cy - 9, cx + 16, cy + 9, cx + 11, cy + 10 }, { line_width = 2 })
+      gg:rect(cx - 13, cy - 10, 7, 20, { line_width = 2 }); gg:rect(cx - 4, cy - 7, 7, 17, { line_width = 2 }); gg:polygon({ cx + 6, cy - 7, cx + 11, cy - 9, cx + 16, cy + 9, cx + 11, cy + 10 }, { line_width = 2 })
     elseif what == 'files' then
       gg:polyline({ cx - 13, cy + 9, cx - 13, cy - 9, cx - 5, cy - 9, cx - 2, cy - 5, cx + 9, cy - 5, cx + 9, cy - 1 }, { line_width = 2 })
-      gg:polygon({ cx - 13, cy + 10, cx - 8, cy, cx + 15, cy, cx + 10, cy + 10 }, { fill = true })
+      gg:polygon({ cx - 13, cy + 10, cx - 8, cy, cx + 15, cy, cx + 10, cy + 10 }, { line_width = 2 })
     elseif what == 'apps' then
-      for k = 0, 3 do gg:rect(cx - 11 + (k % 2) * 13, cy - 10 + (k // 2) * 12, 9, 9, { fill = k == 0, line_width = 2 }) end
+      for k = 0, 3 do gg:rect(cx - 11 + (k % 2) * 13, cy - 10 + (k // 2) * 12, 9, 9, { line_width = 2 }) end
     elseif what == 'settings' then
       for k = -1, 1 do gg:line(cx - 12, cy + k * 7, cx + 12, cy + k * 7, { line_width = 2 }); gg:circle(cx + (k == 0 and 5 or -5), cy + k * 7, 3, { fill = true }) end
     else for k = -1, 1 do gg:circle(cx + k * 9, cy, 3, { fill = true }) end end
     gg:text(x + (bw - kit.width(f, s[1])) // 2, y + 31, s[1], { font = f })
-    hit(x, y, bw, BAR_H, function() open(what) end)
+    hit(x, y, bw, BAR_H, function()
+      if what == 'shelf' and lib_on() then           -- My Library is the shelf; the reader's own if it does not open
+        local ok, res, e = pcall(function() return ctx.system:open('app', { id = cfg.lib_id }) end)
+        if ok and res ~= false and not (res == nil and e) then return end
+      end
+      open(what)
+    end)
   end
 end
 
@@ -930,8 +964,8 @@ local function height(k)
   elseif k == 'recent' then return #recent > 0 and 146 or 0
   elseif k == 'fromapps' then return #fromapps > 0 and (12 + 30 * #fromapps) or 0
   elseif k == 'hl' then return (hl or #cards > 0) and 70 or 0
-  elseif k == 'apps' then return #apps > 0 and 92 or 0
-  elseif k == 'recentapps' then return #recents > 0 and 92 or 0 end
+  elseif k == 'apps' then return #apps > 0 and 100 or 0
+  elseif k == 'recentapps' then return #recents > 0 and 100 or 0 end
   return 0
 end
 local DRAW = { book = draw_book, today = draw_today, fromapps = draw_fromapps, week = draw_week, recent = draw_recent, hl = draw_hl, apps = draw_apps, recentapps = draw_recentapps }
@@ -944,10 +978,12 @@ local function draw_home(gg)
   -- the sections in the user's order; one that does not fit in what is left is skipped, the
   -- lowest first. The highlight and cards count with their least height (a line) where they stand,
   -- and take the room left over.
-  local list, used = {}, 0
+  -- The apps always have their place.
+  local list, used = {}, shown('apps') and height('apps') or 0
   for _, k in ipairs(cfg.order) do
     local h = shown(k) and height(k) or 0
-    if h > 0 and y + used + h <= bottom then list[#list + 1] = k; used = used + h end
+    if k == 'apps' then if h > 0 then list[#list + 1] = k end
+    elseif h > 0 and y + used + h <= bottom then list[#list + 1] = k; used = used + h end
   end
   local extra = bottom - y - used
   for _, k in ipairs(list) do
@@ -959,6 +995,7 @@ end
 
 ------------------------------------------------------------------ options and the app list
 
+local function apps_now() local t = { table.unpack(cfg.pins) }; if lib_on() then table.insert(t, 1, cfg.lib_id) end; return t end
 local function option_rows()
   local t = { { is_home() and 'Clear home screen' or 'Set as home screen', function()
                 if is_home() then pcall(function() ctx.system:clear_home() end); home_now = false
@@ -974,7 +1011,12 @@ local function option_rows()
                 for i, v in ipairs(YEAR_GOALS) do if v == cfg.year_goal then k = i end end
                 cfg.year_goal = YEAR_GOALS[k % #YEAR_GOALS + 1]; save_cfg()
               end },
-              { 'Pinned apps (' .. #cfg.pins .. ')', function() screen, pick_page, picks = 'pick', 1, nil end },
+              { 'My Library first: ' .. (lib_on() and 'on' or 'off'), function()
+                if lib_on() then cfg.lib = '0'
+                elseif not find_lib() then status = 'My Library is not on this reader' end
+                save_cfg(); dirty = true
+              end },
+              { 'Pinned apps (' .. #apps_now() .. ')', function() screen, pick_page, picks = 'pick', 1, nil end },
               { 'Sections', function() screen = 'sections' end },
               { 'Sleep screen', function() screen = 'sleep' end } }
   return t
@@ -1103,11 +1145,11 @@ end
 local function pick_list()
   local out = {}
   for _, a in ipairs(try(function() return ctx.apps:list() end) or {}) do
-    if not a.outdated and not a.home then out[#out + 1] = a end
+    if not a.outdated and a.id ~= 'inkhome' and a.name ~= 'Reading Home' then out[#out + 1] = a end
   end
   return out
 end
-local function pinned(id) for i, p in ipairs(cfg.pins) do if p == id then return i end end end
+local function pinned(id) for i, p in ipairs(apps_now()) do if p == id then return i end end end
 
 local PER = 9
 local function draw_pick(gg)
@@ -1124,15 +1166,17 @@ local function draw_pick(gg)
     kit.button(gg, 16, y, W - 32, 52, label, { font = 'medium', line_width = pinned(a.id) and 3 or 1 })
     local id, name = a.id, a.name or a.id
     hit(16, y, W - 32, 52, function()
-      local k = pinned(id)
+      if lib_on() and id == cfg.lib_id then status = 'Always first. Options can turn that off'; return end
+      local k
+      for j, p in ipairs(cfg.pins) do if p == id then k = j end end
       if k then table.remove(cfg.pins, k)
-      elseif #cfg.pins < MAX_PINS then cfg.pins[#cfg.pins + 1] = id; cfg.names[id] = name
-      else status = 'four at most: unpin one first' end
+      elseif #cfg.pins < room() then cfg.pins[#cfg.pins + 1] = id; cfg.names[id] = name
+      else status = 'Three at most: unpin one first' end
       save_cfg(); dirty = true
     end)
   end
   local y = H - 70
-  gg:text(16, y - 26, 'Up to ' .. MAX_PINS .. ', in the order picked.' .. (pages > 1 and ('  ' .. pick_page .. '/' .. pages) or ''), { font = F('small') })
+  gg:text(16, y - 26, (lib_on() and 'My Library and two more, in the order picked.' or 'Up to three, in the order picked.') .. (pages > 1 and ('  ' .. pick_page .. '/' .. pages) or ''), { font = F('small') })
   if pages > 1 then
     kit.button(gg, 16, y, 100, 56, '<', { font = 'medium' }); hit(16, y, 100, 56, function() pick_page = pick_page - 1 end)
     kit.button(gg, W - 116, y, 100, 56, '>', { font = 'medium' }); hit(W - 116, y, 100, 56, function() pick_page = pick_page + 1 end)

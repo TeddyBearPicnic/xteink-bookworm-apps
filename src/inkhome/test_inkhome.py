@@ -147,13 +147,13 @@ def texts():
     return g.texts()
 
 
-g.store['settings.txt'] = 'goal=30\nyear=24\npins=rss:RSS,anki:Anki\nhide='
+g.store['settings.txt'] = 'goal=30\nyear=24\npins=rss:RSS,anki:Anki\nhide=\nlib=x'
 g.restart()
 check(load_calls[-1] == (0, 0, 0), f'on_load reads no covers, icons or app list: {load_calls[-1]}')
 check(int(L.globals().n_cover) > 0 and int(L.globals().n_decode) >= 2, 'they come right after the first frame')
 check(int(L.globals().n_icon) == 0, f'our apps\' icons come from this package, not the host ({int(L.globals().n_icon)} asked)')
 check('RSS' in texts() and 'Anki' in texts(), 'pinned apps named from the settings, without the app list')
-g.store['settings.txt'] = 'goal=30\npins=rss,anki'
+g.store['settings.txt'] = 'goal=30\npins=rss,anki\nlib=x'
 g.restart()
 check('RSS' in texts() and 'pins=rss:RSS,anki:Anki' in str(g.store['settings.txt']), 'pins kept as ids only (1.0) get their names once')
 alls = int(L.globals().n_all)
@@ -307,7 +307,7 @@ ctx.apps.icon = function(...) heavy = heavy + 1; return ic(...) end''')
 for name in ('RSS', 'Anki', 'Tasks', 'AI Chat', 'Notebook'):
     g.tap_label(name)
 check(int(L.globals().heavy) == 0, f'picking apps is quick: no covers, icons or app list read per tap ({int(L.globals().heavy)})')
-check(sum(1 for x in texts() if x.startswith('[x]')) == 4, 'at most four pinned')
+check(sum(1 for x in texts() if x.startswith('[x]')) == 3, 'at most three pinned')
 back()
 g.tap_label('Sections')
 g.tap_label('Recent books: on')
@@ -326,6 +326,31 @@ g.tap_label('Options')
 g.tap_label('Clear home screen')
 check(L.globals().home is False, 'Clear home screen')
 back()
+
+# My Library first: found by itself once, kept in the first place, opened by Shelf too, and a switch in Options
+L.execute("APPS[#APPS + 1] = { id = 'mylibrary', name = 'My Library', home = true }")
+g.store['settings.txt'] = 'goal=30\nyear=24\npins=rss:RSS,anki:Anki,tasks:Tasks\nhide=week,recent,hl'
+g.restart(); L.execute('run_timers()')
+t = texts()
+row = [x for x in t if x in ('My Library', 'RSS', 'Anki', 'Tasks')]
+check(row == ['My Library', 'RSS', 'Anki'] and 'lib=1' in str(g.store['settings.txt']), f'My Library comes first, three apps in all: {row}')
+g.restart(); L.execute('run_timers()')
+check(int(L.globals().n_list) == 0 and 'My Library' in texts(), 'looked for once, then kept')
+g.tap_label('Shelf'); check(opened()[-1] == 'app:mylibrary', f'Shelf opens My Library: {opened()[-1]}')
+g.tap_label('My Library'); check(opened()[-1] == 'app:mylibrary', 'so does its icon')
+g.tap_label('Options'); g.tap_label('Pinned apps (3)')
+check('[x] My Library' in texts() and sum(x.startswith('[x]') for x in texts()) == 3, 'marked in the app list')
+g.tap_label('[x] My Library'); check('[x] My Library' in texts(), 'and it cannot be unpinned there')
+back(); g.tap_label('My Library first: on'); check('My Library first: off' in texts(), 'the switch')
+back(); L.execute('run_timers()')
+check('My Library' not in texts() and 'RSS' in texts(), 'off: only the pinned ones')
+g.tap_label('Shelf'); check(opened()[-1].startswith('shelf'), f'and Shelf is the reader\'s own again: {opened()[-1]}')
+g.restart(); L.execute('run_timers()'); check('My Library' not in texts(), 'off is kept')
+g.tap_label('Options'); g.tap_label('Pinned apps (2)'); g.tap_label('My Library'); check('[x] My Library' in texts(), 'it can still be pinned like any other')
+back(); g.tap_label('My Library first: off'); back(); L.execute('run_timers()')
+row = [x for x in texts() if x in ('My Library', 'RSS', 'Anki', 'Tasks')]
+check(row == ['My Library', 'RSS', 'Anki'], f'on again: first, and only once: {row}')
+L.execute("table.remove(APPS)")
 
 # nothing read yet, no clippings, a failing section
 L.execute("ctx.reader.current = function() return nil end; BOOKS = {}; PUB = {}; fail_summary = true; clock_local = clock_local + 86400")
@@ -613,7 +638,7 @@ g.restart()
 t = texts()
 check(any('worth remembering' in x for x in t) or any(x in ('Nearly done', 'Pick up again', 'A year ago today', 'Not started yet', 'Your reading') for x in t),
       f'Highlight and cards moved up: shown on a full screen: {t[-12:]}')
-check('RSS' not in t, 'and the lowest (Apps) is the one left out')
+check('RSS' in t and 'Middlemarch' not in t, 'the apps keep their place; the lowest of the others (Recent books) is the one left out')
 
 # a slow frame: the time is extended at its start, and each part's time is written to perf.txt
 L.execute("extends = 0; ctx.budget = { extend = function() extends = extends + 1; return true end }")

@@ -1,6 +1,6 @@
 """Bundle Reading Home into index.lua (tools/gamekit/gamekit.lua + src/*.lua) and lockscreen.lua
 (gamekit as `kit` + src/lock/lock.lua: a lock entry loads alone, without the app), and write
-data/icons.txt: our apps' icons at 48 px as base64 1-bit PNGs ("app_id \t display name \t png"),
+data/icons.txt: our apps' icons at 64 px as base64 1-bit PNGs ("app_id \t display name \t png"),
 so the home screen draws a pinned app's icon from its own package (a few ms) instead of asking the
 host (about 230 ms an icon on the reader, 2026-12-07).
 
@@ -14,7 +14,7 @@ KIT_DIR = os.path.join(os.path.dirname(APPS), 'tools', 'gamekit')
 sys.path.insert(0, KIT_DIR)
 import bundle  # noqa: E402
 
-SIZE = 48
+SIZE = 64
 
 
 def icons():
@@ -26,7 +26,7 @@ def icons():
         if app == 'inkhome' or not (os.path.isfile(icon) and os.path.isfile(man)):
             continue
         m = json.load(open(man, encoding='utf-8'))
-        small = os.path.join(APPS, '..', 'look', 'small', app + '-48.png')      # drawn for this size (look/icons.py)
+        small = os.path.join(APPS, '..', 'look', 'small', app + '-64.png')      # drawn for this size (look/icons.py)
         img = Image.open(small).convert('1') if os.path.isfile(small) else Image.open(icon).convert('L').resize((SIZE, SIZE), Image.LANCZOS).point(lambda v: 0 if v < 160 else 255).convert('1')
         buf = io.BytesIO()
         img.save(buf, 'PNG', optimize=True)
