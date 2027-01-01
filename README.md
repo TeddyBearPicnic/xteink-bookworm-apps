@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icons/bookworm.png" width="120" alt="A smiling bookworm with an open book"></p>
+<p align="center"><img src="docs/icons/bookworm.png" width="120" alt="A smiling bookworm in enormous wire glasses, lying on a book"></p>
 
 <h1 align="center">Bookworm &amp; friends</h1>
 
@@ -27,7 +27,7 @@ A set of apps for the X4 Pro's stock XTOS Licorice firmware, with a small bookwo
 
 **Twelve of these apps, and the original Bookworm, are by [omer-faruq](https://github.com/omer-faruq-xteink/touch-licorice-apps).** This repo adds the new look, rebuilds Bookworm, and adds My Library, thirty-nine small apps for reading, making and home, and sixteen story apps. If you like the apps, star the original.
 
-> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests, and this set has been installed on a real X4 Pro. The newest finger drawing, which now makes curves, has only been tested on a computer. If something looks off, please open an issue with a photo.
+> **Please note:** the screenshots are drawn on a computer from the apps' real code. The apps pass their offline tests, and this set has been installed on a real X4 Pro. The newest finger drawing, which now makes curves, and the last touches to six icons have only been tested on a computer. If something looks off, please open an issue with a photo.
 
 ## Install
 
@@ -51,7 +51,7 @@ These use the same app IDs as the originals, so each one installs over the origi
 <tr>
 <td width="33%" valign="top"><img src="docs/icons/bookworm.png" width="52" align="left" alt=""><b>Bookworm</b><br><sub>A pet that lives on your reading, with hats, wishes, keepsakes and postcards</sub></td>
 <td width="33%" valign="top"><img src="docs/icons/mylibrary.png" width="52" align="left" alt=""><b>My Library</b><br><sub>A wall of covers, your pace, a mood picker, goals and badges</sub></td>
-<td width="33%" valign="top"><img src="docs/icons/inkhome.png" width="52" align="left" alt=""><b>Reading Home</b><br><sub>A home screen with picture buttons</sub></td>
+<td width="33%" valign="top"><img src="docs/icons/inkhome.png" width="52" align="left" alt=""><b>Reading Home</b><br><sub>A home screen with your book, three apps of your choice, and a Shelf that opens My Library</sub></td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/icons/tbr.png" width="52" align="left" alt=""><b>TBR Planner</b><br><sub>What to read next, by date</sub></td>

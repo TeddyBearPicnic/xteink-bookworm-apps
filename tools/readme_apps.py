@@ -5,7 +5,7 @@ G = [
  ('Everyday', None, [
   ('bookworm', 'Bookworm', 'A pet that lives on your reading, with hats, wishes, keepsakes and postcards'),
   ('mylibrary', 'My Library', 'A wall of covers, your pace, a mood picker, goals and badges'),
-  ('inkhome', 'Reading Home', 'A home screen with picture buttons'),
+  ('inkhome', 'Reading Home', 'A home screen with your book, three apps of your choice, and a Shelf that opens My Library'),
   ('tbr', 'TBR Planner', 'What to read next, by date'),
   ('hlreview', 'Highlight Review', 'Your highlights, each as a framed quotation'),
   ('anki', 'Anki', 'Study today across all your decks, folders, and a page with your streak'),
