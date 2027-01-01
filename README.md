@@ -220,7 +220,7 @@ The first path is your EPUB folder. The second is on the reader's card (use its 
 From 2.8, a tap on a cover opens the book, and holding it shows its page. **View** shows 4, 6 or 12 covers a page or a list, **Type** and **Author** narrow the shelf, and **More > Home screen** makes My Library the reader's home screen. Two things to know:
 
 - Run the script again after updating to 2.8, or a page of 12 shows titles in place of most covers.
-- This version has had little time on a real reader. If a book doesn't open, scroll past it once in the reader's own library, then try again.
+- The page of 12 covers works on a real X4 Pro. If a book doesn't open from its cover, scroll past it once in the reader's own library, then try again.
 
 For the **Type** filter, write a type such as `Novel` or `Nonfiction` in the 10th column of `books.tsv`.
 
